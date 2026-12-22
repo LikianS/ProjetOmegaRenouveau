@@ -3,12 +3,9 @@
 Les lots A (packs téléchargés) et B (gros fichiers isolés) ont été supprimés : 1 586 fichiers, 1,09 Go. Pour en récupérer un :
 `git checkout 0424163 -- "Game/Assets/<chemin>" "Game/Assets/<chemin>.meta"`
 
-Aucun des 74 fichiers ci-dessous ne sert au jeu. Quatre dépendaient d'un fichier supprimé et sont donc incomplets :
+Aucun des 70 fichiers ci-dessous ne sert au jeu.
 
-- `Prefabs/brush (1).prefab` : modèle `brush.fbx`
-- `Prefabs/Aura/Lumiere_Aura_base.prefab` : matériau `@PaulosCreations/RunesAndPortals/Effects/Particles/Materials/Mat_Part_Portal_Flash.mat`
-- `Scenes/Village.unity` : prefab `Stylized NPC - Peasant Nolant/Prefabs/Peasant Nolant Green(Free Version).prefab`
-- `Shader/Stress/Stress_mat.mat` : texture `@PaulosCreations/RunesAndPortals/Demo/ArenaFloorT_4096.tga`
+Quatre éléments devenus incomplets après cette suppression ont aussi été retirés : `Prefabs/brush (1).prefab`, `Prefabs/Aura/Lumiere_Aura_base.prefab`, `Scenes/Village.unity` et `Shader/Stress/Stress_mat.mat`.
 
 ## Liste
 
@@ -27,8 +24,6 @@ Aucun des 74 fichiers ci-dessous ne sert au jeu. Quatre dépendaient d'un fichie
 - `textures/Knight_roughness.png` (0,4 Mo)
 - `Prefabs/Rain.prefab` (0,2 Mo)
 - `textures/Knight_metallic.png` (0,2 Mo)
-- `Scenes/Village.unity` (0,1 Mo)
-- `Prefabs/Aura/Lumiere_Aura_base.prefab` (0,1 Mo)
 - `Prefabs/LeafEmitter.prefab` (0,1 Mo)
 - `Scenes/Menu.unity` (0,1 Mo)
 - `textures/Sword_metallic.png` (0,1 Mo)
@@ -63,7 +58,6 @@ Aucun des 74 fichiers ci-dessous ne sert au jeu. Quatre dépendaient d'un fichie
 - `Shader/Stress/Stress_shader.shader` (0,0 Mo)
 - `Prefabs/tree1.prefab` (0,0 Mo)
 - `Prefabs/Enigme/MirrorSpot.prefab` (0,0 Mo)
-- `Prefabs/brush (1).prefab` (0,0 Mo)
 - `Prefabs/tree2.prefab` (0,0 Mo)
 - `Shader/Nuage/Nuage.mat` (0,0 Mo)
 - `Dialogue/Mickael/1erDialogue.asset` (0,0 Mo)
@@ -76,7 +70,6 @@ Aucun des 74 fichiers ci-dessous ne sert au jeu. Quatre dépendaient d'un fichie
 - `Shader/ToonElemental/Glace.mat` (0,0 Mo)
 - `Shader/Nuage/Nuage1mat.mat` (0,0 Mo)
 - `Shader/VFX attaque/Mat_vfx.mat` (0,0 Mo)
-- `Shader/Stress/Stress_mat.mat` (0,0 Mo)
 - `Dialogue/New Folder/New Dialogue.asset` (0,0 Mo)
 - `Dialogue/Mickael/New Dialogue.asset` (0,0 Mo)
 - `New Dialogue.asset` (0,0 Mo)
