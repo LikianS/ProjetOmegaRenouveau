@@ -17,7 +17,7 @@ public static class GameProgress
     public const int DungeonCount = 4;
 
     /// <summary>Or versé la première fois qu'un donjon est terminé.</summary>
-    public const int DungeonGold = 300;
+    public const int DungeonGold = 400;
 
     private static ProgressData data;
 
