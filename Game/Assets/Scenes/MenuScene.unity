@@ -162,8 +162,7 @@ MonoBehaviour:
   controlsPanel: {fileID: 1981754784}
   soundPanel: {fileID: 1893590471}
   menuVirtualCamera: {fileID: 294155111}
-  gameplayVirtualCamera: {fileID: 5420092287044219886, guid: f366cc85ed68f004ca36dcc51f230f4a,
-    type: 3}
+  gameplayVirtualCamera: {fileID: 0}
   menuSceneName: MenuScene
   controlsPanelUI: {fileID: 1981754788}
   soundPanelUI: {fileID: 1893590475}

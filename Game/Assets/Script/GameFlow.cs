@@ -1,7 +1,11 @@
 using System.Collections;
+using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.InputSystem.Users;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -29,12 +33,49 @@ public class GameFlow : MonoBehaviour
         host.AddComponent<GameFlow>();
     }
 
-    private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
-    private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        InputSystem.onDeviceChange += OnDeviceChange;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        InputSystem.onDeviceChange -= OnDeviceChange;
+    }
+
+    private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (change == InputDeviceChange.Added)
+            PairDevices();
+    }
+
+    /// <summary>
+    /// Associe tous les périphériques au joueur, y compris une manette branchée en cours de partie :
+    /// sans « control scheme », PlayerInput ne le fait pas lui-même.
+    /// </summary>
+    private void PairDevices()
+    {
+        if (playerInput == null || !playerInput.user.valid)
+            return;
+
+        foreach (InputDevice device in InputSystem.devices)
+        {
+            if ((device is Keyboard || device is Mouse || device is Gamepad) && !playerInput.devices.Contains(device))
+                InputUser.PerformPairingWithDevice(device, playerInput.user);
+        }
+    }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         playerInput = GameInput.FindPlayerInput();
+        PairDevices();
+
+        // Les salles des miroirs n'ont pas d'EventSystem : la souris et les réglages du son y seraient inertes.
+        if (mode == LoadSceneMode.Single && FindAnyObjectByType<EventSystem>() == null)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
         if (mode == LoadSceneMode.Single && AnnounceDungeon)
         {
             AnnounceDungeon = false;
