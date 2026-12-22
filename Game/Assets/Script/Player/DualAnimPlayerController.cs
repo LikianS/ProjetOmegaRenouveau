@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(CharacterController))]
 public class DualAnimPlayerController : MonoBehaviour
 {
-    [Header("Références")]
+    [Header("RÃ©fÃ©rences")]
     public Animator animator;
     public PlayerStats playerStats;
     public float moveSpeed = 3f;
@@ -23,7 +23,7 @@ public class DualAnimPlayerController : MonoBehaviour
     private AchievementPickup interactablePickup;
     private Teleporter interactableTeleporter;
 
-    [Header("Détection d'interaction")]
+    [Header("DÃ©tection d'interaction")]
     public float interactDistance = 2f;
     public float interactSphereRadius = 0.5f;
 
@@ -113,7 +113,7 @@ public class DualAnimPlayerController : MonoBehaviour
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction("Aucune scène cible définie !");
+                    InteractionManager.Instance.ShowInteraction("Aucune scÃ¨ne cible dÃ©finie !");
                 }
                 interactableTeleporter = null;
                 return;
@@ -146,7 +146,7 @@ public class DualAnimPlayerController : MonoBehaviour
                 if (playerStats.baseStats.achievement >= pickup.achievementCost)
                 {
                     InteractionManager.Instance.ShowInteraction(
-                        $"Appuyez sur A pour ramasser (coût : {pickup.achievementCost} achievement)");
+                        $"Appuyez sur A pour ramasser (coÃ»t : {pickup.achievementCost} achievement)");
                 }
                 else
                 {
@@ -161,7 +161,7 @@ public class DualAnimPlayerController : MonoBehaviour
             {
                 interactableTeleporter = teleporter;
                 InteractionManager.Instance.ShowInteraction(
-                    $"Appuyez sur A pour vous téléporter vers {teleporter.sceneName}");
+                    $"Appuyez sur A pour vous tÃ©lÃ©porter vers {teleporter.sceneName}");
                 InteractionManager.Instance.PositionInteractionUI(teleporter.transform.position + Vector3.up * 1.5f);
                 return;
             }

@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 public class SceneTrigger : MonoBehaviour
 {
-    [Tooltip("Liste des noms de scènes à charger aléatoirement")]
+    [Tooltip("Liste des noms de scÃ¨nes Ã  charger alÃ©atoirement")]
     public string[] sceneNames;
 
     private void OnTriggerEnter(Collider other)

@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 public class SceneEndChecker : MonoBehaviour
 {
-    [Tooltip("Liste des scènes à charger aléatoirement quand tout est terminé")]
+    [Tooltip("Liste des scÃ¨nes Ã  charger alÃ©atoirement quand tout est terminÃ©")]
     public string[] nextSceneNames;
 
     private bool sceneLoaded = false;

@@ -348,7 +348,7 @@ public class DialogueSystem : MonoBehaviour
         PositionUIElement(choicesPanel, playerTransform.position + Vector3.up * 2.5f);
 
         choiceAppearTime = Time.unscaledTime;
-        justDisplayedChoices = true; // <-- Ajouté
+        justDisplayedChoices = true; // <-- AjoutÃ©
 
     }
 

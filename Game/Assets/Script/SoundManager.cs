@@ -111,14 +111,14 @@ public class SoundManager : MonoBehaviour
     // --- Item ---
     public void PlayItemPickup() => PlayEffect(itemPickup);
 
-    // --- Effet générique ---
+    // --- Effet gÃ©nÃ©rique ---
     public void PlayEffect(AudioClip clip)
     {
         if (clip != null && effectsSource != null)
             effectsSource.PlayOneShot(clip);
     }
 
-    // --- Ambiance générique ---
+    // --- Ambiance gÃ©nÃ©rique ---
     public void PlayAmbient(AudioClip clip)
     {
         if (ambientSource == null || clip == null)
@@ -156,7 +156,7 @@ public class SoundManager : MonoBehaviour
             voiceSource.PlayOneShot(clip);
     }
 
-    // --- Réglages volumes (liés aux sliders) ---
+    // --- RÃ©glages volumes (liÃ©s aux sliders) ---
     public void SetMusicVolume(float value)
     {
         MusicVolume = value;

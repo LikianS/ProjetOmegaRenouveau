@@ -19,7 +19,7 @@ public class MenuAdditiveManager : MonoBehaviour
     public CinemachineVirtualCamera menuVirtualCamera;
     public CinemachineVirtualCamera gameplayVirtualCamera;
 
-    [Header("Nom de la scène menu")]
+    [Header("Nom de la scÃ¨ne menu")]
     public string menuSceneName = "MenuScene";
 
     private int currentIndex = 0;
@@ -202,7 +202,7 @@ public class MenuAdditiveManager : MonoBehaviour
         PlayerStats refStats = FindAnyObjectByType<PlayerStats>();
         if (refStats == null)
         {
-            Debug.LogError("Aucun PlayerStats trouvé dans la scène pour le reset !");
+            Debug.LogError("Aucun PlayerStats trouvÃ© dans la scÃ¨ne pour le reset !");
             return;
         }
 
@@ -263,7 +263,7 @@ public class MenuAdditiveManager : MonoBehaviour
         if (refStats.availableWeapons.Count > 0)
             newSave.equippedWeaponName = refStats.availableWeapons[0].weaponName;
         else
-            newSave.equippedWeaponName = "Épée";
+            newSave.equippedWeaponName = "Ã‰pÃ©e";
 
         newSave.currentSceneName = SceneManager.GetActiveScene().name;
 

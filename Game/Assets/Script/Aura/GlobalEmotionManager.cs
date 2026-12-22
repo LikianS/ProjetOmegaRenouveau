@@ -21,6 +21,6 @@ public class GlobalEmotionManager : MonoBehaviour
     {
         currentDungeonEmotion = newEmotion;
         OnEmotionChanged?.Invoke(newEmotion);
-        Debug.Log("Émotion du donjon : " + newEmotion);
+        Debug.Log("Ã‰motion du donjon : " + newEmotion);
     }
 }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class QuestZoneTrigger : MonoBehaviour
 {
-    [Header("Paramètres de la Zone de Quête")]
+    [Header("ParamÃ¨tres de la Zone de QuÃªte")]
     public QuestDataScriptable questData;
     public QuestAction action;
     public int questStepId = 0;

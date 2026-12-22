@@ -9,7 +9,7 @@ public class LaserBeam : MonoBehaviour
     void Update()
     {
         Vector3 direction = transform.forward;  // Direction du rayon
-        Vector3 currentPos = transform.position;  // Position de dÈpart
+        Vector3 currentPos = transform.position;  // Position de d√©part
 
         lineRenderer.positionCount = 1;
         lineRenderer.SetPosition(0, currentPos);
@@ -19,30 +19,30 @@ public class LaserBeam : MonoBehaviour
             Ray ray = new Ray(currentPos, direction);
             if (Physics.Raycast(ray, out RaycastHit hit, maxDistance))
             {
-                //Debug.Log(">>> Quelque chose a ÈtÈ touchÈ : " + hit.collider.name);
+                //Debug.Log(">>> Quelque chose a √©t√© touch√© : " + hit.collider.name);
 
                 lineRenderer.positionCount++;
                 lineRenderer.SetPosition(lineRenderer.positionCount - 1, hit.point);
 
                 if (hit.collider.CompareTag("Mirror"))
                 {
-                    //Debug.Log(">>> Miroir dÈtectÈ !");
+                    //Debug.Log(">>> Miroir d√©tect√© !");
                     direction = Vector3.Reflect(direction, hit.normal);
                     currentPos = hit.point;
                 }
                 else if (hit.collider.CompareTag("Receiver"))
                 {
-                    //Debug.Log(">>> RÈcepteur touchÈ !");
+                    //Debug.Log(">>> R√©cepteur touch√© !");
                     Receiver receiver = hit.collider.GetComponent<Receiver>();
                     if (receiver != null)
                     {
                         receiver.Activate();
                     }
-                    break; // on arrÍte aprËs avoir touchÈ le receiver
+                    break; // on arr√™te apr√®s avoir touch√© le receiver
                 }
                 else
                 {
-                    //Debug.Log(">>> Objet NON miroir et NON receiver dÈtectÈ : " + hit.collider.tag);
+                    //Debug.Log(">>> Objet NON miroir et NON receiver d√©tect√© : " + hit.collider.tag);
                     break;
                 }
             }

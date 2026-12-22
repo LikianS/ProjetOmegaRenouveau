@@ -10,7 +10,7 @@ public class OptionsMenu : MonoBehaviour
 
     void Start()
     {
-        LoadSettings(); // Charge les paramètres au démarrage
+        LoadSettings(); // Charge les paramÃ¨tres au dÃ©marrage
     }
 
     public void SetVolume(float volume)
@@ -32,16 +32,16 @@ public class OptionsMenu : MonoBehaviour
     {
         // Sauvegarder le volume
         float volume;
-        audioMixer.GetFloat("MyExposedParam", out volume); // Récupère la valeur actuelle du volume
+        audioMixer.GetFloat("MyExposedParam", out volume); // RÃ©cupÃ¨re la valeur actuelle du volume
         PlayerPrefs.SetFloat("Volume", volume);
 
-        // Sauvegarder la qualité graphique
-        int quality = QualitySettings.GetQualityLevel(); // Récupère le niveau de qualité actuel
+        // Sauvegarder la qualitÃ© graphique
+        int quality = QualitySettings.GetQualityLevel(); // RÃ©cupÃ¨re le niveau de qualitÃ© actuel
         PlayerPrefs.SetInt("Quality", quality);
 
         // Sauvegarde dans PlayerPrefs
         PlayerPrefs.Save();
-        Debug.Log("Paramètres sauvegardés !");
+        Debug.Log("ParamÃ¨tres sauvegardÃ©s !");
     }
 
     public void LoadSettings()
@@ -53,7 +53,7 @@ public class OptionsMenu : MonoBehaviour
             audioMixer.SetFloat("MyExposedParam", volume);
         }
 
-        // Charger la qualité graphique
+        // Charger la qualitÃ© graphique
         if (PlayerPrefs.HasKey("Quality"))
         {
             int quality = PlayerPrefs.GetInt("Quality");

@@ -20,12 +20,12 @@ public class ClickablePart : MonoBehaviour, IInteractable
         if (type == InteractionType.Crest && partType == PartType.Crest)
         {
             armorSlot.NextCrest();
-            Debug.Log("Blason changé");
+            Debug.Log("Blason changÃ©");
         }
         else if (type == InteractionType.Weapon && partType == PartType.Weapon)
         {
             armorSlot.NextWeapon();
-            Debug.Log("Arme changée");
+            Debug.Log("Arme changÃ©e");
         }
         else
         {

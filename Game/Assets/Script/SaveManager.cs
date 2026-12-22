@@ -27,7 +27,7 @@ public static class SaveManager
                 string json = File.ReadAllText(saveFilePath);
 
                 SaveData saveData = JsonUtility.FromJson<SaveData>(json);
-                Debug.Log("Jeu chargé depuis le fichier : " + saveFilePath);
+                Debug.Log("Jeu chargÃ© depuis le fichier : " + saveFilePath);
                 return saveData;
             }
             catch (System.Exception ex)
@@ -38,7 +38,7 @@ public static class SaveManager
         }
         else
         {
-            Debug.LogWarning("Aucun fichier de sauvegarde trouvé à l'emplacement : " + saveFilePath);
+            Debug.LogWarning("Aucun fichier de sauvegarde trouvÃ© Ã  l'emplacement : " + saveFilePath);
             return null;
         }
     }

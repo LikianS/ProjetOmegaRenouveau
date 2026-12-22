@@ -35,7 +35,7 @@ public class ScreenFader : MonoBehaviour
     {
         yield return StartCoroutine(Fade(0f, 1f, duration));
         SceneManager.LoadScene(sceneName);
-        Debug.Log("ScreenFader: fadeImage n'est pas null après le chargement de la scène !");
+        Debug.Log("ScreenFader: fadeImage n'est pas null aprÃ¨s le chargement de la scÃ¨ne !");
         yield return StartCoroutine(Fade(1f, 0f, duration));
     }
 

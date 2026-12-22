@@ -76,7 +76,7 @@ public class EmotionAuraController : MonoBehaviour
                 lightParticles.Play();
                 Debug.Log("Materials avant : " + playerRenderer.materials.Length);
                 SetPlayerJoyGlow();
-                Debug.Log("Materials après : " + playerRenderer.materials.Length);
+                Debug.Log("Materials aprÃ¨s : " + playerRenderer.materials.Length);
 
                 break;
 

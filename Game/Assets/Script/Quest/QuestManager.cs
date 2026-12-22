@@ -60,17 +60,17 @@ public class QuestManager : MonoBehaviour
     {
         if (quest.isCompleted)
         {
-            Debug.LogWarning($"La quête '{quest.questName}' a déjà été terminée.");
+            Debug.LogWarning($"La quÃªte '{quest.questName}' a dÃ©jÃ  Ã©tÃ© terminÃ©e.");
             return;
         }
 
         if (quest.isStarted)
         {
-            Debug.LogWarning($"La quête '{quest.questName}' est déjà en cours.");
+            Debug.LogWarning($"La quÃªte '{quest.questName}' est dÃ©jÃ  en cours.");
             return;
         }
 
-        Debug.Log($"Ajout de la quête : {quest.questName}");
+        Debug.Log($"Ajout de la quÃªte : {quest.questName}");
 
         foreach (var step in quest.steps)
         {
@@ -90,21 +90,21 @@ public class QuestManager : MonoBehaviour
         SaveQuestData(saveData);
         SaveManager.SaveGame(saveData);
         UpdateQuestUI();
-        ShowQuestNotification($"Nouvelle quête : {quest.questName}");
+        ShowQuestNotification($"Nouvelle quÃªte : {quest.questName}");
     }
 
     public void UpdateQuestStep(QuestDataScriptable quest, int stepId)
     {
         if (quest.isCompleted)
         {
-            Debug.LogWarning($"La quête '{quest.questName}' est déjà terminée.");
+            Debug.LogWarning($"La quÃªte '{quest.questName}' est dÃ©jÃ  terminÃ©e.");
             return;
         }
 
         QuestStep step = quest.steps.Find(s => s.stepId == stepId);
         if (step != null && !step.isCompleted)
         {
-            Debug.Log($"Mise à jour de l'étape : {step.stepDescription} pour la quête : {quest.questName}");
+            Debug.Log($"Mise Ã  jour de l'Ã©tape : {step.stepDescription} pour la quÃªte : {quest.questName}");
             step.isCompleted = true;
 
             int nextStepIndex = quest.steps.IndexOf(step) + 1;
@@ -122,14 +122,14 @@ public class QuestManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"Étape introuvable ou déjà complétée : ID {stepId} dans la quête {quest.questName}");
+            Debug.LogWarning($"Ã‰tape introuvable ou dÃ©jÃ  complÃ©tÃ©e : ID {stepId} dans la quÃªte {quest.questName}");
         }
     }
 
 
     public void CompleteQuest(QuestDataScriptable quest)
     {
-        Debug.Log($"Quête terminée : {quest.questName}");
+        Debug.Log($"QuÃªte terminÃ©e : {quest.questName}");
         activeQuests.Remove(quest);
 
         playerStats.baseStats.gold += quest.goldReward;
@@ -138,14 +138,14 @@ public class QuestManager : MonoBehaviour
             playerStats.IncreaseStat(reward.statName, reward.value);
         }
 
-        rewardText.text = $"Récompenses :\nOr : {quest.goldReward}\nPoints d'achievement : {quest.achievementPointsReward}";
+        rewardText.text = $"RÃ©compenses :\nOr : {quest.goldReward}\nPoints d'achievement : {quest.achievementPointsReward}";
         foreach (var reward in quest.statRewards)
         {
             rewardText.text += $"\n{reward.statName} : +{reward.value}";
         }
         rewardUI.SetActive(true);
 
-        ShowQuestNotification($"Quête terminée : {quest.questName}");
+        ShowQuestNotification($"QuÃªte terminÃ©e : {quest.questName}");
 
         DialogueSystem dialogueSystem = FindAnyObjectByType<DialogueSystem>();
         if (dialogueSystem != null)
@@ -220,7 +220,7 @@ public class QuestManager : MonoBehaviour
                 }
             }
         }
-        return "Terminé";
+        return "TerminÃ©";
     }
 
     private void ShowQuestNotification(string message)

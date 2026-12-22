@@ -15,10 +15,10 @@ public class DoorController : MonoBehaviour
 
     public void OpenDoor()
     {
-        // Si la porte n'est pas dÈj‡ en train de s'ouvrir
+        // Si la porte n'est pas d√©j√† en train de s'ouvrir
         if (!isOpening)
         {
-            isOpening = true;  // La porte commence ‡ s'ouvrir
+            isOpening = true;  // La porte commence √† s'ouvrir
         }
     }
 
@@ -26,13 +26,13 @@ public class DoorController : MonoBehaviour
     {
         if (isOpening)
         {
-            // Applique la rotation ‡ la porte
+            // Applique la rotation √† la porte
             transform.rotation = Quaternion.Lerp(transform.rotation, targetRotation, Time.deltaTime * openSpeed);
 
             // Si la porte est proche de la rotation cible
             if (Quaternion.Angle(transform.rotation, targetRotation) < 0.1f)
             {
-                transform.rotation = targetRotation; // La porte est entiËrement ouverte
+                transform.rotation = targetRotation; // La porte est enti√®rement ouverte
                 isOpening = false;
             }
         }

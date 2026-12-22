@@ -9,11 +9,11 @@ public class EnemyEmotion : MonoBehaviour
 
     private void Start()
     {
-        // Abonne le mob aux changements d'émotion du donjon
+        // Abonne le mob aux changements d'Ã©motion du donjon
         if (GlobalEmotionManager.Instance != null)
         {
             GlobalEmotionManager.Instance.OnEmotionChanged += OnDungeonEmotionChanged;
-            // Initialiser avec l'émotion actuelle du donjon
+            // Initialiser avec l'Ã©motion actuelle du donjon
             OnDungeonEmotionChanged(GlobalEmotionManager.Instance.currentDungeonEmotion);
         }
     }
@@ -31,7 +31,7 @@ public class EnemyEmotion : MonoBehaviour
             case Emotion.None: break; // rien
         }
 
-        Debug.Log($"Mob '{gameObject.name}' particules mises à jour : {emotion}");
+        Debug.Log($"Mob '{gameObject.name}' particules mises Ã  jour : {emotion}");
     }
 
     void StopAllParticles()

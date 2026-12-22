@@ -31,7 +31,7 @@ public class PuzzleManager : MonoBehaviour
 
         if (allCorrect)
         {
-            Debug.Log("Énigme résolue !");
+            Debug.Log("Ã‰nigme rÃ©solue !");
             foreach (DoorController door in doors)
             {
                 door.OpenDoor();
@@ -45,7 +45,7 @@ public class PuzzleManager : MonoBehaviour
         }
         else
         {
-            //Debug.Log("Solution incorrecte, réessayez.");
+            //Debug.Log("Solution incorrecte, rÃ©essayez.");
         }
     }
 

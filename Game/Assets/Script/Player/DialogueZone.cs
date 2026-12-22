@@ -3,7 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class DialogueZone : MonoBehaviour
 {
-    [Header("Dialogue à lancer")]
+    [Header("Dialogue Ã  lancer")]
     public DialogueData dialogueData;
 
     private bool triggered = false;
