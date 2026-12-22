@@ -23,7 +23,12 @@ public class SceneEndChecker : MonoBehaviour
         if (nextSceneNames == null || nextSceneNames.Length == 0)
             yield break;
 
-        GameFlow.AnnounceDungeon = GameProgress.CompleteCurrentDungeon(SceneManager.GetActiveScene().name);
+        bool firstTime = GameProgress.CompleteCurrentDungeon(SceneManager.GetActiveScene().name);
+        GameFlow.AnnounceDungeon = firstTime;
+        var stats = FindAnyObjectByType<PlayerStats>();
+        if (firstTime && stats != null)
+            stats.AddGold(GameProgress.DungeonGold); // enregistré par le changement de scène
+
         ScreenFader.FadeAndLoadScene(nextSceneNames[Random.Range(0, nextSceneNames.Length)], 1f);
     }
 }

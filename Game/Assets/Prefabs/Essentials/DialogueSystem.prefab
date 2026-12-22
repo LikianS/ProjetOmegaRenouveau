@@ -133,7 +133,7 @@ MonoBehaviour:
       targetStatName: damage
       priceIncreaseFactor: 1.1
       statIncreaseValue: 1
-      purchaseLimit: 2
+      purchaseLimit: 0
       currentPurchases: 0
     - itemName: Augmenter la vitesse d'attaque
       description: "Augmente la vitesse d'attaque de l'arc de 0.1"
@@ -171,7 +171,7 @@ MonoBehaviour:
       targetStatName: damage
       priceIncreaseFactor: 1.1
       statIncreaseValue: 1
-      purchaseLimit: 2
+      purchaseLimit: 0
       currentPurchases: 0
     - itemName: Augmenter la vitesse d'attaque
       description: "Augmente la vitesse d'attaque de l'\xE9p\xE9e de 0.1"
@@ -209,7 +209,7 @@ MonoBehaviour:
       targetStatName: damage
       priceIncreaseFactor: 1.1
       statIncreaseValue: 1
-      purchaseLimit: 2
+      purchaseLimit: 0
       currentPurchases: 0
     - itemName: Augmenter la vitesse d'attaque
       description: "Augmente la vitesse d'attaque de la grande hache de 0.1"
@@ -247,7 +247,7 @@ MonoBehaviour:
       targetStatName: damage
       priceIncreaseFactor: 1.1
       statIncreaseValue: 1
-      purchaseLimit: 2
+      purchaseLimit: 0
       currentPurchases: 0
     - itemName: Augmenter la vitesse d'attaque
       description: "Augmente la vitesse d'attaque de la dague de 0.1"

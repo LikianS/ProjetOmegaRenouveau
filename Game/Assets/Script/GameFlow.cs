@@ -128,7 +128,7 @@ public class GameFlow : MonoBehaviour
         else if (QuestManager.Instance != null)
         {
             QuestManager.Instance.ShowQuestNotification(
-                $"Donjon terminé : {GameProgress.Data.completedDungeons.Count}/{GameProgress.DungeonCount}");
+                $"Donjon terminé : {GameProgress.Data.completedDungeons.Count}/{GameProgress.DungeonCount}\n+{GameProgress.DungeonGold} or");
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using UnityEngine;
 
 public class Collectible : MonoBehaviour
@@ -36,13 +37,28 @@ public class Collectible : MonoBehaviour
     private AudioSource audioSource;
     public string itemName;
 
+    private string id;
+
+    /// <summary>Déjà vidé dans cette partie : il reste là, car la salle attend qu'on le ramasse pour se terminer.</summary>
+    private bool IsEmpty => GameProgress.Data.collectedPickups.Contains(id);
+
+    /// <summary>Nom affiché dans l'invite.</summary>
+    public string Label => IsEmpty ? $"{itemName} (déjà vidé)" : itemName;
+
+    private void Awake()
+    {
+        Vector3 p = transform.position;
+        id = string.Format(CultureInfo.InvariantCulture, "{0}/{1}/{2:F1},{3:F1},{4:F1}",
+            gameObject.scene.name, name, p.x, p.y, p.z);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {
             if (InteractionManager.Instance != null)
             {
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {itemName}");
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {Label}");
                 InteractionManager.Instance.PositionInteractionUI(transform.position + Vector3.up * 1.5f);
             }
 
@@ -103,6 +119,10 @@ public class Collectible : MonoBehaviour
 
     private void CollectItem(PlayerStats playerStats)
     {
+        if (IsEmpty)
+            return;
+
+        GameProgress.Data.collectedPickups.Add(id);
         playerStats.AddGold(goldAmount);
         playerStats.AddAchievement(achievementPoints);
     }

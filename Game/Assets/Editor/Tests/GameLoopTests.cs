@@ -347,6 +347,21 @@ public class GameLoopTests
         Assert.AreEqual(left, Stats.baseStats.gold);
         Assert.AreEqual(weapon.maxAttackSpeed, weapon.attackSpeed, 0.001f);
 
+        // Les achats mènent jusqu'aux plafonds, pas au-delà.
+        Stats.baseStats.gold = 100000;
+        ShopItem damage = sword.items.Single(i => i.targetStatName == "damage");
+        for (int i = 0; i < 20; i++)
+            shop.BuyItem(damage);
+        Assert.AreEqual(weapon.maxDamage, weapon.damage);
+        shop.CloseShop();
+        shop.OpenShop("Shop des Stastitiques");
+        ShopItem health = shop.shopConfigurations.Single(c => c.shopType == "Shop des Stastitiques").items.Single(i => i.targetStatName == "health");
+        for (int i = 0; i < 30; i++)
+            shop.BuyItem(health);
+        Assert.AreEqual(300, Stats.baseStats.maxHealth);
+        shop.CloseShop();
+        shop.OpenShop("Sword");
+
         // Des appuis brefs et rapprochés comptent tous.
         int index = Get<int>(shop, "currentItemIndex");
         for (int i = 1; i <= 7; i++)
@@ -601,6 +616,18 @@ public class GameLoopTests
         yield return Play(World);
         yield return StartGame();
         string[] dungeons = { "Fire", "Water", "Earth", "Air" };
+
+        // Un coffre déjà vidé reste présent (la salle en dépend) mais ne rapporte plus rien.
+        yield return Travel("DonjonMob");
+        int chests = CollectAll();
+        Assert.Greater(chests, 0);
+        int gold = Stats.baseStats.gold;
+        yield return Travel(World);
+        yield return Travel("DonjonMob");
+        Assert.AreEqual(chests, CollectAll(), "les coffres vidés restent en place");
+        Assert.AreEqual(gold, Stats.baseStats.gold, "un coffre ne paie qu'une fois");
+        yield return Travel(World);
+
         for (int i = 0; i < 4; i++)
         {
             GameProgress.CurrentDungeon = dungeons[i];
@@ -609,9 +636,10 @@ public class GameLoopTests
                 enemy.TakeDamage(100000);
             foreach (var enemy in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
                 enemy.TakeDamage(100000, Vector3.zero, 0f);
-            foreach (var item in Object.FindObjectsByType<Collectible>(FindObjectsSortMode.None))
-                item.Collect(Stats);
+            CollectAll();
+            gold = Stats.baseStats.gold;
             yield return Arrive(House);
+            Assert.AreEqual(gold + GameProgress.DungeonGold, Stats.baseStats.gold, "prime du donjon");
             Assert.AreEqual(i + 1, GameProgress.Data.completedDungeons.Count, Rooms[i]);
             Assert.IsNull(GameProgress.CurrentDungeon);
         }
@@ -622,6 +650,15 @@ public class GameLoopTests
         yield return Until(() => !GameFlow.VictoryOpen, "écran de fin fermé");
         Assert.AreEqual(1f, Time.timeScale);
         Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
+        Assert.AreEqual(8 * 100 + 4 * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
+    }
+
+    private static int CollectAll()
+    {
+        Collectible[] items = Object.FindObjectsByType<Collectible>(FindObjectsSortMode.None);
+        foreach (Collectible item in items)
+            item.Collect(Stats);
+        return items.Length;
     }
 
     [UnityTest, Timeout(180000)]

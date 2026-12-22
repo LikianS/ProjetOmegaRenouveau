@@ -147,7 +147,7 @@ public class DualAnimPlayerController : MonoBehaviour
             if (collectible != null)
             {
                 interactableCollectible = collectible;
-                InteractionManager.Instance.ShowInteraction($"Appuyez sur {GameInput.InteractLabel} pour ramasser {collectible.itemName}");
+                InteractionManager.Instance.ShowInteraction($"Appuyez sur {GameInput.InteractLabel} pour ramasser {collectible.Label}");
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(collectible.transform.position + Vector3.up * 1.5f);
                 return;

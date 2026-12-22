@@ -108,6 +108,7 @@ public class WeaponStats
 
 public class PlayerStats : MonoBehaviour
 {
+    private const int MaxHealthLimit = 300;
     private const float MaxStaminaLimit = 200f;
     private const float MaxMovementSpeed = 10f;
 
@@ -235,7 +236,7 @@ public class PlayerStats : MonoBehaviour
     {
         switch (statName.ToLower())
         {
-            case "health": return Mathf.RoundToInt(baseStats.maxHealth + gain);
+            case "health": return Mathf.Min(MaxHealthLimit, Mathf.RoundToInt(baseStats.maxHealth + gain));
             case "stamina": return Mathf.Min(MaxStaminaLimit, baseStats.maxStamina + gain);
             case "movementspeed": return Mathf.Min(MaxMovementSpeed, baseStats.movementSpeed + gain);
             case "achievement": return Mathf.RoundToInt(baseStats.achievement + gain);
