@@ -1,0 +1,504 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+/// <summary>
+/// Joue réellement le jeu dans l'éditeur, au clavier et sans manette.
+/// Toute exception ou erreur dans la console fait échouer le test.
+/// </summary>
+public class GameLoopTests
+{
+    private const string World = "Design world";
+    private const string House = "House Interior";
+    private static readonly string[] Rooms = { "MirrorScene 1", "MirrorScene 2", "DonjonMob", "Armure enigme" };
+
+    private bool optionsEnabled;
+    private EnterPlayModeOptions options;
+    private string saveFile;
+    private Keyboard keyboard;
+    private string spoken = "";
+    private InputSettings.BackgroundBehavior background;
+    private InputSettings.EditorInputBehaviorInPlayMode editorInput;
+
+    private IEnumerator Play(string scene)
+    {
+        optionsEnabled = EditorSettings.enterPlayModeOptionsEnabled;
+        options = EditorSettings.enterPlayModeOptions;
+        // Sans rechargement du domaine, le test garde son état et la sauvegarde de test reste sélectionnée.
+        EditorSettings.enterPlayModeOptionsEnabled = true;
+        EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+        saveFile = SaveManager.FileName;
+        SaveManager.FileName = "saveData.test.json";
+        SaveManager.DeleteSave();
+        background = InputSystem.settings.backgroundBehavior;
+        editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+        EditorSceneManager.OpenScene($"Assets/Scenes/{scene}.unity");
+        yield return new EnterPlayMode();
+        keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+        yield return Until(() => SceneManager.GetSceneByName("MenuScene").isLoaded, "menu affiché");
+        yield return null;
+        yield return null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        Time.timeScale = 1f;
+        if (EditorApplication.isPlaying)
+            yield return new ExitPlayMode();
+        if (saveFile != null)
+        {
+            SaveManager.DeleteSave();
+            SaveManager.FileName = saveFile;
+            EditorSettings.enterPlayModeOptions = options;
+            EditorSettings.enterPlayModeOptionsEnabled = optionsEnabled;
+            InputSystem.settings.backgroundBehavior = background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
+        }
+        // Les quêtes sont des assets modifiés en jeu : on leur rend leur état initial.
+        foreach (var quest in Resources.LoadAll<QuestDataScriptable>("Quete"))
+        {
+            quest.isStarted = quest.isCompleted = false;
+            foreach (QuestStep step in quest.steps)
+                step.isStarted = step.isCompleted = false;
+        }
+    }
+
+    /// <summary>EnterPlayMode n'est accepté qu'au premier niveau : on déroule les étapes imbriquées.</summary>
+    private static IEnumerator Flatten(IEnumerator root)
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            if (!stack.Peek().MoveNext())
+                stack.Pop();
+            else if (stack.Peek().Current is IEnumerator nested)
+                stack.Push(nested);
+            else
+                yield return stack.Peek().Current;
+        }
+    }
+
+    private static IEnumerator Until(Func<bool> condition, string what, float timeout = 20f)
+    {
+        float end = Time.realtimeSinceStartup + timeout;
+        while (!condition())
+        {
+            Assert.Less(Time.realtimeSinceStartup, end, $"délai dépassé : {what}");
+            yield return null;
+        }
+    }
+
+    private static IEnumerator Wait(float seconds)
+    {
+        float end = Time.realtimeSinceStartup + seconds;
+        while (Time.realtimeSinceStartup < end)
+            yield return null;
+    }
+
+    private void Hold(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+
+    private IEnumerator Press(Key key)
+    {
+        Hold(key);
+        yield return null;
+        yield return null;
+        Hold();
+        yield return null;
+        yield return null;
+    }
+
+    private IEnumerator StartGame()
+    {
+        yield return Press(Key.Enter);
+        yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
+        Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
+    }
+
+    /// <summary>Change de scène comme en jeu, puis referme le menu que GameStartup rouvre éventuellement.</summary>
+    private IEnumerator Travel(string scene)
+    {
+        yield return Until(() => !ScreenFader.IsFading, "fondu terminé");
+        ScreenFader.FadeAndLoadScene(scene, 0.05f);
+        yield return Arrive(scene);
+    }
+
+    private IEnumerator Arrive(string scene)
+    {
+        yield return Until(() => SceneManager.GetActiveScene().name == scene && !ScreenFader.IsFading, $"arrivée dans {scene}");
+        yield return Wait(0.5f);
+        if (SceneManager.GetSceneByName("MenuScene").isLoaded)
+            yield return StartGame();
+    }
+
+    private static PlayerStats Stats => Object.FindAnyObjectByType<PlayerStats>();
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Keyboard_MovesPlayerAndPauses() => Flatten(Keyboard_MovesPlayerAndPausesSteps());
+
+    private IEnumerator Keyboard_MovesPlayerAndPausesSteps()
+    {
+        yield return Play(World);
+        Assert.IsNull(Gamepad.current, "le test doit tourner sans manette");
+        yield return StartGame();
+
+        Transform player = Object.FindAnyObjectByType<PlayerController>().transform;
+        Vector3 start = player.position;
+        Hold(Key.W);
+        yield return Wait(1f);
+        Hold();
+        Vector3 walked = player.position - start;
+        walked.y = 0f;
+        Assert.Greater(walked.magnitude, 0.5f, "Z/W doit faire avancer le joueur");
+
+        yield return Press(Key.Escape);
+        yield return Until(() => SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause ouverte");
+        yield return Wait(0.3f);
+        Assert.AreEqual(0f, Time.timeScale);
+        yield return Press(Key.Escape);
+        yield return Until(() => !SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause fermée");
+        Assert.AreEqual(1f, Time.timeScale);
+        yield return null;
+        Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator Gold_SurvivesEveryScene_AndResetIsPermanent() => Flatten(Gold_SurvivesEveryScene_AndResetIsPermanentSteps());
+
+    private IEnumerator Gold_SurvivesEveryScene_AndResetIsPermanentSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        int gold = Stats.baseStats.gold;
+
+        foreach (string scene in new[] { House, World, "Armure enigme", House, "DonjonMob", "MirrorScene 1", "MirrorScene 2" })
+        {
+            Stats.AddGold(10);
+            gold += 10;
+            yield return Travel(scene);
+            Assert.AreEqual(gold, Stats.baseStats.gold, $"or perdu en entrant dans {scene}");
+        }
+
+        GameManager.Instance.ResetProgress();
+        int initial = Stats.baseStats.gold;
+        Assert.Less(initial, gold);
+        GameManager.Instance.SaveGame();
+        yield return Travel(House);
+        Assert.AreEqual(initial, SaveManager.LoadGame().playerStats.gold);
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator VillageQuest_CanBeCompleted() => Flatten(VillageQuest_CanBeCompletedSteps());
+
+    private IEnumerator VillageQuest_CanBeCompletedSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var dialogue = Object.FindAnyObjectByType<DialogueSystem>();
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var quest = Resources.LoadAll<QuestDataScriptable>("Quete").Single(q => q.questName == "Tour du monde");
+        int gold = Stats.baseStats.gold;
+        Assert.IsFalse(quest.isStarted, "une nouvelle partie commence sans quête");
+
+        NPC[] npcs = Object.FindObjectsByType<NPC>(FindObjectsSortMode.None);
+        NPC lysa = npcs.Single(n => n.dialogueGroups.Count == 2);
+        yield return Talk(dialogue, player, lysa);
+        Assert.IsTrue(quest.isStarted, spoken);
+        foreach (NPC npc in npcs.Where(n => n != lysa))
+            yield return Talk(dialogue, player, npc);
+        Assert.IsFalse(quest.isCompleted);
+        yield return Talk(dialogue, player, lysa);
+
+        Assert.IsTrue(quest.isCompleted, "étapes restantes : " + string.Join(", ", quest.steps.Where(s => !s.isCompleted).Select(s => s.stepDescription)) + spoken);
+        Assert.AreEqual(gold + quest.goldReward, Stats.baseStats.gold);
+        yield return Talk(dialogue, player, lysa);
+        Assert.AreEqual(gold + quest.goldReward, Stats.baseStats.gold, "récompense versée une seule fois");
+    }
+
+    private IEnumerator Talk(DialogueSystem dialogue, PlayerController player, NPC npc)
+    {
+        yield return Until(() => !ShopManager.IsOpen && Get<bool>(dialogue, "isInDialogue") == false, "dialogue précédent terminé");
+        var body = player.GetComponent<CharacterController>();
+        body.enabled = false;
+        player.transform.position = npc.transform.position + npc.transform.forward * 1.2f + Vector3.up * 0.2f;
+        Physics.SyncTransforms();
+        body.enabled = true;
+        yield return Until(() => Get<NPC>(dialogue, "currentNPC") == npc, $"{npc.name} à portée");
+        yield return Press(Key.E);
+        Assert.IsTrue(Get<bool>(dialogue, "isInDialogue"), $"{npc.name} doit répondre");
+
+        spoken += $"\n{npc.name}";
+        for (int i = 0; i < 60 && Get<bool>(dialogue, "isInDialogue"); i++)
+        {
+            // Dernière réponse : « plus tard ». La première relancerait le dialogue ou ouvrirait la boutique.
+            var line = Get<DialogueLine>(dialogue, "currentLine");
+            spoken += $" > {line.id}";
+            if (dialogue.choicesPanel.activeSelf)
+            {
+                yield return Wait(0.25f);
+                if (line.choices[0].nextDialogueId >= 0 || line.choices[0].opensShop)
+                    yield return Press(Key.DownArrow);
+            }
+            yield return Press(Key.Space);
+            yield return Wait(0.2f);
+        }
+        Assert.IsFalse(Get<bool>(dialogue, "isInDialogue"), $"dialogue de {npc.name} sans fin");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Shops_SellEveryItemAndRefuseWhenBroke() => Flatten(Shops_SellEveryItemAndRefuseWhenBrokeSteps());
+
+    private IEnumerator Shops_SellEveryItemAndRefuseWhenBrokeSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        ShopManager shop = ShopManager.Instance;
+        foreach (var config in shop.shopConfigurations)
+        {
+            shop.OpenShop(config.shopType);
+            yield return null;
+            Assert.IsTrue(ShopManager.IsOpen);
+            foreach (ShopItem item in config.items)
+            {
+                string before = JsonUtility.ToJson(Stats.baseStats) + string.Concat(Stats.availableWeapons.Select(w => JsonUtility.ToJson(w)));
+                Stats.baseStats.gold = item.price - 1;
+                shop.BuyItem(item);
+                Assert.AreEqual(0, item.currentPurchases, "achat sans or");
+
+                int price = item.price;
+                Stats.baseStats.gold = price;
+                shop.BuyItem(item);
+                Assert.AreEqual(0, Stats.baseStats.gold);
+                Assert.AreEqual(1, item.currentPurchases);
+                Assert.Greater(item.price, price);
+                string after = JsonUtility.ToJson(Stats.baseStats) + string.Concat(Stats.availableWeapons.Select(w => JsonUtility.ToJson(w)));
+                Assert.AreNotEqual(before, after, $"{config.shopType} / {item.itemName} n'a aucun effet");
+            }
+            yield return Press(Key.Escape);
+            Assert.IsFalse(ShopManager.IsOpen);
+        }
+
+        yield return Travel(House);
+        Assert.IsTrue(ShopManager.Instance.shopConfigurations.All(c => c.items.All(i => i.currentPurchases == 1)), "achats conservés");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator ArmorPuzzle_OpensDoorsWithKeyboard() => Flatten(ArmorPuzzle_OpensDoorsWithKeyboardSteps());
+
+    private IEnumerator ArmorPuzzle_OpensDoorsWithKeyboardSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel("Armure enigme");
+        var player = Object.FindAnyObjectByType<PlayerInteractionArmor>();
+        foreach (PuzzleManager puzzle in Object.FindObjectsByType<PuzzleManager>(FindObjectsSortMode.None))
+        {
+            for (int i = 0; i < puzzle.armorSlots.Length; i++)
+            {
+                for (int n = 0; puzzle.armorSlots[i].GetCurrentWeapon() != puzzle.correctWeapons[i]; n++)
+                {
+                    Assert.Less(n, 10, "arme introuvable");
+                    player.currentPuzzleManager = puzzle;
+                    player.currentArmorSlot = puzzle.armorSlots[i];
+                    yield return Press(Key.Q);
+                }
+                for (int n = 0; puzzle.armorSlots[i].GetCurrentCrest() != puzzle.correctCrests[i]; n++)
+                {
+                    Assert.Less(n, 10, "blason introuvable");
+                    player.currentPuzzleManager = puzzle;
+                    player.currentArmorSlot = puzzle.armorSlots[i];
+                    yield return Press(Key.R);
+                }
+            }
+            puzzle.CheckSolution();
+            Assert.Greater(puzzle.doors.Length, 0);
+            foreach (DoorController door in puzzle.doors)
+                Assert.IsTrue(Get<bool>(door, "isOpening"), $"{door.name} fermée");
+        }
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator MirrorRoom1_IsSolvable() => Flatten(MirrorRoomSteps("MirrorScene 1"));
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator MirrorRoom2_IsSolvable() => Flatten(MirrorRoomSteps("MirrorScene 2"));
+
+    private IEnumerator MirrorRoomSteps(string scene)
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel(scene);
+        var mirrors = new Queue<MirrorPlacer>(Object.FindObjectsByType<MirrorPlacer>(FindObjectsSortMode.None).Where(m => m.transform.position.y < 1.5f));
+        foreach (MirrorPlacer mirror in mirrors)
+            mirror.GetComponent<Collider>().enabled = false;
+        var hand = new GameObject("Main").transform;
+
+        // Les scènes contiennent aussi un vieux montage d'essai hors de la salle (2 m de haut, sans porte).
+        foreach (LaserBeam laser in Object.FindObjectsByType<LaserBeam>(FindObjectsSortMode.None).Where(l => l.transform.position.y < 1.5f))
+        {
+            var solution = SolveLaser(laser, mirrors.Count, out Receiver receiver);
+            Assert.IsNotNull(solution, $"{laser.name} n'atteint aucun récepteur");
+            foreach ((Vector3 position, int steps) in solution)
+            {
+                MirrorPlacer mirror = mirrors.Dequeue();
+                hand.position = position - hand.forward * 0.1f;
+                mirror.GetComponent<Collider>().enabled = true;
+                mirror.PickUp(hand);
+                for (int i = 0; i < steps; i++)
+                    mirror.Rotate();
+                yield return null;
+                yield return null;
+                mirror.TryPlace();
+            }
+            Assert.Greater(receiver.doors.Length, 0);
+            foreach (DoorController door in receiver.doors)
+            {
+                Quaternion closed = door.transform.rotation;
+                yield return Until(() => Quaternion.Angle(closed, door.transform.rotation) > 20f || Get<bool>(door, "isOpening"),
+                    $"{door.name} ouverte par {laser.name}", 5f);
+            }
+        }
+    }
+
+    /// <summary>Cherche où poser des miroirs (grille de 0,5 m, pas de 45°) pour guider le laser jusqu'à un récepteur.</summary>
+    private static List<(Vector3, int)> SolveLaser(LaserBeam laser, int available, out Receiver receiver)
+    {
+        receiver = null;
+        var seen = new HashSet<string>();
+        var queue = new Queue<(Vector3 from, Vector3 dir, List<(Vector3, int)> path)>();
+        queue.Enqueue((laser.transform.position, laser.transform.forward, new List<(Vector3, int)>()));
+        while (queue.Count > 0)
+        {
+            var (from, dir, path) = queue.Dequeue();
+            float length = laser.maxDistance;
+            if (Physics.Raycast(from, dir, out RaycastHit hit, laser.maxDistance))
+            {
+                length = hit.distance;
+                if (hit.collider.CompareTag("Receiver"))
+                {
+                    receiver = hit.collider.GetComponent<Receiver>();
+                    return path;
+                }
+            }
+            if (path.Count >= Mathf.Min(available, laser.maxReflections - 1))
+                continue;
+
+            for (float d = 1f; d < Mathf.Min(length, 40f) - 0.8f; d += 0.5f)
+            {
+                Vector3 p = from + dir * d;
+                var center = new Vector3(Mathf.Round(p.x * 2f) / 2f, 0.9f, Mathf.Round(p.z * 2f) / 2f);
+                if (Mathf.Abs(p.y - center.y) > 0.45f)
+                    continue;
+                foreach (int steps in new[] { 1, 3 })
+                {
+                    // La face réfléchissante est perpendiculaire à l'axe X du miroir, épais de 0,1.
+                    Vector3 normal = Quaternion.Euler(0f, steps * 45f, 0f) * Vector3.right;
+                    if (Vector3.Dot(normal, dir) > 0f)
+                        normal = -normal;
+                    var face = new Plane(normal, center + normal * 0.05f);
+                    if (!face.Raycast(new Ray(from, dir), out float reach))
+                        continue;
+                    Vector3 point = from + dir * reach;
+                    if (new Vector2(point.x - center.x, point.z - center.z).magnitude > 0.4f)
+                        continue;
+                    Vector3 reflected = Vector3.Reflect(dir, normal);
+                    if (seen.Add($"{center} {Mathf.Round(reflected.x)} {Mathf.Round(reflected.z)}"))
+                        queue.Enqueue((point, reflected, new List<(Vector3, int)>(path) { (center, steps) }));
+                }
+            }
+        }
+        return null;
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator World_EveryDungeonCanBeEntered() => Flatten(World_EveryDungeonCanBeEnteredSteps());
+
+    private IEnumerator World_EveryDungeonCanBeEnteredSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        foreach (string dungeon in new[] { "Fire", "Water", "Earth", "Air" })
+        {
+            var world = Object.FindAnyObjectByType<ChunkManager>();
+            Vector3 entrance = (Vector3)typeof(ChunkManager).GetField("dungeon" + dungeon).GetValue(world);
+            float worst = 0f, start = Time.realtimeSinceStartup;
+            int frames = Time.frameCount;
+            MovePlayer(entrance - entrance.normalized * 15f + Vector3.up * 4f);
+
+            SceneTrigger trigger = null;
+            yield return Until(() =>
+            {
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                trigger = Object.FindObjectsByType<SceneTrigger>(FindObjectsSortMode.None).FirstOrDefault(s => s.dungeonId == dungeon);
+                return trigger != null && Get<List<Vector2Int>>(world, "pendingChunks").Count == 0;
+            }, $"donjon {dungeon} généré");
+            Debug.Log($"[monde] {dungeon} : {Time.frameCount - frames} images en {Time.realtimeSinceStartup - start:F2} s, pire image {worst * 1000f:F0} ms");
+
+            MovePlayer(trigger.GetComponent<Collider>().bounds.center);
+            yield return Until(() => Rooms.Contains(SceneManager.GetActiveScene().name) && !ScreenFader.IsFading, $"entrée du donjon {dungeon}");
+            Assert.AreEqual(dungeon, GameProgress.CurrentDungeon);
+            GameProgress.CurrentDungeon = null;
+            yield return Travel(World);
+        }
+    }
+
+    private static void MovePlayer(Vector3 position)
+    {
+        var body = Object.FindAnyObjectByType<PlayerController>().GetComponent<CharacterController>();
+        body.enabled = false;
+        body.transform.position = position;
+        Physics.SyncTransforms();
+        body.enabled = true;
+    }
+
+    [UnityTest, Timeout(400000)]
+    public IEnumerator FourDungeons_LeadToVictory() => Flatten(FourDungeons_LeadToVictorySteps());
+
+    private IEnumerator FourDungeons_LeadToVictorySteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        string[] dungeons = { "Fire", "Water", "Earth", "Air" };
+        for (int i = 0; i < 4; i++)
+        {
+            GameProgress.CurrentDungeon = dungeons[i];
+            yield return Travel(Rooms[i]);
+            foreach (var enemy in Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None))
+                enemy.TakeDamage(100000);
+            foreach (var enemy in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+                enemy.TakeDamage(100000, Vector3.zero, 0f);
+            foreach (var item in Object.FindObjectsByType<Collectible>(FindObjectsSortMode.None))
+                item.Collect(Stats);
+            yield return Arrive(House);
+            Assert.AreEqual(i + 1, GameProgress.Data.completedDungeons.Count, Rooms[i]);
+            Assert.IsNull(GameProgress.CurrentDungeon);
+        }
+
+        yield return Until(() => GameFlow.VictoryOpen, "écran de fin");
+        yield return Wait(1.2f);
+        yield return Press(Key.Enter);
+        yield return Until(() => !GameFlow.VictoryOpen, "écran de fin fermé");
+        Assert.AreEqual(1f, Time.timeScale);
+        Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
+    }
+
+    private static T Get<T>(object target, string field)
+    {
+        return (T)target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(target);
+    }
+}
