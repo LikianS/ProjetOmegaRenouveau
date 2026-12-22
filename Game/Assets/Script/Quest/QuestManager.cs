@@ -206,7 +206,7 @@ public class QuestManager : MonoBehaviour
     public void ShowQuestNotification(string message)
     {
         notificationText.text = message;
-        SoundManager.Instance.PlayEffect(SoundManager.Instance.dialogueSound);
+        SoundManager.Instance.PlayDialogueSound();
         questNotificationPanel.SetActive(true);
         notificationAnimator.SetTrigger("Show");
     }

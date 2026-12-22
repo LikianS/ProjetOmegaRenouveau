@@ -8,6 +8,9 @@ public class Projectile : MonoBehaviour
 
     private Vector3 velocity; 
     private bool isInitialized = false;
+    private bool hasHit = false;
+
+    private void Start() => Destroy(gameObject, 10f);
 
     public void Initialize(Vector3 target, float launchSpeed)
     {
@@ -42,13 +45,13 @@ public class Projectile : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
+        // Le joueur a plusieurs colliders : un tir ne doit le blesser qu'une fois.
+        if (!hasHit && other.CompareTag("Player"))
         {
-            PlayerController player = other.GetComponent<PlayerController>();
+            hasHit = true;
+            PlayerController player = other.GetComponentInParent<PlayerController>();
             if (player != null)
-            {
                 player.TakeDamage(damage);
-            }
 
             Destroy(gameObject);
         }

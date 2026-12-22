@@ -38,7 +38,10 @@ public class MeleeEnemyController : MonoBehaviour
     public GameObject damageTextPrefab;
 
     private Coroutine hitCoroutine;
+    private Coroutine stunCoroutine;
     private bool isInKnockback = false;
+
+    public bool IsDead => currentState == EnemyState.Dead;
 
     private void Awake()
     {
@@ -53,7 +56,7 @@ public class MeleeEnemyController : MonoBehaviour
         if (patrolCenter == Vector3.zero)
             patrolCenter = transform.position;
 
-        playerTransform = GameObject.FindGameObjectWithTag("Player").transform;
+        playerTransform = FindAnyObjectByType<PlayerController>().transform; // le bouclier porte aussi le tag Player
 
         AssignAnimationIDs();
         defaultSpeed = agent.speed;
@@ -185,6 +188,8 @@ public class MeleeEnemyController : MonoBehaviour
         if (attackTimer <= 0f)
         {
             animator.SetBool("isAttacking", true);
+            if (SoundManager.Instance != null)
+                SoundManager.Instance.PlayEnemyAttackMelee(transform.position);
             attackTimer = attackCooldown;
         }
         else
@@ -207,7 +212,7 @@ public class MeleeEnemyController : MonoBehaviour
         }
         else
         {
-            SoundManager.Instance.PlayEnemyHurt();
+            SoundManager.Instance.PlayEnemyHurt(transform.position);
             animator.SetTrigger("isHit");
             if (hitCoroutine != null)
                 StopCoroutine(hitCoroutine);
@@ -218,9 +223,8 @@ public class MeleeEnemyController : MonoBehaviour
     private IEnumerator HitStunAndKnockbackCoroutine(Vector3 hitDirection, float knockbackForce)
     {
         isInKnockback = true;
-        float savedSpeed = agent.speed;
-        agent.speed = 0f;
-        agent.isStopped = true;
+        // La vitesse n'est pas modifiée : deux coups rapprochés la laisseraient à zéro.
+        HaltAgent();
 
         // Knockback
         if (hitDirection != Vector3.zero && knockbackForce > 0f)
@@ -243,25 +247,29 @@ public class MeleeEnemyController : MonoBehaviour
         yield return new WaitForSeconds(hitAnimationDuration);
 
         // === RESTAURE LA VITESSE ET LE MOUVEMENT ===
-        if (currentHealth > 0 && currentState != EnemyState.Dead)
-        {
-            agent.speed = savedSpeed;
+        if (currentState != EnemyState.Dead && currentState != EnemyState.Stunned && agent.isOnNavMesh)
             agent.isStopped = false;
-        }
         isInKnockback = false;
+    }
+
+    private void HaltAgent()
+    {
+        if (!agent.isOnNavMesh)
+            return;
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
     }
 
 
     private void Die()
     {
         currentState = EnemyState.Dead;
-        agent.isStopped = true;
+        StopAllCoroutines(); // la fin d'un étourdissement ne doit pas le relever
+        HaltAgent();
         animator.SetTrigger(animIDIsDead);
         Destroy(gameObject, 3f);
-        if (hitCoroutine != null)
-            StopCoroutine(hitCoroutine);
         if (SoundManager.Instance != null)
-            SoundManager.Instance.PlayEnemyDeath();
+            SoundManager.Instance.PlayEnemyDeath(transform.position);
         if (QuestManager.Instance != null)
             QuestManager.Instance.RegisterKill(enemyType);
     }
@@ -293,7 +301,7 @@ public class MeleeEnemyController : MonoBehaviour
 
     private void ChangeState(EnemyState newState)
     {
-        if (currentState == newState)
+        if (currentState == newState || currentState == EnemyState.Dead)
             return;
         
         // Safety check: ensure agent is enabled before trying to control it
@@ -306,7 +314,7 @@ public class MeleeEnemyController : MonoBehaviour
                 agent.isStopped = true;
                 agent.speed = defaultSpeed;
                 if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyWalk();
+                    SoundManager.Instance.PlayEnemyWalk(transform.position);
                 animator.SetFloat("speed", 0f);
                 break;
 
@@ -314,7 +322,7 @@ public class MeleeEnemyController : MonoBehaviour
                 agent.isStopped = false;
                 agent.speed = defaultSpeed;
                 if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyWalk();
+                    SoundManager.Instance.PlayEnemyWalk(transform.position);
                 GetNewPatrolPoint();
                 break;
 
@@ -329,22 +337,20 @@ public class MeleeEnemyController : MonoBehaviour
                 agent.speed = 4;
                 agent.isStopped = false;
                 if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyRun();
+                    SoundManager.Instance.PlayEnemyRun(transform.position);
                 break;
 
             case EnemyState.MeleeAttack:
                 agent.isStopped = true;
                 agent.speed = defaultSpeed;
                 attackTimer = attackCooldown;
-                if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyAttackMelee();
                 animator.SetFloat("speed", 0f);
                 break;
 
             case EnemyState.Dead:
                 agent.isStopped = true;
                 agent.speed = defaultSpeed;
-                SoundManager.Instance.PlayEnemyDeath();
+                SoundManager.Instance.PlayEnemyDeath(transform.position);
                 animator.SetTrigger(animIDIsDead);
                 break;
 
@@ -363,7 +369,9 @@ public class MeleeEnemyController : MonoBehaviour
         if (currentState == EnemyState.Dead)
             return;
 
-        StartCoroutine(StunCoroutine(duration));
+        if (stunCoroutine != null)
+            StopCoroutine(stunCoroutine);
+        stunCoroutine = StartCoroutine(StunCoroutine(duration));
     }
 
     private IEnumerator StunCoroutine(float duration)
@@ -371,7 +379,8 @@ public class MeleeEnemyController : MonoBehaviour
         ChangeState(EnemyState.Stunned);
 
         yield return new WaitForSeconds(duration);
-        ChangeState(EnemyState.Chase);
+        if (currentState == EnemyState.Stunned)
+            ChangeState(EnemyState.Chase);
     }
     private void ShowDamageText(int damage)
     {

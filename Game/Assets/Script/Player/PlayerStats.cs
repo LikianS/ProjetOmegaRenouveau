@@ -45,6 +45,9 @@ public class WeaponStats
         maxAttackSpeed = maxAtkSpeed;
         maxCriticalHitRate = maxCritRate;
     }
+    /// <summary>Les armes à longue portée tirent des flèches au lieu de frapper.</summary>
+    public bool IsRanged => range > 5f;
+
     public WeaponSaveData SaveWeaponStats()
     {
         return new WeaponSaveData
@@ -141,6 +144,7 @@ public class PlayerStats : MonoBehaviour
 
     public event Action<int, int> OnHealthChanged;
     public event Action<float, float> OnStaminaChanged;
+    public event Action OnWeaponChanged;
 
 
     public int CurrentHealth => Mathf.RoundToInt(currentHealth);
@@ -149,6 +153,18 @@ public class PlayerStats : MonoBehaviour
     public float AttackSpeedMultiplier => equippedWeapon != null ? equippedWeapon.attackSpeed : 1f;
     public float SpeedMultiplier => 1f + (baseStats.movementSpeed - 1f) * 0.05f;
     public float DamageMultiplier => equippedWeapon != null ? equippedWeapon.damage : 1f;
+    public const int CriticalMultiplier = 2;
+
+    /// <summary>Endurance dépensée par attaque avec l'arme équipée.</summary>
+    public float AttackCost => attackStaminaCost * (1f - equippedWeapon.staminaCostReduction);
+
+    /// <summary>Dégâts d'un coup, doublés en cas de critique.</summary>
+    public int RollDamage()
+    {
+        bool critical = UnityEngine.Random.value < equippedWeapon.criticalHitRate;
+        return critical ? equippedWeapon.damage * CriticalMultiplier : equippedWeapon.damage;
+    }
+
     private void Start()
     {
         if (uiManager == null)
@@ -211,6 +227,7 @@ public class PlayerStats : MonoBehaviour
         availableWeapons.Add(new WeaponStats("Épée", 40, 0.15f, 1f, 0.25f, 2f, 80, 0.35f, 1.5f, 0.5f));
         availableWeapons.Add(new WeaponStats("Dague", 25, 0.3f, 2f, 0.4f, 1.5f, 50, 0.5f, 2.5f, 0.7f));
         equippedWeapon = availableWeapons[2];
+        OnWeaponChanged?.Invoke();
     }
 
     /// <summary>Valeur de la statistique, ou celle qu'elle aurait après un gain (plafond compris).</summary>
@@ -273,6 +290,7 @@ public class PlayerStats : MonoBehaviour
     public void EquipWeapon(WeaponStats weapon)
     {
         equippedWeapon = weapon;
+        OnWeaponChanged?.Invoke();
         UpdatePlayerStatsUI();
     }
     public void UpdatePlayerStatsUI()
@@ -348,6 +366,7 @@ public class PlayerStats : MonoBehaviour
         if (!string.IsNullOrEmpty(saveData.equippedWeaponName))
         {
             equippedWeapon = availableWeapons.Find(w => w.weaponName == saveData.equippedWeaponName) ?? equippedWeapon;
+            OnWeaponChanged?.Invoke();
         }
         IsLoaded = true;
         UpdatePlayerStatsUI();

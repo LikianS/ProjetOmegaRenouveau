@@ -12540,7 +12540,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -18005,7 +18005,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -32692,7 +32692,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -36766,7 +36766,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -37154,7 +37154,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -48944,7 +48944,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -57722,7 +57722,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -60051,7 +60051,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
@@ -63700,7 +63700,7 @@ PrefabInstance:
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}
       propertyPath: damage
-      value: 25
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 566639143112682684, guid: 961de0a04e07cea449049ff237b40126,
         type: 3}

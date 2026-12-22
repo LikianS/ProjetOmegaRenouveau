@@ -5,11 +5,11 @@ public class SoundManager : MonoBehaviour
 {
     public static SoundManager Instance;
 
-    [Header("Audio Sources")]
-    public AudioSource ambientSource;
-    public AudioSource musicSource;
-    public AudioSource effectsSource;
-    public AudioSource voiceSource;
+    // Créées ici, une par canal : une source empruntée à un objet de la scène disparaîtrait avec elle.
+    public AudioSource ambientSource { get; private set; }
+    public AudioSource musicSource { get; private set; }
+    public AudioSource effectsSource { get; private set; }
+    public AudioSource voiceSource { get; private set; }
 
     [Header("Player Sounds")]
     public AudioClip playerWalk;
@@ -62,16 +62,13 @@ public class SoundManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            transform.SetParent(null); // DontDestroyOnLoad n'agit que sur un objet racine
             DontDestroyOnLoad(gameObject);
 
-            if (ambientSource == null)
-                ambientSource = gameObject.AddComponent<AudioSource>();
-            if (musicSource == null)
-                musicSource = gameObject.AddComponent<AudioSource>();
-            if (effectsSource == null)
-                effectsSource = gameObject.AddComponent<AudioSource>();
-            if (voiceSource == null)
-                voiceSource = gameObject.AddComponent<AudioSource>();
+            ambientSource = gameObject.AddComponent<AudioSource>();
+            musicSource = gameObject.AddComponent<AudioSource>();
+            effectsSource = gameObject.AddComponent<AudioSource>();
+            voiceSource = gameObject.AddComponent<AudioSource>();
 
             SetMusicVolume(PlayerPrefs.GetFloat(MusicVolumeKey, 1f));
             SetEffectsVolume(PlayerPrefs.GetFloat(EffectsVolumeKey, 1f));
@@ -94,12 +91,12 @@ public class SoundManager : MonoBehaviour
     public void PlayPlayerDialogueLetter() => PlayEffect(playerDialogueLetter);
 
     // --- Enemy ---
-    public void PlayEnemyWalk() => PlayEffect(enemyWalk);
-    public void PlayEnemyRun() => PlayEffect(enemyRun);
-    public void PlayEnemyAttackMelee() => PlayEffect(enemyAttackMelee);
-    public void PlayEnemyAttackRanged() => PlayEffect(enemyAttackRanged);
-    public void PlayEnemyHurt() => PlayEffect(enemyHurt);
-    public void PlayEnemyDeath() => PlayEffect(enemyDeath);
+    public void PlayEnemyWalk(Vector3 position) => PlayEffectAt(enemyWalk, position);
+    public void PlayEnemyRun(Vector3 position) => PlayEffectAt(enemyRun, position);
+    public void PlayEnemyAttackMelee(Vector3 position) => PlayEffectAt(enemyAttackMelee, position);
+    public void PlayEnemyAttackRanged(Vector3 position) => PlayEffectAt(enemyAttackRanged, position);
+    public void PlayEnemyHurt(Vector3 position) => PlayEffectAt(enemyHurt, position);
+    public void PlayEnemyDeath(Vector3 position) => PlayEffectAt(enemyDeath, position);
 
     // --- Ambiance ---
     public void PlayVillageAmbience() => PlayAmbient(villageAmbience);
@@ -124,6 +121,15 @@ public class SoundManager : MonoBehaviour
     {
         if (clip != null && effectsSource != null)
             effectsSource.PlayOneShot(clip);
+    }
+
+    /// <summary>Effet d'autant plus faible qu'il est loin de la caméra, muet au-delà de 25 m.</summary>
+    public void PlayEffectAt(AudioClip clip, Vector3 position)
+    {
+        Camera ears = Camera.main;
+        float volume = ears == null ? 1f : 1f - Vector3.Distance(ears.transform.position, position) / 25f;
+        if (clip != null && effectsSource != null && volume > 0f)
+            effectsSource.PlayOneShot(clip, volume);
     }
 
     // --- Ambiance générique ---

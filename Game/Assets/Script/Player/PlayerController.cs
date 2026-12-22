@@ -50,7 +50,16 @@ public class PlayerController : MonoBehaviour
     private bool isParrying = false;
     private float parryWindow = 0.2f;
     private float parryStartTime;
-    private bool parryBlockedDamage = false;
+
+    /// <summary>Durée d'étourdissement d'un ennemi dont le coup est paré.</summary>
+    public const float ParryStunDuration = 2f;
+
+    /// <summary>Répit après une blessure, pour qu'un groupe ne tue pas en un instant.</summary>
+    private const float HurtInvulnerability = 0.6f;
+    private float lastHurtTime = float.NegativeInfinity;
+
+    private const float ArrowDelay = 0.2f;
+    private LockMarker lockMarker;
 
     private bool isAttacking = false;
     private AudioSource audioSource;
@@ -112,6 +121,7 @@ public class PlayerController : MonoBehaviour
         }
 
         HandleCooldowns();
+        UpdateLock();
         HandleMovement();
     }
     public void PlayAttackSound()
@@ -185,26 +195,20 @@ public class PlayerController : MonoBehaviour
 
         moveDirection = forward * moveInput.y + right * moveInput.x;
 
-        if (moveDirection.magnitude > 0.1f)
-        {
+        bool moving = moveDirection.magnitude > 0.1f;
+        if (moving)
             moveDirection.Normalize();
 
-            if (isLockedOn && currentTarget != null)
-            {
-                Vector3 lookDirection = currentTarget.position - transform.position;
-                lookDirection.y = 0;
-
-                if (lookDirection.sqrMagnitude > 0.01f)
-                {
-                    Quaternion targetRotation = Quaternion.LookRotation(lookDirection);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
-                }
-            }
-            else
-            {
-                Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
-            }
+        Vector3 lookDirection = moving ? moveDirection : Vector3.zero;
+        if (isLockedOn)
+        {
+            lookDirection = currentTarget.position - transform.position;
+            lookDirection.y = 0;
+        }
+        if (lookDirection.sqrMagnitude > 0.01f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(lookDirection);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
 
         float currentSpeed = isSprinting ? runSpeed * playerStats.SpeedMultiplier : walkSpeed * playerStats.SpeedMultiplier;
@@ -249,7 +253,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnAttack(InputAction.CallbackContext context)
     {
-        if (!inDialogueMode && context.performed && canAttack && playerStats.CurrentStamina >= playerStats.attackStaminaCost)
+        if (!inDialogueMode && context.performed && canAttack && playerStats.CurrentStamina >= playerStats.AttackCost)
         {
             HandleAttack();
         }
@@ -263,7 +267,7 @@ public class PlayerController : MonoBehaviour
         isAttacking = true;
         canAttack = false;
 
-        playerStats.UseStamina(playerStats.attackStaminaCost);
+        playerStats.UseStamina(playerStats.AttackCost);
 
         int randomAttackIndex = UnityEngine.Random.Range(1, 4);
         SoundManager.Instance.PlayPlayerAttack();
@@ -272,6 +276,18 @@ public class PlayerController : MonoBehaviour
         animator.SetTrigger("Attack");
 
         attackCooldownTimer = attackCooldown / playerStats.AttackSpeedMultiplier;
+
+        if (playerStats.equippedWeapon.IsRanged)
+            Invoke(nameof(ShootArrow), ArrowDelay);
+    }
+
+    private void ShootArrow()
+    {
+        Vector3 origin = transform.position + Vector3.up * 0.3f + transform.forward * 0.6f;
+        Vector3 direction = transform.forward;
+        if (isLockedOn && currentTarget != null)
+            direction = currentTarget.position + Vector3.up - origin;
+        Arrow.Shoot(origin, direction, playerStats.equippedWeapon.range, playerStats, transform.position);
     }
 
     public void OnLock(InputAction.CallbackContext context)
@@ -309,43 +325,106 @@ public class PlayerController : MonoBehaviour
     {
         if (!isLockedOn)
         {
-            Collider[] hitColliders = Physics.OverlapSphere(transform.position, lockRange, enemyLayer);
-
-            float closestDistanceToCenter = Mathf.Infinity;
-            Transform closestEnemy = null;
-
-            foreach (var hitCollider in hitColliders)
-            {
-                Vector3 viewportPoint = Camera.main.WorldToViewportPoint(hitCollider.transform.position);
-                float distanceToCenter = Vector2.Distance(new Vector2(0.5f, 0.5f), new Vector2(viewportPoint.x, viewportPoint.y));
-
-                if (distanceToCenter < closestDistanceToCenter && viewportPoint.z > 0)
-                {
-                    closestDistanceToCenter = distanceToCenter;
-                    closestEnemy = hitCollider.transform;
-                }
-            }
-
-            if (closestEnemy != null)
-            {
-                currentTarget = closestEnemy;
-                isLockedOn = true;
-            }
+            SetTarget(FindTarget(true));
         }
         else
         {
-            isLockedOn = false;
-            currentTarget = null;
+            SetTarget(null);
         }
     }
 
-    public void TakeDamage(int damage)
+    /// <summary>Ennemi vivant à portée le plus proche du centre de l'écran.</summary>
+    private Transform FindTarget(bool onlyVisible)
     {
-        if (parryBlockedDamage)
+        float best = Mathf.Infinity;
+        Transform closest = null;
+        foreach (var hitCollider in Physics.OverlapSphere(transform.position, lockRange, enemyLayer))
         {
-            parryBlockedDamage = false; 
-            return;
+            Transform enemy = LivingEnemy(hitCollider);
+            if (enemy == null)
+                continue;
+
+            Vector3 viewportPoint = Camera.main.WorldToViewportPoint(enemy.position);
+            if (onlyVisible && viewportPoint.z <= 0)
+                continue;
+
+            float distance = onlyVisible
+                ? Vector2.Distance(new Vector2(0.5f, 0.5f), viewportPoint)
+                : Vector3.Distance(transform.position, enemy.position);
+            if (distance < best)
+            {
+                best = distance;
+                closest = enemy;
+            }
         }
+        return closest;
+    }
+
+    private static Transform LivingEnemy(Component part)
+    {
+        var melee = part.GetComponentInParent<MeleeEnemyController>();
+        if (melee != null)
+            return melee.IsDead ? null : melee.transform;
+        var enemy = part.GetComponentInParent<EnemyController>();
+        return enemy != null && !enemy.IsDead ? enemy.transform : null;
+    }
+
+    private void SetTarget(Transform target)
+    {
+        currentTarget = target;
+        isLockedOn = target != null;
+        if (lockMarker == null && isLockedOn)
+            lockMarker = LockMarker.Create();
+        if (lockMarker != null)
+            lockMarker.Follow(target);
+    }
+
+    /// <summary>Passe à l'ennemi suivant quand la cible meurt ou s'éloigne, et garde la caméra derrière le joueur.</summary>
+    private void UpdateLock()
+    {
+        if (!isLockedOn)
+            return;
+
+        if (currentTarget == null || LivingEnemy(currentTarget) == null
+            || Vector3.Distance(transform.position, currentTarget.position) > lockRange * 1.5f)
+            SetTarget(FindTarget(false));
+
+        if (!isLockedOn || freeLookCamera == null)
+            return;
+
+        Vector3 toTarget = currentTarget.position - transform.position;
+        float yaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        // Dans ce mode de caméra, l'axe X est un écart ajouté à chaque image, pas un angle absolu.
+        float offset = Mathf.DeltaAngle(mainCameraTransform.eulerAngles.y, yaw);
+        if (freeLookCamera.m_BindingMode == CinemachineTransposer.BindingMode.SimpleFollowWithWorldUp)
+            freeLookCamera.m_XAxis.Value += offset * 5f * Time.deltaTime;
+        else
+            freeLookCamera.m_XAxis.Value = Mathf.LerpAngle(freeLookCamera.m_XAxis.Value, yaw, 5f * Time.deltaTime);
+    }
+
+    private void OnDisable()
+    {
+        SetTarget(null);
+    }
+
+    /// <summary>Inflige des dégâts, sauf si la garde est levée. Renvoie vrai si le coup est paré au bon moment.</summary>
+    public bool TakeDamage(int damage)
+    {
+        if (playerStats.IsDead)
+            return false;
+
+        if (isParrying)
+        {
+            SoundManager.Instance.PlayPlayerParry();
+            if (Time.time - parryStartTime > parryWindow)
+                return false;
+            animator.SetTrigger("Parry");
+            return true;
+        }
+
+        if (Time.time - lastHurtTime < HurtInvulnerability)
+            return false;
+        lastHurtTime = Time.time;
 
         playerStats.TakeDamage(damage);
 
@@ -356,6 +435,7 @@ public class PlayerController : MonoBehaviour
         }
 
         GetComponent<HitFeedback>().PlayHitFeedback();
+        return false;
     }
 
     private void Die()
@@ -403,7 +483,6 @@ public class PlayerController : MonoBehaviour
         if (context.performed)
         {
             isParrying = true;
-            SoundManager.Instance.PlayPlayerParry();
             parryStartTime = Time.time;
             animator.SetBool("IsBlocking", true);
         }
@@ -414,47 +493,12 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void OnTriggerEnter(Collider other)
-    {
-        if (isParrying && other.CompareTag("EnemyWeapon"))
-        {
-            float parryTiming = Time.time - parryStartTime;
-
-            if (parryTiming <= parryWindow)
-            {
-                animator.SetTrigger("Parry");
-                StunEnemy(other.GetComponentInParent<EnemyController>());
-                StunEnemy(other.GetComponentInParent<MeleeEnemyController>());
-            }
-            parryBlockedDamage = true;
-        }
-    }
     public void OnPause(InputAction.CallbackContext context)
     {
-        if (context.performed && !ScreenFader.IsFading)
-        {
-            if (!SceneManager.GetSceneByName("PauseMenu").isLoaded)
-            {
-                SceneManager.LoadScene("PauseMenu", LoadSceneMode.Additive);
-            }
-        }
+        if (context.performed)
+            PauseMenuManager.Open();
     }
 
-    private void StunEnemy(EnemyController enemy)
-    {
-        if (enemy != null)
-        {
-            enemy.Stun(2f);
-        }
-    }
-
-    private void StunEnemy(MeleeEnemyController enemy)
-    {
-        if (enemy != null)
-        {
-            enemy.Stun(2f);
-        }
-    }
     public void SetInteractableItem(Collectible item)
     {
         interactableItem = item;

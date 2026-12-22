@@ -2,7 +2,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 
 public class PauseMenuManager : MonoBehaviour
 {
@@ -20,6 +22,13 @@ public class PauseMenuManager : MonoBehaviour
     private bool closing;
 
     private PlayerInput playerInput;
+    private Coroutine saveFeedback;
+
+    public static void Open()
+    {
+        if (!ScreenFader.IsFading && !SceneManager.GetSceneByName("PauseMenu").isLoaded)
+            SceneManager.LoadScene("PauseMenu", LoadSceneMode.Additive);
+    }
 
     private void Start()
     {
@@ -189,6 +198,18 @@ public class PauseMenuManager : MonoBehaviour
     public void OnSaveButton()
     {
         GameManager.Instance.SaveGame();
+        if (saveFeedback == null)
+            saveFeedback = StartCoroutine(ShowSaved());
+    }
+
+    private IEnumerator ShowSaved()
+    {
+        var label = pauseMenuButtons[3].GetComponentInChildren<TMP_Text>();
+        string text = label.text;
+        label.text = "Sauvegardé !";
+        yield return new WaitForSecondsRealtime(1.5f);
+        label.text = text;
+        saveFeedback = null;
     }
 
     public void OnQuitButton()

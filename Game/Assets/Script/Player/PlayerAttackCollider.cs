@@ -17,9 +17,9 @@ public class PlayerAttackCollider : MonoBehaviour
             EnemyController enemy = other.GetComponent<EnemyController>();
             MeleeEnemyController meleeEnemy = other.GetComponent<MeleeEnemyController>();
 
-            if (playerController != null)
+            if (playerController != null && !playerController.playerStats.equippedWeapon.IsRanged)
             {
-                int damage = playerController.playerStats.equippedWeapon.damage;
+                int damage = playerController.playerStats.RollDamage();
 
                 if (enemy != null)
                 {

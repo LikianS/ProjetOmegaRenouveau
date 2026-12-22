@@ -497,6 +497,217 @@ public class GameLoopTests
         Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
     }
 
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Sound_SurvivesEveryScene_AndVolumesAreIndependent() => Flatten(SoundSteps());
+
+    private IEnumerator SoundSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        SoundManager sound = SoundManager.Instance;
+        float music = sound.MusicVolume, effects = sound.EffectsVolume, voice = sound.VoiceVolume;
+        try
+        {
+            Assert.AreEqual(4, new[] { sound.ambientSource, sound.musicSource, sound.effectsSource, sound.voiceSource }.Distinct().Count());
+            sound.SetEffectsVolume(0.8f);
+            sound.SetVoiceVolume(0.6f);
+            sound.SetMusicVolume(0f);
+            Assert.AreEqual(0f, sound.ambientSource.volume);
+            Assert.AreEqual(0.8f, sound.effectsSource.volume, 0.001f, "couper la musique ne doit pas couper les bruitages");
+            Assert.AreEqual(0.6f, sound.voiceSource.volume, 0.001f);
+        }
+        finally
+        {
+            sound.SetMusicVolume(music);
+            sound.SetEffectsVolume(effects);
+            sound.SetVoiceVolume(voice);
+        }
+
+        foreach (var clip in typeof(SoundManager).GetFields().Where(f => f.FieldType == typeof(AudioClip)))
+            Assert.IsTrue((AudioClip)clip.GetValue(sound), $"son absent : {clip.Name}");
+
+        foreach (string scene in new[] { House, World, "Armure enigme", "DonjonMob", "MirrorScene 1", "MirrorScene 2", House })
+        {
+            yield return Travel(scene);
+            sound = SoundManager.Instance;
+            Assert.IsTrue(sound && sound.effectsSource && sound.voiceSource, $"sources détruites dans {scene}");
+            Assert.IsTrue(sound.ambientSource.isPlaying && sound.ambientSource.clip != null, $"pas de musique dans {scene}");
+        }
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator House_PauseSaves_AndPickupCounterStaysRight() => Flatten(HouseSteps());
+
+    private IEnumerator HouseSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel(House);
+        yield return Press(Key.Escape);
+        yield return Until(() => SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause ouverte dans la maison");
+        yield return Wait(0.3f);
+        var menu = Object.FindAnyObjectByType<PauseMenuManager>();
+        var label = menu.pauseMenuButtons[3].GetComponentInChildren<TMPro.TMP_Text>();
+        string text = label.text;
+        menu.OnSaveButton();
+        yield return null;
+        Assert.AreNotEqual(text, label.text, "la sauvegarde doit être confirmée à l'écran");
+        yield return Until(() => label.text == text, "fin du message", 4f);
+        yield return Press(Key.Escape);
+        yield return Until(() => !SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause fermée");
+
+        var pickups = Object.FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None);
+        int left = pickups.Length;
+        Assert.AreEqual(left, AchievementPickup.Remaining);
+        foreach (var pickup in pickups.Take(7))
+            pickup.Collect();
+        yield return Travel(World);
+        yield return Travel(House);
+        Assert.AreEqual(left - 7, Object.FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length);
+        Assert.AreEqual(left - 7, AchievementPickup.Remaining);
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Combat_GuardHitsStunAndLock() => Flatten(CombatSteps());
+
+    private IEnumerator CombatSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel("DonjonMob");
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var melees = Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None);
+        var spider = Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None)[0];
+
+        // Garde : bloque dès le premier coup, plus rien une fois relâchée.
+        int health = Stats.CurrentHealth;
+        Assert.IsFalse(player.TakeDamage(10));
+        Assert.AreEqual(health - 10, Stats.CurrentHealth);
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+        yield return Until(() => Get<bool>(player, "isParrying"), "garde levée");
+        health = Stats.CurrentHealth;
+        typeof(PlayerController).GetField("parryStartTime", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, Time.time);
+        Assert.IsTrue(player.TakeDamage(10), "un coup reçu juste après la garde est paré");
+        yield return Wait(0.7f);
+        Assert.IsFalse(player.TakeDamage(10), "trop tard pour parer, mais bloqué");
+        Assert.GreaterOrEqual(Stats.CurrentHealth, health);
+        InputSystem.QueueStateEvent(mouse, new MouseState());
+        yield return Until(() => !Get<bool>(player, "isParrying"), "garde baissée");
+        health = Stats.CurrentHealth;
+        player.TakeDamage(10);
+        Assert.AreEqual(health - 10, Stats.CurrentHealth, "la garde relâchée ne protège plus");
+        InputSystem.RemoveDevice(mouse);
+
+        // Un tir ne blesse qu'une fois, même s'il touche plusieurs colliders du joueur.
+        yield return Wait(0.8f);
+        health = Stats.CurrentHealth;
+        var shot = Object.Instantiate(spider.projectilePrefab, player.transform.position, Quaternion.identity).GetComponent<Projectile>();
+        int shotDamage = shot.damage;
+        yield return Until(() => shot == null, "tir reçu", 3f);
+        Assert.AreEqual(health - shotDamage, Stats.CurrentHealth);
+
+        // Deux coups rapprochés ne figent pas l'ennemi.
+        MeleeEnemyController first = melees[0];
+        float speed = first.agent.speed;
+        first.TakeDamage(1, Vector3.forward, 0.1f);
+        yield return Wait(0.2f);
+        first.TakeDamage(1, Vector3.forward, 0.1f);
+        yield return Wait(1.3f);
+        Assert.Greater(first.agent.speed, 0f, $"vitesse initiale {speed}");
+        Assert.IsFalse(Get<bool>(first, "isInKnockback"));
+
+        // Un ennemi tué pendant son étourdissement reste mort.
+        first.Stun(0.5f);
+        yield return Wait(0.1f);
+        first.TakeDamage(100000);
+        yield return Wait(1f);
+        Assert.IsTrue(first.IsDead);
+
+        // Verrouillage : la mort de la cible passe à la suivante, puis libère.
+        MeleeEnemyController[] near = { melees[1], melees[2] };
+        foreach (var other in melees.Skip(3))
+            other.gameObject.SetActive(false);
+        foreach (var other in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+            other.gameObject.SetActive(false);
+        Vector3 ahead = Camera.main.transform.forward;
+        ahead.y = 0f;
+        for (int i = 0; i < near.Length; i++)
+        {
+            near[i].agent.enabled = false;
+            near[i].enabled = false;
+            near[i].transform.position = player.transform.position + ahead.normalized * (3f + i) - Vector3.up;
+        }
+        Physics.SyncTransforms();
+        yield return null;
+        yield return Press(Key.F);
+        Assert.IsNotNull(player.currentTarget, "cible verrouillée");
+        Assert.IsNotNull(Object.FindAnyObjectByType<LockMarker>(), "repère visible");
+        var locked = player.currentTarget.GetComponent<MeleeEnemyController>();
+        locked.gameObject.SetActive(false);
+        Object.Destroy(locked.gameObject);
+        yield return Wait(0.1f);
+        var next = near.Single(e => e != null);
+        Assert.AreEqual(next.transform, player.currentTarget, "passe à l'ennemi suivant");
+        Object.Destroy(next.gameObject);
+        yield return Wait(0.1f);
+        Assert.IsNull(player.currentTarget);
+        Assert.IsNull(Object.FindAnyObjectByType<LockMarker>(), "repère masqué");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Weapons_CanBeEquippedAndUpgradesMatter() => Flatten(WeaponSteps());
+
+    private IEnumerator WeaponSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        ShopManager shop = ShopManager.Instance;
+        var visual = Stats.GetComponent<WeaponVisual>();
+        yield return Wait(0.3f); // délai de répétition de la navigation
+        foreach (var config in shop.shopConfigurations.Where(c => c.targetType == ShopManager.ShopConfiguration.TargetType.WeaponStats && c.shopType != "Sword"))
+        {
+            shop.OpenShop(config.shopType);
+            yield return null;
+            yield return Press(Key.UpArrow); // dernière ligne : équiper
+            yield return Press(Key.E);
+            Assert.AreEqual(config.targetWeaponName, Stats.equippedWeapon.weaponName);
+            Assert.IsNotNull(Get<GameObject>(visual, "model"), $"modèle de {config.targetWeaponName}");
+            yield return Press(Key.Escape);
+            yield return Wait(0.25f);
+        }
+
+        WeaponStats bow = Stats.GetWeaponByName("Arc");
+        Stats.EquipWeapon(bow);
+        bow.criticalHitRate = 1f;
+        Assert.AreEqual(bow.damage * PlayerStats.CriticalMultiplier, Stats.RollDamage());
+        bow.criticalHitRate = 0f;
+        Assert.AreEqual(bow.damage, Stats.RollDamage());
+        bow.staminaCostReduction = 0.4f;
+        Assert.AreEqual(Stats.attackStaminaCost * 0.6f, Stats.AttackCost, 0.001f);
+
+        yield return Travel("DonjonMob");
+        Stats.equippedWeapon.criticalHitRate = 0f;
+        Assert.AreEqual("Arc", Stats.equippedWeapon.weaponName, "arme conservée");
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var enemy = Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None)[0];
+        enemy.agent.enabled = false;
+        enemy.enabled = false;
+        // Une direction dégagée : le joueur arrive au milieu de couloirs.
+        enemy.gameObject.SetActive(false);
+        Vector3 direction = Enumerable.Range(0, 16).Select(i => Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward)
+            .First(d => !Physics.SphereCast(player.transform.position + Vector3.up * 0.3f + d, 0.3f, d, out _, 4f));
+        enemy.gameObject.SetActive(true);
+        player.transform.rotation = Quaternion.LookRotation(direction);
+        enemy.transform.position = player.transform.position + direction * 3f - Vector3.up;
+        Physics.SyncTransforms();
+        int life = Get<int>(enemy, "currentHealth");
+        typeof(PlayerController).GetMethod("HandleAttack", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(player, null);
+        yield return Until(() => Get<int>(enemy, "currentHealth") < life, "flèche reçue", 3f);
+        yield return Wait(0.3f);
+        Assert.AreEqual(life - Stats.equippedWeapon.damage, Get<int>(enemy, "currentHealth"), "une flèche ne blesse qu'une fois");
+    }
+
     private static T Get<T>(object target, string field)
     {
         return (T)target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(target);

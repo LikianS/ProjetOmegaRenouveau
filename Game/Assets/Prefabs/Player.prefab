@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 3999498080544495146}
   - component: {fileID: 6829576291118222496}
   - component: {fileID: 4289017500933835379}
+  - component: {fileID: 7531519682433528111}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -624,6 +625,19 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!114 &7531519682433528111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2069913165836373842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fce1ff6091d970469ab2ff80a98740e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  swordRenderer: {fileID: 7843799810040026451}
 --- !u!1 &3035204503776463812
 GameObject:
   m_ObjectHideFlags: 0
@@ -1783,3 +1797,9 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!23 &7843799810040026451 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 23305035852080942, guid: c20397bf1592dc040b827e8716b0bd41,
+    type: 3}
+  m_PrefabInstance: {fileID: 7820515665219334781}
+  m_PrefabAsset: {fileID: 0}

@@ -92,6 +92,8 @@ public class ShopManager : MonoBehaviour
     public AudioClip errorSound;
     private AudioSource audioSource; 
 
+    private const string EquipAction = "equip";
+
     private PlayerStats playerStats;
     private List<GameObject> shopItemObjects = new List<GameObject>();
     private Dictionary<GameObject, ShopItem> shopItemMapping = new Dictionary<GameObject, ShopItem>();
@@ -209,6 +211,26 @@ public class ShopManager : MonoBehaviour
             shopItemMapping[itemObj] = item;
         }
 
+        // Les boutiques d'armes permettent aussi de choisir l'arme qu'elles améliorent.
+        if (currentShop.targetType == ShopConfiguration.TargetType.WeaponStats && FindTargetWeapon(currentShop) != null)
+        {
+            var equip = new ShopItem
+            {
+                itemName = $"Équiper : {currentShop.targetWeaponName}",
+                description = "Combattre avec cette arme",
+                targetStatName = EquipAction
+            };
+            GameObject equipObj = Instantiate(shopItemPrefab, itemsContainer);
+            ConfigureShopItemUI(equipObj, equip);
+            equipObj.transform.Find("BuyButton").GetComponentInChildren<TextMeshProUGUI>().text = "Équiper";
+            shopItemObjects.Add(equipObj);
+            shopItemMapping[equipObj] = equip;
+        }
+
+        // Le cadre est dessiné pour trois lignes : on les resserre au-delà.
+        if (itemsContainer.TryGetComponent(out VerticalLayoutGroup layout))
+            layout.spacing = shopItemObjects.Count > 3 ? -10f : 0f;
+
         // Les positions ne sont connues qu'une fois la mise en page recalculée.
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)itemsContainer);
         currentItemIndex = 0;
@@ -241,8 +263,19 @@ public class ShopManager : MonoBehaviour
         trigger.triggers.Add(entry);
     }
 
+    private bool IsEquipped => playerStats.equippedWeapon == FindTargetWeapon(currentShop);
+
     private void RefreshShopItemUI(GameObject itemObject, ShopItem item)
     {
+        if (item.targetStatName == EquipAction)
+        {
+            itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
+            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : "Gratuit";
+            itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = !IsEquipped;
+            itemObject.transform.Find("Overlay").gameObject.SetActive(IsEquipped);
+            return;
+        }
+
         bool available = item.CanBePurchased() && !IsMaxed(item);
         itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
         itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = available ? $"{item.price} or" : "Maximum";
@@ -340,6 +373,12 @@ public class ShopManager : MonoBehaviour
             }
         }
 
+        if (item.targetStatName == EquipAction)
+        {
+            Equip(targetWeapon, item);
+            return;
+        }
+
         if (!item.CanBePurchased())
         {
             Refuse("Limite d'achat atteinte pour cet item !");
@@ -368,6 +407,25 @@ public class ShopManager : MonoBehaviour
         SoundManager.Instance.PlayShopBuy();
         ShowFeedback($"Vous avez acheté {item.itemName} !");
         UpdateMoneyDisplay();
+        foreach (var entry in shopItemMapping)
+            RefreshShopItemUI(entry.Key, entry.Value);
+        UpdateStatsUI(item);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.SaveGame();
+    }
+
+    private void Equip(WeaponStats weapon, ShopItem item)
+    {
+        if (IsEquipped)
+        {
+            Refuse("Cette arme est déjà équipée !");
+            return;
+        }
+
+        playerStats.EquipWeapon(weapon);
+        SoundManager.Instance.PlayShopBuy();
+        ShowFeedback($"Arme équipée : {weapon.weaponName} !");
         foreach (var entry in shopItemMapping)
             RefreshShopItemUI(entry.Key, entry.Value);
         UpdateStatsUI(item);
@@ -453,6 +511,9 @@ public class ShopManager : MonoBehaviour
                 case "criticalhitrate":
                     newValue = weapon.GetStat(statName, item.Gain);
                     previewText.text = $"<b>Impact :</b>\nTaux de critique : {weapon.criticalHitRate * 100:0.#}% → {newValue * 100:0.#}%";
+                    break;
+                case EquipAction:
+                    previewText.text = IsEquipped ? "Cette arme est équipée." : $"Arme actuelle : {playerStats.equippedWeapon.weaponName}";
                     break;
                 default:
                     previewText.text = "Aucun impact détecté.";

@@ -39,6 +39,15 @@ public static class GameInput
 
     public static string InteractLabel => Gamepad.current != null ? "A" : "E";
 
+    public static string PuzzlePrimaryLabel => Gamepad.current != null ? "LT" : KeyLabel(Key.Q);
+    public static string PuzzleSecondaryLabel => Gamepad.current != null ? "RT" : KeyLabel(Key.R);
+
+    /// <summary>Lettre gravée sur la touche, selon la disposition du clavier (A en AZERTY pour Key.Q).</summary>
+    private static string KeyLabel(Key key)
+    {
+        return Keyboard.current != null ? Keyboard.current[key].displayName.ToUpper() : key.ToString();
+    }
+
     /// <summary>
     /// Renvoie le PlayerInput du joueur. L'UI de statistiques en possède un autre,
     /// qu'une recherche générique pourrait renvoyer à sa place.

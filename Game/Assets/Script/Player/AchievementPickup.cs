@@ -13,6 +13,7 @@ public class AchievementPickup : MonoBehaviour
     public static int Remaining { get; private set; }
 
     private string id;
+    private bool counted;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCounters()
@@ -31,8 +32,20 @@ public class AchievementPickup : MonoBehaviour
             gameObject.SetActive(false);
     }
 
-    private void OnEnable() => Remaining++;
-    private void OnDisable() => Remaining--;
+    private void OnEnable()
+    {
+        counted = true;
+        Remaining++;
+    }
+
+    // Un objet désactivé dès Awake reçoit OnDisable sans avoir reçu OnEnable.
+    private void OnDisable()
+    {
+        if (counted)
+            Remaining--;
+        counted = false;
+    }
+
     private void OnDestroy() => Total--;
 
     public void Collect()

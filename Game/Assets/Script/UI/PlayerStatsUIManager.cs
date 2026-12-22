@@ -38,31 +38,34 @@ public class PlayerStatsUIManager : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (statsPanel.activeSelf)
+            UpdateStatsUI();
+    }
+
     private void UpdateStatsUI()
     {
-        if (playerStats != null)
-        {
-            playerStatsText.text = $"<b>Player Stats</b>\n" +
-                                   $"Health: {playerStats.baseStats.maxHealth}\n" +
-                                   $"Stamina: {playerStats.baseStats.maxStamina}\n" +
-                                   $"Speed: {playerStats.baseStats.movementSpeed}\n" +
-                                   $"Achievements: {playerStats.baseStats.achievement}\n" +
-                                   $"Gold: {playerStats.baseStats.gold}";
-        }
+        if (playerStats == null)
+            return;
 
-        if (playerStats.equippedWeapon != null)
-        {
-            weaponStatsText.text = $"<b>Weapon Stats</b>\n" +
-                                   $"Name: {playerStats.equippedWeapon.weaponName}\n" +
-                                   $"Damage: {playerStats.equippedWeapon.damage}\n" +
-                                   $"Stamina Cost Reduction: {playerStats.equippedWeapon.staminaCostReduction * 100}%\n" +
-                                   $"Attack Speed: {playerStats.equippedWeapon.attackSpeed}\n" +
-                                   $"Critical Hit Rate: {playerStats.equippedWeapon.criticalHitRate * 100}%\n" +
-                                   $"Range: {playerStats.equippedWeapon.range}";
-        }
-        else
-        {
-            weaponStatsText.text = "<b>Weapon Stats</b>\nNo weapon equipped.";
-        }
+        StatsData stats = playerStats.baseStats;
+        playerStatsText.text = $"<b>Joueur</b>\n" +
+                               $"Santé : {stats.maxHealth}\n" +
+                               $"Endurance : {stats.maxStamina}\n" +
+                               $"Vitesse : {stats.movementSpeed:0.##}\n" +
+                               $"Succès : {stats.achievement}\n" +
+                               $"Or : {stats.gold}";
+
+        WeaponStats weapon = playerStats.equippedWeapon;
+        weaponStatsText.text = weapon == null
+            ? "<b>Arme</b>\nAucune arme équipée."
+            : $"<b>Arme</b>\n" +
+              $"Nom : {weapon.weaponName}\n" +
+              $"Dégâts : {weapon.damage}\n" +
+              $"Réduction d'endurance : {weapon.staminaCostReduction * 100:0.#} %\n" +
+              $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +
+              $"Critique : {weapon.criticalHitRate * 100:0.#} %\n" +
+              $"Portée : {weapon.range:0.##}";
     }
 }

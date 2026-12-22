@@ -44,32 +44,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac3c5c9ea848edf4db30fa043944ce4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  ambientSource: {fileID: 0}
-  musicSource: {fileID: 0}
-  effectsSource: {fileID: 0}
-  voiceSource: {fileID: 0}
   playerWalk: {fileID: 8300000, guid: 4760a793908cdb949a4068d313a618b4, type: 3}
   playerRun: {fileID: 8300000, guid: 4760a793908cdb949a4068d313a618b4, type: 3}
-  playerAttack: {fileID: 8300000, guid: cc1d978c2c06e0c45a6bee747c07b32a, type: 3}
-  playerParry: {fileID: 0}
-  playerDash: {fileID: 0}
-  playerHurt: {fileID: 0}
-  playerDeath: {fileID: 0}
-  playerDialogueLetter: {fileID: 0}
-  enemyWalk: {fileID: 0}
-  enemyRun: {fileID: 0}
-  enemyAttackMelee: {fileID: 0}
-  enemyAttackRanged: {fileID: 0}
-  enemyHurt: {fileID: 0}
-  enemyDeath: {fileID: 0}
+  playerAttack: {fileID: 8300000, guid: fab43f4506f82584ab8c395d2218d33f, type: 3}
+  playerParry: {fileID: 8300000, guid: e76d8899ec505b9478284b81053b7d48, type: 3}
+  playerDash: {fileID: 8300000, guid: 464e5409da607b143a504b1b9a340f93, type: 3}
+  playerHurt: {fileID: 8300000, guid: 19c671f6f5ee6984cb0a5961137d11e6, type: 3}
+  playerDeath: {fileID: 8300000, guid: ea541df6b4337e4479a1bebd40568890, type: 3}
+  playerDialogueLetter: {fileID: 8300000, guid: 3ee236d6f015f3a4b9babd3bd573d3e1,
+    type: 3}
+  enemyWalk: {fileID: 8300000, guid: 4d71b4f0103dd954a8f6a192682875b6, type: 3}
+  enemyRun: {fileID: 8300000, guid: 29637e88d453d2f4689c6c139388abfa, type: 3}
+  enemyAttackMelee: {fileID: 8300000, guid: e0cd6066ad9516e4b969df22438620bd, type: 3}
+  enemyAttackRanged: {fileID: 8300000, guid: de20e5766683c9447bb068674205bc55, type: 3}
+  enemyHurt: {fileID: 8300000, guid: 0acd26d69a576504b87e561c66a85ead, type: 3}
+  enemyDeath: {fileID: 8300000, guid: ca1ed3a3abbb9a14c8eac34b94cfc425, type: 3}
   villageAmbience: {fileID: 8300000, guid: d369fc880074cae45a04770138d34158, type: 3}
   worldAmbience: {fileID: 8300000, guid: dfa501f6057ba134b96d8460f92be159, type: 3}
   dungeonAmbience: {fileID: 8300000, guid: 21ed78db9bb532b428dd9a1d868db292, type: 3}
   uiMove: {fileID: 8300000, guid: 643ee5391bf495347a3de7c2d218a2e8, type: 3}
-  uiClick: {fileID: 0}
-  uiOpen: {fileID: 0}
-  uiClose: {fileID: 0}
+  uiClick: {fileID: 8300000, guid: 643ee5391bf495347a3de7c2d218a2e8, type: 3}
+  uiOpen: {fileID: 8300000, guid: dd236b3f695fb45489dc170173057ec7, type: 3}
+  uiClose: {fileID: 8300000, guid: 93cc5e12444c61b42b4af85cc3693538, type: 3}
   shopBuy: {fileID: 8300000, guid: f550b406fda1a3146b13aef949deb48a, type: 3}
   shopRefuse: {fileID: 8300000, guid: c06073cb48dd38b46a4983bed1437865, type: 3}
   itemPickup: {fileID: 8300000, guid: c31296c198bb5274d834b47071ff09d4, type: 3}
-  dialogueSound: {fileID: 0}
+  dialogueSound: {fileID: 8300000, guid: 63f9d4468f9af8043b701ea601e485cb, type: 3}

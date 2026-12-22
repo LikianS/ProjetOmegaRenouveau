@@ -47959,11 +47959,6 @@ PrefabInstance:
       objectReference: {fileID: 571137002}
     - target: {fileID: 1726908532240400877, guid: f2cb8e1cc75644945b9e5548726c327f,
         type: 3}
-      propertyPath: dialogueSound
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 1726908532240400877, guid: f2cb8e1cc75644945b9e5548726c327f,
-        type: 3}
       propertyPath: effectsSource
       value: 
       objectReference: {fileID: 571137002}
@@ -57892,11 +57887,6 @@ PrefabInstance:
       propertyPath: ambientSource
       value: 
       objectReference: {fileID: 872164754}
-    - target: {fileID: 1726908532240400877, guid: f2cb8e1cc75644945b9e5548726c327f,
-        type: 3}
-      propertyPath: dialogueSound
-      value: 
-      objectReference: {fileID: 0}
     - target: {fileID: 1726908532240400877, guid: f2cb8e1cc75644945b9e5548726c327f,
         type: 3}
       propertyPath: effectsSource
