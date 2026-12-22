@@ -62,6 +62,8 @@ public class PlayerController : MonoBehaviour
     private float lastHurtTime = float.NegativeInfinity;
 
     private const float StrikeDelay = 0.2f;
+    private const float BowStrikeDelay = 0.3f; // le temps de tendre la corde
+    private const float MaxGestureSpeed = 2f;
     private const float WhirlwindRadius = 3f;
     private const float FrostRadius = 5f;
     private const float FrostStun = 2.5f;
@@ -142,6 +144,8 @@ public class PlayerController : MonoBehaviour
     }
     public void SetDialogueMode(bool isInDialogue)
     {
+        if (isInDialogue && !inDialogueMode)
+            animator.SetTrigger("Interact");
         inDialogueMode = isInDialogue;
         if (isInDialogue)
         {
@@ -215,6 +219,11 @@ public class PlayerController : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
 
+        // Face à une cible verrouillée, on se déplace de côté ou à reculons.
+        Vector3 step = isLockedOn && moving ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
+        animator.SetFloat("MoveX", step.x, 0.08f, Time.deltaTime);
+        animator.SetFloat("MoveZ", step.z, 0.08f, Time.deltaTime);
+
         float currentSpeed = isSprinting ? runSpeed * playerStats.SpeedMultiplier : walkSpeed * playerStats.SpeedMultiplier;
 
         Vector3 horizontalMovement = moveDirection * currentSpeed;
@@ -251,6 +260,9 @@ public class PlayerController : MonoBehaviour
         if (context.performed && canDash && playerStats.CurrentStamina >= playerStats.dashStaminaCost)
         {
             SoundManager.Instance.PlayPlayerDash();
+            Vector3 way = moveDirection.magnitude > 0.1f ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
+            animator.SetFloat("DashX", way.x);
+            animator.SetFloat("DashZ", way.z);
             animator.SetTrigger("Dash");
             StartCoroutine(DashCoroutine());
         }
@@ -278,9 +290,13 @@ public class PlayerController : MonoBehaviour
 
         attackCooldownTimer = attackCooldown / playerStats.AttackSpeedMultiplier;
         animator.SetInteger("AttackIndex", AttackAnimation(weapon));
+        animator.SetFloat("AttackSpeed", GestureSpeed);
         animator.SetTrigger("Attack");
         StartCoroutine(Strike(weapon));
     }
+
+    /// <summary>Une arme plus rapide accélère le geste ; une arme lente garde un geste normal et fait seulement attendre plus.</summary>
+    private float GestureSpeed => Mathf.Clamp(playerStats.AttackSpeedMultiplier, 1f, MaxGestureSpeed);
 
     /// <summary>Animations 1 à 3 : arme à une main, 4 : tir ou sort, 5 et 6 : arme à deux mains.</summary>
     private static int AttackAnimation(WeaponStats weapon)
@@ -293,7 +309,9 @@ public class PlayerController : MonoBehaviour
     /// <summary>Le coup porte quand l'animation atteint l'ennemi, pas dès l'appui.</summary>
     private IEnumerator Strike(WeaponStats weapon)
     {
-        yield return new WaitForSeconds(StrikeDelay);
+        float speed = GestureSpeed;
+        float delay = weapon.weaponName == "Arc" ? BowStrikeDelay : StrikeDelay;
+        yield return new WaitForSeconds(delay / speed);
         if (weapon.IsRanged)
         {
             Shoot(AimDirection());
@@ -305,7 +323,7 @@ public class PlayerController : MonoBehaviour
             if (hits > 0)
                 Effects.Burst(transform.position + transform.forward * (weapon.range * 0.7f), Effects.Steel, 0.8f, 10);
         }
-        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - StrikeDelay));
+        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - delay) / speed);
         isAttacking = false;
     }
 
@@ -513,6 +531,17 @@ public class PlayerController : MonoBehaviour
         return false;
     }
 
+    /// <summary>Le héros lève les bras face à la caméra, même quand le temps du jeu est arrêté.</summary>
+    public void Celebrate(bool on)
+    {
+        animator.updateMode = on ? AnimatorUpdateMode.UnscaledTime : AnimatorUpdateMode.Normal;
+        animator.SetBool("Victory", on);
+        Vector3 toCamera = mainCameraTransform.position - transform.position;
+        toCamera.y = 0f;
+        if (on && toCamera.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.LookRotation(toCamera);
+    }
+
     private void Die()
     { 
         if (animator != null)
@@ -536,6 +565,7 @@ public class PlayerController : MonoBehaviour
         {
             if (interactableItem != null)
             {
+                animator.SetTrigger("PickUp");
                 interactableItem.Collect(playerStats);
                 interactableItem = null;
             }
@@ -545,6 +575,7 @@ public class PlayerController : MonoBehaviour
                 WeaponPickup weaponPickup = hitCollider.GetComponent<WeaponPickup>();
                 if (weaponPickup != null)
                 {
+                    animator.SetTrigger("PickUp");
                     playerStats.EquipWeapon(weaponPickup.weaponStats);
                     Destroy(weaponPickup.gameObject); 
                     break;

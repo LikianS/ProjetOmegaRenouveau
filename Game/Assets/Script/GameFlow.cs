@@ -159,6 +159,9 @@ public class GameFlow : MonoBehaviour
             playerInput.SwitchCurrentActionMap("UI");
         Time.timeScale = 0f;
         GameObject screen = BuildVictoryScreen();
+        var hero = FindAnyObjectByType<PlayerController>();
+        if (hero != null)
+            hero.Celebrate(true);
 
         // Évite qu'un appui en cours ne ferme l'écran avant qu'il ait été vu.
         yield return new WaitForSecondsRealtime(1f);
@@ -170,6 +173,8 @@ public class GameFlow : MonoBehaviour
         }
 
         Destroy(screen);
+        if (hero != null)
+            hero.Celebrate(false);
         Time.timeScale = 1f;
         VictoryOpen = false;
         if (playerInput != null)
@@ -179,22 +184,23 @@ public class GameFlow : MonoBehaviour
     private static GameObject BuildVictoryScreen()
     {
         RectTransform root = UIKit.Canvas("VictoryScreen", 1000);
-        UIKit.Stretch(UIKit.Image(root, "Background", null, new Color(0.04f, 0.04f, 0.07f, 0.94f)));
+        UIKit.Stretch(UIKit.Image(root, "Background", null, new Color(0.04f, 0.04f, 0.07f, 0.35f)));
         Image panel = UIKit.Image(root, "Panel", UITheme.Get.panel, Color.white);
-        UIKit.Place(panel, Vector2.one * 0.5f, Vector2.zero, new Vector2(1300f, 720f));
+        // À droite, pour laisser voir le héros qui fête sa victoire au centre.
+        UIKit.Place(panel, new Vector2(1f, 0.5f), new Vector2(-430f, 0f), new Vector2(800f, 720f));
         UIKit.Place(UIKit.Image(panel.transform, "Icon", UITheme.Get.gate, Color.white),
             new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
-        AddText(panel, "Le Refuge est sauvé", 84f, UITheme.Gold, 80f);
+        AddText(panel, "Le Refuge est sauvé", 72f, UITheme.Gold, 80f);
         AddText(panel, $"Les {GameProgress.DungeonCount} donjons sont terminés.\nMerci d'avoir joué !", 44f, UITheme.Cream, -70f);
-        AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 30f, UITheme.Muted, -270f);
+        AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 26f, UITheme.Muted, -270f);
         return root.gameObject;
     }
 
     private static void AddText(Image panel, string text, float size, Color color, float y)
     {
         UIKit.Place(UIKit.Text(panel.transform, "Text", text, size, color),
-            Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(1200f, 150f));
+            Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(770f, 150f));
     }
 
 

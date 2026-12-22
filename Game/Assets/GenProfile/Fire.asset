@@ -17,6 +17,7 @@ MonoBehaviour:
     type: 3}
   liquidSurfacePrefab: {fileID: 1705910686673941448, guid: 3e41e1b182ad5104f87f755a9a726296,
     type: 3}
+  voidZonePrefab: {fileID: 0}
   baseGroundColor: {r: 0.4339623, g: 0, b: 0, a: 1}
   dungeonZoneColor: {r: 0.8773585, g: 0, b: 0, a: 1}
   eventZoneColor: {r: 0.9137255, g: 0.38157582, b: 0, a: 1}
@@ -39,6 +40,6 @@ MonoBehaviour:
   puzzles: []
   collectibles:
   - {fileID: 5748222353490076782, guid: badbc5032a9a42a4da9fea1eeb332ab4, type: 3}
-  enemyDensity: 0.01
-  minEnemyDistance: 10
+  enemyDensity: 0.001
+  campGuards: 3
   minVillageDistance: 100

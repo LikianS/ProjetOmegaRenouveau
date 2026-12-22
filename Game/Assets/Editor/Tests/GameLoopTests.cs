@@ -603,6 +603,55 @@ public class GameLoopTests
         }
     }
 
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_IsRememberedAndCampsPayOnce() => Flatten(WorldMemorySteps());
+
+    private IEnumerator WorldMemorySteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var world = Object.FindAnyObjectByType<ChunkManager>();
+        int seed = world.seed;
+        WorldMap.Camp camp = world.Map.camps[0];
+        MovePlayer(camp.position + Vector3.up * 1.3f);
+        yield return Until(() => Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None).Length
+            + Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Length >= 3, "gardes du campement");
+        yield return Wait(0.5f);
+        foreach (var agent in Object.FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None))
+            Assert.IsTrue(agent.isOnNavMesh, agent.name + " posé sur la navigation");
+
+        Collectible Chest() => Object.FindObjectsByType<Collectible>(FindObjectsSortMode.None)
+            .FirstOrDefault(c => (c.transform.position - camp.position).magnitude < 8f);
+        int gold = Stats.baseStats.gold;
+        Chest().Collect(Stats);
+        Assert.AreEqual(gold + world.campChestGold, Stats.baseStats.gold);
+
+        // Les gardes vaincus ne reviennent pas quand on s'éloigne puis revient.
+        int Guards() => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+            .Count(t => t.name.StartsWith("Enemy_") && (t.position - camp.position).magnitude < 25f);
+        KillAll();
+        yield return Until(() => Guards() == 0, "gardes vaincus", 8f);
+        MovePlayer(-camp.position + Vector3.up * 30f);
+        yield return Wait(1f);
+        MovePlayer(camp.position + Vector3.up * 1.3f);
+        yield return Wait(3f);
+        Assert.AreEqual(0, Guards(), "gardes toujours vaincus");
+
+        // Même monde au retour, coffre déjà pris.
+        yield return Travel(House);
+        yield return Travel(World);
+        world = Object.FindAnyObjectByType<ChunkManager>();
+        Assert.AreEqual(seed, world.seed);
+        MovePlayer(camp.position + Vector3.up * 1.3f);
+        yield return Wait(2f);
+        Assert.IsTrue(Chest() == null, "coffre déjà vidé");
+
+        // Une nouvelle partie change de monde et ne garde rien de l'ancien.
+        GameManager.Instance.ResetProgress();
+        Assert.AreNotEqual(seed, world.seed);
+        Assert.AreEqual(world.seed, SaveManager.LoadGame().progress.worldSeed);
+    }
+
     private static void MovePlayer(Vector3 position)
     {
         var body = Object.FindAnyObjectByType<PlayerController>().GetComponent<CharacterController>();

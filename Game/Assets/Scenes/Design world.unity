@@ -48835,8 +48835,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   player: {fileID: 482165472}
-  chunkSize: 10
+  chunkSize: 20
   loadRadius: 4
+  detailRadius: 2
   villageRadius: 59
   seed: 12345
   useRandomSeed: 1
@@ -48845,6 +48846,13 @@ MonoBehaviour:
   biomeEarth: {fileID: 11400000, guid: 6ab4020c226135f41a9fcccf5c35c773, type: 2}
   biomeAir: {fileID: 11400000, guid: 225fcbc856c9a5846a4daa2184971187, type: 2}
   terrainMaterial: {fileID: 2100000, guid: 620cff0fd9574fe41918c8a503c6c2ca, type: 2}
+  campfirePrefab: {fileID: 5606633013324862337, guid: 2b84d402328bd364d9e4d349fe72a9e4,
+    type: 3}
+  chestPrefab: {fileID: 5748222353490076782, guid: badbc5032a9a42a4da9fea1eeb332ab4,
+    type: 3}
+  markerPrefab: {fileID: 9174924249831467664, guid: d72cf06c89f8ae841a2cbc752df8273b,
+    type: 3}
+  campChestGold: 40
   dungeonFire: {x: 200, y: 0, z: -200}
   dungeonWater: {x: -200, y: 0, z: -200}
   dungeonEarth: {x: 200, y: 0, z: 200}

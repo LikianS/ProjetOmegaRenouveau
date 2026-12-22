@@ -1,305 +1,264 @@
-using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.AI;
 
+/// <summary>Charge autour du joueur les zones du monde décrit par WorldMap, et tient la navigation à jour.</summary>
 public class ChunkManager : MonoBehaviour
 {
     [Header("Configuration Chunks")]
     public Transform player;
-    public int chunkSize = 50;           // Taille d'un chunk en mètres
-    public int loadRadius = 2;           // Nombre de chunks à charger autour du joueur (2 = 5x5 chunks)
-    
+    [Tooltip("Taille d'une zone en mètres, multiple de 5")]
+    public int chunkSize = 20;
+    [Tooltip("Nombre de zones chargées dans chaque direction")]
+    public int loadRadius = 4;
+    [Tooltip("Distance, en zones, jusqu'où l'herbe est dessinée")]
+    public int detailRadius = 2;
+
     [Header("Paramètres Monde")]
     public float villageRadius = 15f;
     public int seed = 12345;
+    [Tooltip("Un monde au hasard par partie. Il est enregistré : on retrouve le même en revenant.")]
     public bool useRandomSeed = true;
-    
+
     [Header("Biomes (ORDRE IMPORTANT: Water, Fire, Earth, Air)")]
     public BiomeProfile biomeWater;
     public BiomeProfile biomeFire;
     public BiomeProfile biomeEarth;
     public BiomeProfile biomeAir;
-    
+
     [Header("Rendu")]
-    public Material terrainMaterial; // Matériau pour le terrain (doit supporter les Vertex Colors)
-    
+    public Material terrainMaterial; // doit supporter les Vertex Colors
+
+    [Header("Campements et sentiers")]
+    public GameObject campfirePrefab;
+    public GameObject chestPrefab;
+    public GameObject markerPrefab;
+    public int campChestGold = 40;
+
     [Header("Positions des Donjons")]
     public Vector3 dungeonFire = new Vector3(60, 0, -60);
     public Vector3 dungeonWater = new Vector3(-60, 0, -60);
     public Vector3 dungeonEarth = new Vector3(60, 0, 60);
     public Vector3 dungeonAir = new Vector3(-60, 0, 60);
 
-    [Header("Donjons lointains, un par biome")]
+    [Header("Seconds donjons, un par biome")]
     public Vector3 dungeonDeepFire = new Vector3(100, 0, -100);
     public Vector3 dungeonDeepWater = new Vector3(-100, 0, -100);
     public Vector3 dungeonDeepEarth = new Vector3(100, 0, 100);
     public Vector3 dungeonDeepAir = new Vector3(-100, 0, 100);
-    
-    // Système de chunks
-    private Dictionary<Vector2Int, WorldChunk> activeChunks = new Dictionary<Vector2Int, WorldChunk>();
-    private readonly List<Vector2Int> pendingChunks = new List<Vector2Int>();
-    private Vector2Int lastPlayerChunk;
-    private List<DungeonSite> dungeonSites;
-    private BiomeProfile[] biomesArray;
-    
-    void Start()
-    {
-        // Initialisation seed
-        if (useRandomSeed) seed = Random.Range(0, 100000);
-        Random.InitState(seed);
-        
-        // Configuration de l'array des biomes dans l'ordre attendu par WorldChunk
-        biomesArray = new BiomeProfile[] { biomeWater, biomeFire, biomeEarth, biomeAir };
-        
-        // Configuration des positions de donjons
-        dungeonSites = new List<DungeonSite>
-        {
-            new DungeonSite("Fire", BiomeProfile.BiomeType.Fire, dungeonFire),
-            new DungeonSite("Water", BiomeProfile.BiomeType.Water, dungeonWater),
-            new DungeonSite("Earth", BiomeProfile.BiomeType.Earth, dungeonEarth),
-            new DungeonSite("Air", BiomeProfile.BiomeType.Air, dungeonAir),
-            new DungeonSite("DeepFire", BiomeProfile.BiomeType.Fire, dungeonDeepFire),
-            new DungeonSite("DeepWater", BiomeProfile.BiomeType.Water, dungeonDeepWater),
-            new DungeonSite("DeepEarth", BiomeProfile.BiomeType.Earth, dungeonDeepEarth),
-            new DungeonSite("DeepAir", BiomeProfile.BiomeType.Air, dungeonDeepAir)
-        };
-        
-        // Création du matériau par défaut si non assigné
-        if (terrainMaterial == null)
-        {            
-            // Utilise le shader Particles/Standard Unlit qui supporte nativement les Vertex Colors
-            Shader vertexColorShader = Shader.Find("Particles/Standard Unlit");
-            
-            if (vertexColorShader != null)
-            {
-                terrainMaterial = new Material(vertexColorShader);
-                terrainMaterial.name = "Auto_TerrainVertexColor";
-                terrainMaterial.SetFloat("_Mode", 0); // Opaque
-                terrainMaterial.SetInt("_ColorMode", 0); // Multiply (utilise vertex colors)
-            }
-            else
-            {
-                // Fallback : Sprites/Default fonctionne aussi
-                vertexColorShader = Shader.Find("Sprites/Default");
-                if (vertexColorShader != null)
-                {
-                    terrainMaterial = new Material(vertexColorShader);
-                }
-            }
-        }
-        
-        // Validation des types de biomes
-        if (biomeWater.type != BiomeProfile.BiomeType.Water ||
-            biomeFire.type != BiomeProfile.BiomeType.Fire ||
-            biomeEarth.type != BiomeProfile.BiomeType.Earth ||
-            biomeAir.type != BiomeProfile.BiomeType.Air)
-            Debug.LogWarning("ChunkManager : les biomes ne sont pas assignés dans l'ordre attendu.");
 
-        // Chargement initial
-        lastPlayerChunk = GetChunkCoord(player.position);
-        UpdateChunks();
+    public WorldMap Map { get; private set; }
+
+    private readonly Dictionary<Vector2Int, WorldChunk> activeChunks = new Dictionary<Vector2Int, WorldChunk>();
+    private readonly List<Vector2Int> pendingChunks = new List<Vector2Int>();
+    private readonly HashSet<Vector3Int> defeatedEnemies = new HashSet<Vector3Int>();
+    private Vector2Int lastPlayerChunk;
+    private BiomeProfile[] biomes;
+    private WorldHorizon horizon;
+
+    private NavMeshData navMesh;
+    private NavMeshDataInstance navMeshInstance;
+    private AsyncOperation navMeshUpdate;
+    private bool navMeshOutdated;
+    private readonly List<WorldChunk> awaitingEnemies = new List<WorldChunk>();
+    private readonly List<WorldChunk> coveredByUpdate = new List<WorldChunk>();
+
+    private void Start()
+    {
+        biomes = new[] { biomeWater, biomeFire, biomeEarth, biomeAir };
+        navMesh = new NavMeshData(NavMesh.GetSettingsByID(0).agentTypeID);
+        navMeshInstance = NavMesh.AddNavMeshData(navMesh);
+        Generate();
+    }
+
+    /// <summary>Construit le monde de la partie en cours, en remplaçant celui affiché.</summary>
+    public void Generate()
+    {
+        foreach (Vector2Int coord in activeChunks.Keys.ToList())
+            Unload(coord);
+        if (horizon != null)
+            Destroy(horizon.gameObject);
+        pendingChunks.Clear();
+        awaitingEnemies.Clear();
+        coveredByUpdate.Clear();
+        defeatedEnemies.Clear();
+
+        if (useRandomSeed)
+        {
+            if (GameProgress.Data.worldSeed == 0)
+                GameProgress.Data.worldSeed = Random.Range(1, 1000000);
+            seed = GameProgress.Data.worldSeed;
+        }
+        Map = new WorldMap(seed, villageRadius, Sites());
+
+        horizon = new GameObject("Horizon").AddComponent<WorldHorizon>();
+        horizon.transform.SetParent(transform, false);
+        horizon.Build(Map, biomes, chunkSize, terrainMaterial);
+
+        lastPlayerChunk = CoordOf(player.position);
+        RefreshChunks();
         while (pendingChunks.Count > 0)
             LoadNextChunk();
     }
 
-    void Update()
+    public List<DungeonSite> Sites() => new List<DungeonSite>
     {
-        if (player == null) return;
-        
-        Vector2Int currentChunk = GetChunkCoord(player.position);
-        
-        // Si le joueur change de chunk, on met à jour
-        if (currentChunk != lastPlayerChunk)
+        new DungeonSite("Fire", BiomeProfile.BiomeType.Fire, dungeonFire),
+        new DungeonSite("Water", BiomeProfile.BiomeType.Water, dungeonWater),
+        new DungeonSite("Earth", BiomeProfile.BiomeType.Earth, dungeonEarth),
+        new DungeonSite("Air", BiomeProfile.BiomeType.Air, dungeonAir),
+        new DungeonSite("DeepFire", BiomeProfile.BiomeType.Fire, dungeonDeepFire),
+        new DungeonSite("DeepWater", BiomeProfile.BiomeType.Water, dungeonDeepWater),
+        new DungeonSite("DeepEarth", BiomeProfile.BiomeType.Earth, dungeonDeepEarth),
+        new DungeonSite("DeepAir", BiomeProfile.BiomeType.Air, dungeonDeepAir)
+    };
+
+    private void Update()
+    {
+        if (player == null || Map == null)
+            return;
+
+        Vector2Int current = CoordOf(player.position);
+        if (current != lastPlayerChunk)
         {
-            lastPlayerChunk = currentChunk;
-            UpdateChunks();
+            lastPlayerChunk = current;
+            RefreshChunks();
         }
 
-        // Un seul chunk par image pour éviter les à-coups.
+        // Une seule zone par image pour éviter les à-coups.
         if (pendingChunks.Count > 0)
             LoadNextChunk();
-    }
-    
-    Vector2Int GetChunkCoord(Vector3 worldPos)
-    {
-        return new Vector2Int(
-            Mathf.FloorToInt(worldPos.x / chunkSize),
-            Mathf.FloorToInt(worldPos.z / chunkSize)
-        );
-    }
-    
-    void LoadNextChunk()
-    {
-        Vector2Int coord = pendingChunks[0];
-        pendingChunks.RemoveAt(0);
-        LoadChunk(coord);
+        else
+            UpdateNavigation();
     }
 
-    void UpdateChunks()
+    // ---------------------------------------------------------------- Zones
+
+    private Vector2Int CoordOf(Vector3 position) =>
+        new Vector2Int(Mathf.FloorToInt(position.x / chunkSize), Mathf.FloorToInt(position.z / chunkSize));
+
+    private void RefreshChunks()
     {
         pendingChunks.Clear();
-
-        // 1. CHARGE les nouveaux chunks proches
         for (int x = -loadRadius; x <= loadRadius; x++)
         {
             for (int z = -loadRadius; z <= loadRadius; z++)
             {
                 Vector2Int coord = lastPlayerChunk + new Vector2Int(x, z);
-                
-                // Vérifie si le chunk n'est pas entièrement dans le village
-                if (!IsChunkInVillage(coord) && !activeChunks.ContainsKey(coord))
-                {
+                if (new Vector2(x, z).magnitude <= loadRadius + 0.5f && !activeChunks.ContainsKey(coord) && HasGround(coord))
                     pendingChunks.Add(coord);
-                }
             }
         }
         pendingChunks.Sort((a, b) => (a - lastPlayerChunk).sqrMagnitude.CompareTo((b - lastPlayerChunk).sqrMagnitude));
-        
-        // 2. DÉCHARGE les chunks trop loin
-        List<Vector2Int> toUnload = new List<Vector2Int>();
-        foreach (var coord in activeChunks.Keys)
-        {
-            float distance = Vector2Int.Distance(coord, lastPlayerChunk);
-            if (distance > loadRadius + 1) // +1 pour éviter le clignotement
-            {
-                toUnload.Add(coord);
-            }
-        }
-        
-        foreach (var coord in toUnload)
-        {
-            UnloadChunk(coord);
-        }
-        
+
+        // Une zone de marge, pour ne pas charger et décharger en boucle sur une limite.
+        foreach (Vector2Int coord in activeChunks.Keys.Where(c => Vector2Int.Distance(c, lastPlayerChunk) > loadRadius + 1.5f).ToList())
+            Unload(coord);
+        foreach (WorldChunk chunk in activeChunks.Values)
+            chunk.ShowDetails(IsNear(chunk.Coord));
     }
-    
-    bool IsChunkInVillage(Vector2Int chunkCoord)
+
+    private bool IsNear(Vector2Int coord) => Vector2Int.Distance(coord, lastPlayerChunk) <= detailRadius + 0.5f;
+
+    /// <summary>Faux pour une zone entièrement dans le village ou hors du monde.</summary>
+    private bool HasGround(Vector2Int coord)
     {
-        // Calcule le centre du chunk
-        Vector3 chunkCenter = new Vector3(
-            chunkCoord.x * chunkSize + chunkSize / 2f,
-            0,
-            chunkCoord.y * chunkSize + chunkSize / 2f
-        );
-        
-        // Calcule la distance du coin le plus éloigné du centre du village
-        float maxDistInChunk = Vector2.Distance(Vector2.zero, new Vector2(chunkCenter.x, chunkCenter.z)) + (chunkSize * 0.707f); // 0.707 = diagonale
-        
-        // Si même le coin le plus éloigné est dans le village, on ne charge pas ce chunk
-        return maxDistInChunk < villageRadius;
+        Vector2 center = (new Vector2(coord.x, coord.y) + Vector2.one * 0.5f) * chunkSize;
+        float corner = chunkSize * 0.7072f;
+        return center.magnitude + corner > villageRadius && center.magnitude - corner < Map.OuterRadius;
     }
-    
-    void LoadChunk(Vector2Int coord)
+
+    private void LoadNextChunk()
     {
-        // Création de l'objet chunk
-        GameObject chunkObj = new GameObject($"Chunk_{coord.x}_{coord.y}");
-        chunkObj.transform.parent = transform;
-        
-        // IMPORTANT : Positionne le chunk à son emplacement mondial
-        Vector3 chunkWorldPosition = new Vector3(coord.x * chunkSize, 0, coord.y * chunkSize);
-        chunkObj.transform.position = chunkWorldPosition;
-        
-        // Ajout du composant WorldChunk
-        WorldChunk chunk = chunkObj.AddComponent<WorldChunk>();
-        
-        // Configure le matériau AVANT l'initialisation
-        MeshRenderer renderer = chunkObj.GetComponent<MeshRenderer>();
-        if (renderer != null)
-        {
-            renderer.material = terrainMaterial;
-        }
-        
-        // Calcul de l'offset mondial du chunk (pour les calculs internes)
-        Vector2 offset = new Vector2(coord.x * chunkSize, coord.y * chunkSize);
-        
-        // Initialisation du chunk
-        chunk.Initialize(
-            size: chunkSize,
-            offset: offset,
-            seed: seed,
-            biomes: biomesArray,
-            villageRad: villageRadius,
-            dPos: dungeonSites
-        );
-        
-        // AJOUT DU NAVMESH DYNAMIQUE (Nécessite le package "AI Navigation")
-        // Si le package n'est pas installé, commente cette section
-        #if UNITY_AI_NAVIGATION
-        var navSurface = chunkObj.AddComponent<Unity.AI.Navigation.NavMeshSurface>();
-        navSurface.collectObjects = Unity.AI.Navigation.CollectObjects.Children;
-        navSurface.BuildNavMesh();
-        #endif
-        
-        // Enregistrement
+        Vector2Int coord = pendingChunks[0];
+        pendingChunks.RemoveAt(0);
+
+        var chunk = new GameObject($"Chunk_{coord.x}_{coord.y}").AddComponent<WorldChunk>();
+        chunk.transform.SetParent(transform, false);
+        chunk.Build(Map, biomes, coord, chunkSize, terrainMaterial);
+        chunk.Furnish(campfirePrefab, chestPrefab, markerPrefab, campChestGold);
+        chunk.ShowDetails(IsNear(coord));
         activeChunks[coord] = chunk;
+        awaitingEnemies.Add(chunk);
+        navMeshOutdated = true;
+
+        if (pendingChunks.Count == 0)
+            horizon.HideUnder(activeChunks.Keys);
     }
-    
-    void UnloadChunk(Vector2Int coord)
+
+    private void Unload(Vector2Int coord)
     {
-        if (activeChunks.TryGetValue(coord, out WorldChunk chunk))
-        {
-            Destroy(chunk.gameObject);
-            activeChunks.Remove(coord);
-        }
+        WorldChunk chunk = activeChunks[coord];
+        chunk.RememberDefeated(defeatedEnemies);
+        awaitingEnemies.Remove(chunk);
+        coveredByUpdate.Remove(chunk);
+        activeChunks.Remove(coord);
+        Destroy(chunk.gameObject);
+        navMeshOutdated = true;
     }
-    
-    void OnDrawGizmos()
+
+    // ---------------------------------------------------------------- Navigation
+
+    /// <summary>Une seule surface pour tout ce qui est chargé : les ennemis passent d'une zone à l'autre.</summary>
+    private void UpdateNavigation()
     {
-        if (player == null) return;
-        
-        Vector2Int playerChunk = GetChunkCoord(player.position);
-        
-        // Dessine les chunks chargés (contour vert)
-        Gizmos.color = Color.green;
-        for (int x = -loadRadius; x <= loadRadius; x++)
+        if (navMeshUpdate != null)
         {
-            for (int z = -loadRadius; z <= loadRadius; z++)
+            if (!navMeshUpdate.isDone)
+                return;
+            navMeshUpdate = null;
+            foreach (WorldChunk chunk in coveredByUpdate)
             {
-                Vector2Int coord = playerChunk + new Vector2Int(x, z);
-                Vector3 center = new Vector3(
-                    coord.x * chunkSize + chunkSize / 2f,
-                    0,
-                    coord.y * chunkSize + chunkSize / 2f
-                );
-                Gizmos.DrawWireCube(center, new Vector3(chunkSize, 1, chunkSize));
+                chunk.SpawnEnemies(defeatedEnemies);
+                awaitingEnemies.Remove(chunk);
             }
+            coveredByUpdate.Clear();
         }
-        
-        // Dessine le chunk actuel du joueur (plus épais)
-        Gizmos.color = Color.cyan;
-        Vector3 playerChunkCenter = new Vector3(
-            playerChunk.x * chunkSize + chunkSize / 2f,
-            0,
-            playerChunk.y * chunkSize + chunkSize / 2f
-        );
-        Gizmos.DrawWireCube(playerChunkCenter, new Vector3(chunkSize, 2, chunkSize));
-        
-        // Dessine le village
+        if (!navMeshOutdated || activeChunks.Count == 0)
+            return;
+        navMeshOutdated = false;
+
+        float extent = (loadRadius + 2.5f) * chunkSize * 2f;
+        Vector3 center = new Vector3((lastPlayerChunk.x + 0.5f) * chunkSize, 0f, (lastPlayerChunk.y + 0.5f) * chunkSize);
+        List<NavMeshBuildSource> sources = activeChunks.Values.SelectMany(c => c.navSources).ToList();
+        // Rien sous la surface des liquides ni au fond du vide.
+        sources.Add(new NavMeshBuildSource
+        {
+            shape = NavMeshBuildSourceShape.ModifierBox,
+            size = new Vector3(extent, 30f, extent),
+            transform = Matrix4x4.Translate(center + Vector3.up * (WorldMap.DryLevel - 15f)),
+            area = 1
+        });
+
+        NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
+        settings.agentRadius = 0.5f;
+        settings.agentHeight = 2f;
+        settings.agentClimb = 0.4f;
+        settings.agentSlope = 45f;
+        settings.overrideVoxelSize = true;
+        settings.voxelSize = 0.25f;
+        settings.overrideTileSize = true;
+        settings.tileSize = 128;
+        coveredByUpdate.AddRange(awaitingEnemies);
+        navMeshUpdate = NavMeshBuilder.UpdateNavMeshDataAsync(navMesh, settings, sources, new Bounds(center, new Vector3(extent, 120f, extent)));
+    }
+
+    private void OnDestroy()
+    {
+        if (navMeshUpdate != null && !navMeshUpdate.isDone)
+            NavMeshBuilder.Cancel(navMesh);
+        if (navMeshInstance.valid)
+            NavMesh.RemoveNavMeshData(navMeshInstance);
+        Destroy(navMesh);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(Vector3.zero, villageRadius);
-        
-        // Dessine les donjons avec leurs noms
-        if (dungeonSites != null)
-        {
-            foreach (DungeonSite site in dungeonSites)
-            {
-                switch (site.biome)
-                {
-                    case BiomeProfile.BiomeType.Fire:
-                        Gizmos.color = Color.red;
-                        break;
-                    case BiomeProfile.BiomeType.Water:
-                        Gizmos.color = Color.blue;
-                        break;
-                    case BiomeProfile.BiomeType.Earth:
-                        Gizmos.color = new Color(0.6f, 0.4f, 0.2f); // Marron
-                        break;
-                    case BiomeProfile.BiomeType.Air:
-                        Gizmos.color = Color.white;
-                        break;
-                }
-                Gizmos.DrawWireSphere(site.position, 5f);
-                Gizmos.DrawLine(site.position, site.position + Vector3.up * 10f);
-            }
-        }
+        Gizmos.DrawWireSphere(transform.position, villageRadius);
+        Gizmos.color = Color.red;
+        foreach (DungeonSite site in Sites())
+            Gizmos.DrawWireSphere(site.position, 5f);
     }
 }

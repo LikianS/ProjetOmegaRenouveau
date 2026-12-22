@@ -84,6 +84,9 @@ public class GameManager : MonoBehaviour
     {
         SaveManager.DeleteSave();
         GameProgress.Reset();
+        ChunkManager world = FindAnyObjectByType<ChunkManager>();
+        if (world != null)
+            world.Generate(); // une nouvelle partie, un nouveau monde
         LoadGame();
         SaveGame();
     }

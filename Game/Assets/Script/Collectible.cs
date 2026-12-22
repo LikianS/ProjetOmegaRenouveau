@@ -40,7 +40,7 @@ public class Collectible : MonoBehaviour
     private string id;
 
     /// <summary>Déjà vidé dans cette partie : il reste là, car la salle attend qu'on le ramasse pour se terminer.</summary>
-    private bool IsEmpty => GameProgress.Data.collectedPickups.Contains(id);
+    public bool IsEmpty => GameProgress.Data.collectedPickups.Contains(id);
 
     /// <summary>Nom affiché dans l'invite.</summary>
     public string Label => IsEmpty ? $"{itemName} (déjà vidé)" : itemName;

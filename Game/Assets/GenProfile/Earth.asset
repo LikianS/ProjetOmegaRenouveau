@@ -16,22 +16,30 @@ MonoBehaviour:
   dungeonPrefab: {fileID: 5310927940991849314, guid: a5a18c9d313317948989b400f40a87fb,
     type: 3}
   liquidSurfacePrefab: {fileID: 0}
+  voidZonePrefab: {fileID: 0}
   baseGroundColor: {r: 0.7, g: 0.5, b: 0.3, a: 1}
   dungeonZoneColor: {r: 0.3, g: 0.2, b: 0.1, a: 1}
   eventZoneColor: {r: 0.38679248, g: 0.21072891, b: 0.034665354, a: 1}
   heightMultiplier: 5
   noiseFrequency: 0.1
-  trees: []
-  bushes: []
-  twigs: []
-  rocks: []
-  vegetationDensity: 0.1
+  trees:
+  - {fileID: 8907743335743265338, guid: 49a43a0f277453b4e9b4438abaae51d2, type: 3}
+  - {fileID: 1851030074180309973, guid: b69c35c4f3d673e4f85004d0581f9105, type: 3}
+  bushes:
+  - {fileID: 5674666472736072295, guid: 5cecfbcb65f1d3c46a6d74cd15ebfb7a, type: 3}
+  - {fileID: 102125696303282377, guid: 19029c1e7c9031d4bb5273374fc0dc4e, type: 3}
+  twigs:
+  - {fileID: 2133774368353516586, guid: ffacc465341324446990e4db47402106, type: 3}
+  rocks:
+  - {fileID: 8678339236240211725, guid: 3fa5cb51075276949a259a580d4a2952, type: 3}
+  - {fileID: 2484062403233589070, guid: f96f6ca4f5e2a384d9bac04626f8b640, type: 3}
+  vegetationDensity: 0.04
   enemies:
   - {fileID: 5663511763623396653, guid: b63e6f526f2c30b4ba9e3e3d0f518000, type: 3}
   - {fileID: 4160715422695743508, guid: c1c43a2ee2caada438c9ff69ca6d4f7b, type: 3}
   puzzles: []
   collectibles:
   - {fileID: 5748222353490076782, guid: badbc5032a9a42a4da9fea1eeb332ab4, type: 3}
-  enemyDensity: 0.01
-  minEnemyDistance: 10
+  enemyDensity: 0.001
+  campGuards: 3
   minVillageDistance: 100

@@ -13,6 +13,9 @@ public class ProgressData
 
     /// <summary>A dormi : endurance récupérée plus vite jusqu'au retour à la maison.</summary>
     public bool rested;
+
+    /// <summary>Graine du monde de cette partie, 0 tant qu'il n'a pas été créé.</summary>
+    public int worldSeed;
 }
 
 /// <summary>Progression globale de la partie, écrite avec chaque sauvegarde.</summary>

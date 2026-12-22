@@ -30,16 +30,16 @@ public class ChunkWorldManager : MonoBehaviour
     {
         foreach(Transform child in transform) Destroy(child.gameObject);
         if (seed == 0) seed = Random.Range(0, 10000);
-        Random.InitState(seed);
 
         BiomeProfile[] biomes = new BiomeProfile[] { biomeWater, biomeFire, biomeEarth, biomeAir };
         CalculateDungeonPositions();
+        var map = new WorldMap(seed, villageRadius, dungeonPositions);
 
         for (int x = -worldRadiusInChunks; x <= worldRadiusInChunks; x++)
         {
             for (int z = -worldRadiusInChunks; z <= worldRadiusInChunks; z++)
             {
-                CreateChunk(x, z, biomes);
+                CreateChunk(x, z, map, biomes);
             }
         }
     }
@@ -62,23 +62,11 @@ public class ChunkWorldManager : MonoBehaviour
         dungeonPositions.Add(new DungeonSite(type.ToString(), type, new Vector3(x, 0, z))); 
     }
 
-    void CreateChunk(int x, int z, BiomeProfile[] biomes)
+    void CreateChunk(int x, int z, WorldMap map, BiomeProfile[] biomes)
     {
-        GameObject chunkObj = new GameObject($"Chunk_{x}_{z}");
-        chunkObj.transform.parent = this.transform;
-        
-        Vector2 posOffset = new Vector2(x * chunkSize, z * chunkSize);
-        chunkObj.transform.position = new Vector3(posOffset.x, 0, posOffset.y);
-
-        chunkObj.AddComponent<MeshFilter>();
-        MeshRenderer mr = chunkObj.AddComponent<MeshRenderer>();
-        mr.material = groundMaterial;
-        chunkObj.AddComponent<MeshCollider>();
-
-        WorldChunk chunkScript = chunkObj.AddComponent<WorldChunk>();
-        
-        // On ne passe plus le prefab global ici
-        chunkScript.Initialize(chunkSize, posOffset, seed, biomes, villageRadius, dungeonPositions);
+        var chunk = new GameObject($"Chunk_{x}_{z}").AddComponent<WorldChunk>();
+        chunk.transform.SetParent(transform, false);
+        chunk.Build(map, biomes, new Vector2Int(x, z), chunkSize, groundMaterial);
     }
 
     void OnDrawGizmos()
