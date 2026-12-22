@@ -29,7 +29,6 @@ public class LightFlicker : MonoBehaviour
 
     private float timer;
     private float nextFlickerTime;
-    private int totalPickups = -1;
 
     void Start()
     {
@@ -38,9 +37,6 @@ public class LightFlicker : MonoBehaviour
             flickerLight = GetComponent<Light>();
         }
         SetNextFlickerTime();
-
-        totalPickups = FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length;
-        if (totalPickups == 0) totalPickups = 1;
 
         if (postProcessVolume != null)
         {
@@ -51,8 +47,7 @@ public class LightFlicker : MonoBehaviour
 
     void Update()
     {
-        int remaining = FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length;
-        float t = 1 - (remaining / (float)totalPickups);
+        float t = 1f - AchievementPickup.Remaining / (float)Mathf.Max(1, AchievementPickup.Total);
 
         flickerLight.color = Color.Lerp(coldColor, warmColor, t);
         float baseIntensity = Mathf.Lerp(coldIntensity, warmIntensity, t);

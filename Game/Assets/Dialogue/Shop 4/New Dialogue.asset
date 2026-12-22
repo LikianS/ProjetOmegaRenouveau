@@ -33,7 +33,7 @@ MonoBehaviour:
     shopType: 
     opensQuest: 0
     quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
-    updatesQuestStep: 0
+    updatesQuestStep: 1
     questStepId: 4
     requiredQuests: []
     fallbackDialogueId: -1

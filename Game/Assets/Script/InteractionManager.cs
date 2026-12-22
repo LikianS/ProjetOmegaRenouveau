@@ -9,8 +9,6 @@ public class InteractionManager : MonoBehaviour
     public GameObject interactionPrompt;
     public TextMeshProUGUI interactionText;
 
-    private int promptRequestCount = 0;
-
     private void Awake()
     {
         if (Instance == null)
@@ -21,7 +19,6 @@ public class InteractionManager : MonoBehaviour
 
     public void ShowInteraction(string prompt)
     {
-        promptRequestCount++;
         if (interactionPrompt != null && interactionText != null)
         {
             interactionText.text = prompt;
@@ -31,16 +28,6 @@ public class InteractionManager : MonoBehaviour
 
     public void HideInteraction()
     {
-        promptRequestCount = Mathf.Max(0, promptRequestCount - 1);
-        if (promptRequestCount == 0 && interactionPrompt != null)
-        {
-            interactionPrompt.SetActive(false);
-        }
-    }
-
-    public void ForceHideInteraction()
-    {
-        promptRequestCount = 0;
         if (interactionPrompt != null)
         {
             interactionPrompt.SetActive(false);

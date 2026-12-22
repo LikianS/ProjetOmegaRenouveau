@@ -23,6 +23,7 @@ public class MenuAdditiveManager : MonoBehaviour
     public string menuSceneName = "MenuScene";
 
     private int currentIndex = 0;
+    private bool closing;
     private float inputCooldown = 0.3f;
     private float lastInputTime = 0f;
 
@@ -65,7 +66,7 @@ public class MenuAdditiveManager : MonoBehaviour
         if (menuPanel != null)
             menuPanel.SetActive(true);
 
-        playerInput = FindAnyObjectByType<PlayerInput>();
+        playerInput = GameInput.FindPlayerInput();
         if (playerInput != null && !playerInput.enabled)
             playerInput.enabled = true;
 
@@ -73,25 +74,55 @@ public class MenuAdditiveManager : MonoBehaviour
             playerInput.SwitchCurrentActionMap("UI");
 
         HighlightButton(currentIndex);
+
+        // Souris : un clic sélectionne le bouton puis exécute la même action qu'au clavier ou à la manette.
+        for (int i = 0; i < menuButtons.Count; i++)
+        {
+            int index = i;
+            menuButtons[i].onClick.AddListener(() =>
+            {
+                currentIndex = index;
+                HighlightButton(index);
+                ValidateSelection();
+            });
+        }
     }
 
     private void Update()
     {
-        Vector2 nav = Gamepad.current != null ? Gamepad.current.leftStick.ReadValue() : Vector2.zero;
-        if (Mathf.Abs(nav.y) > 0.5f && Time.time - lastInputTime > inputCooldown)
-        {
-            if (nav.y > 0.5f)
-                MoveSelection(-1);
-            else if (nav.y < -0.5f)
-                MoveSelection(1);
+        GameInput.ReleaseSelectedButton();
+        if (closing)
+            return;
 
-            lastInputTime = Time.time;
+        // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
+        if (IsOpen(controlsPanel) || IsOpen(soundPanel))
+        {
+            if (GameInput.CancelPressed)
+            {
+                if (controlsPanel != null) controlsPanel.SetActive(false);
+                if (soundPanel != null) soundPanel.SetActive(false);
+                menuPanel.SetActive(true);
+                HighlightButton(currentIndex);
+            }
+            return;
         }
 
-        if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
+        int nav = GameInput.MenuVertical;
+        if (nav != 0 && Time.unscaledTime - lastInputTime > inputCooldown)
+        {
+            MoveSelection(-nav);
+            lastInputTime = Time.unscaledTime;
+        }
+
+        if (GameInput.SubmitPressed)
         {
             ValidateSelection();
         }
+    }
+
+    private static bool IsOpen(GameObject panel)
+    {
+        return panel != null && panel.activeSelf;
     }
 
     private void MoveSelection(int direction)
@@ -137,6 +168,10 @@ public class MenuAdditiveManager : MonoBehaviour
 
     public void OnPlayButton()
     {
+        if (closing)
+            return;
+        closing = true;
+
         if (playerController == null)
             playerController = FindAnyObjectByType<PlayerController>();
         if (dualAnimController == null)
@@ -152,7 +187,7 @@ public class MenuAdditiveManager : MonoBehaviour
         if (gameplayVirtualCamera != null)
             gameplayVirtualCamera.Priority = 20;
 
-        playerInput = FindAnyObjectByType<PlayerInput>();
+        playerInput = GameInput.FindPlayerInput();
         if (playerInput != null && !playerInput.enabled)
             playerInput.enabled = true;
 
@@ -199,119 +234,9 @@ public class MenuAdditiveManager : MonoBehaviour
     }
     public void OnResetSaveButton()
     {
-        PlayerStats refStats = FindAnyObjectByType<PlayerStats>();
-        if (refStats == null)
-        {
-            Debug.LogError("Aucun PlayerStats trouvé dans la scène pour le reset !");
-            return;
-        }
-
-        SaveData newSave = new SaveData();
-
-        newSave.playerStats = new PlayerStatsData();
-        newSave.playerStats.maxHealth = refStats.baseStats.maxHealth;
-        newSave.playerStats.maxStamina = refStats.baseStats.maxStamina;
-        newSave.playerStats.movementSpeed = refStats.baseStats.movementSpeed;
-        newSave.playerStats.gold = refStats.baseStats.gold;
-        newSave.playerStats.achievement = refStats.baseStats.achievement;
-
-        newSave.playerStats.staminaRegenRate = refStats.staminaRegenRate;
-        newSave.playerStats.staminaRegenDelay = refStats.staminaRegenDelay;
-        newSave.playerStats.runningStaminaCost = refStats.runningStaminaCost;
-        newSave.playerStats.dashStaminaCost = refStats.dashStaminaCost;
-        newSave.playerStats.attackStaminaCost = refStats.attackStaminaCost;
-
-        newSave.weapons = new List<WeaponSaveData>();
-        foreach (var weapon in refStats.availableWeapons)
-        {
-            newSave.weapons.Add(weapon.SaveWeaponStats());
-        }
-
-        newSave.shopItems = new List<ShopItemSaveData>();
-        foreach (var shopConfig in ShopManager.Instance.shopConfigurations)
-        {
-            foreach (var item in shopConfig.items)
-            {
-                var itemSave = new ShopItemSaveData();
-                itemSave.itemName = item.itemName;
-                itemSave.currentPurchases = 0;
-                itemSave.maxPurchases = item.purchaseLimit;
-                newSave.shopItems.Add(itemSave);
-            }
-        }
-
-        newSave.quests = new List<QuestSaveData>();
-        QuestDataScriptable[] allQuests = Resources.LoadAll<QuestDataScriptable>("Quete");
-        foreach (var quest in allQuests)
-        {
-            var questSave = new QuestSaveData();
-            questSave.questName = quest.questName;
-            questSave.isStarted = false;
-            questSave.isCompleted = false;
-            questSave.stepsCompleted = new List<bool>();
-            questSave.stepsStarted = new List<bool>();
-            questSave.stepsCurrentKillCount = new List<int>();
-            foreach (var step in quest.steps)
-            {
-                questSave.stepsCompleted.Add(false);
-                questSave.stepsStarted.Add(false);
-                questSave.stepsCurrentKillCount.Add(0);
-            }
-            newSave.quests.Add(questSave);
-        }
-
-        if (refStats.availableWeapons.Count > 0)
-            newSave.equippedWeaponName = refStats.availableWeapons[0].weaponName;
-        else
-            newSave.equippedWeaponName = "Épée";
-
-        newSave.currentSceneName = SceneManager.GetActiveScene().name;
-
-        SaveManager.SaveGame(newSave);
-
-        foreach (var quest in allQuests)
-        {
-            quest.isStarted = false;
-            quest.isCompleted = false;
-            if (quest.steps != null)
-            {
-                foreach (var step in quest.steps)
-                {
-                    step.isStarted = false;
-                    step.isCompleted = false;
-                }
-            }
-        }
+        if (GameManager.Instance != null)
+            GameManager.Instance.ResetProgress();
         if (QuestManager.Instance != null)
-        {
-            QuestManager.Instance.activeQuests.Clear(); 
-            QuestManager.Instance.UpdateQuestUI();
-        }
+            QuestManager.Instance.ShowQuestNotification("Progression réinitialisée");
     }
-
-    public void OnCancel(InputAction.CallbackContext context)
-    {
-        if (context.performed)
-        {
-            if (controlsPanel != null && controlsPanel.activeSelf)
-            {
-                controlsPanel.SetActive(false);
-                menuPanel.SetActive(true);
-                HighlightButton(currentIndex);
-            }
-            else if (soundPanel != null && soundPanel.activeSelf)
-            {
-                soundPanel.SetActive(false);
-                menuPanel.SetActive(true);
-                HighlightButton(currentIndex);
-            }
-            else
-            {
-                if (selectionArrow != null)
-                    selectionArrow.gameObject.SetActive(false);
-                SceneManager.UnloadSceneAsync(menuSceneName);
-            }
-        }
-    }
-
 }

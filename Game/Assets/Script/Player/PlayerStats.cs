@@ -77,28 +77,37 @@ public class WeaponStats
 
     }
 
-    public void IncreaseStat(string statName, int value)
+    /// <summary>Valeur de la statistique, ou celle qu'elle aurait après un gain (plafond compris).</summary>
+    public float GetStat(string statName, float gain = 0f)
     {
         switch (statName.ToLower())
         {
-            case "damage":
-                damage += value;
-                break;
-            case "attackspeed":
-                attackSpeed += value;
-                break;
-            case "criticalhitrate":
-                criticalHitRate += value / 100f;
-                break;
-            case "staminacostreduction":
-                staminaCostReduction += value / 100f;
-                break;
+            case "damage": return Mathf.Min(maxDamage, damage + Mathf.RoundToInt(gain));
+            case "attackspeed": return Mathf.Min(maxAttackSpeed, attackSpeed + gain);
+            case "criticalhitrate": return Mathf.Min(maxCriticalHitRate, criticalHitRate + gain);
+            case "staminacostreduction": return Mathf.Min(maxStaminaCostReduction, staminaCostReduction + gain);
+            default: return 0f;
+        }
+    }
+
+    public void IncreaseStat(string statName, float gain)
+    {
+        float value = GetStat(statName, gain);
+        switch (statName.ToLower())
+        {
+            case "damage": damage = Mathf.RoundToInt(value); break;
+            case "attackspeed": attackSpeed = value; break;
+            case "criticalhitrate": criticalHitRate = value; break;
+            case "staminacostreduction": staminaCostReduction = value; break;
         }
     }
 }
 
 public class PlayerStats : MonoBehaviour
 {
+    private const float MaxStaminaLimit = 200f;
+    private const float MaxMovementSpeed = 10f;
+
     [Header("Base Stats")]
     public StatsData baseStats = new StatsData();
 
@@ -124,6 +133,11 @@ public class PlayerStats : MonoBehaviour
     private float lastDamageTime;
 
     public HealthStaminaUI uiManager;
+
+    /// <summary>Vrai une fois la sauvegarde (ou les valeurs de départ) appliquée.</summary>
+    public bool IsLoaded { get; private set; }
+
+    private string defaultStats;
 
     public event Action<int, int> OnHealthChanged;
     public event Action<float, float> OnStaminaChanged;
@@ -151,12 +165,16 @@ public class PlayerStats : MonoBehaviour
             OnHealthChanged += uiManager.HandleHealthChanged;
             OnStaminaChanged += uiManager.HandleStaminaChanged;
         }
-        GameManager.Instance.LoadGame();
 
+        if (GameManager.Instance != null)
+            GameManager.Instance.LoadGame();
+        else
+            ResetToDefaults();
     }
 
     private void Awake()
     {
+        defaultStats = JsonUtility.ToJson(baseStats);
         currentHealth = baseStats.maxHealth;
         currentStamina = baseStats.maxStamina;
         InitializeWeapons();
@@ -170,24 +188,24 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-    private void OnApplicationQuit()
-    {
-        GameManager.Instance.SaveGame();
-    }
-
-    /*private void OnApplicationPause(bool pause)
-    {
-        if (false)
-        {
-            GameManager.Instance.SaveGame();
-        }
-    }*/
     public WeaponStats GetWeaponByName(string weaponName)
     {
         return availableWeapons.Find(w => w.weaponName == weaponName);
     }
+    /// <summary>Remet le joueur dans l'état d'une nouvelle partie.</summary>
+    public void ResetToDefaults()
+    {
+        JsonUtility.FromJsonOverwrite(defaultStats, baseStats);
+        currentHealth = baseStats.maxHealth;
+        currentStamina = baseStats.maxStamina;
+        InitializeWeapons();
+        IsLoaded = true;
+        UpdatePlayerStatsUI();
+    }
+
     private void InitializeWeapons()
     {
+        availableWeapons.Clear();
         availableWeapons.Add(new WeaponStats("Grande Hache", 50, 0.1f, 0.8f, 0.2f, 3f, 100, 0.3f, 1.2f, 0.5f));
         availableWeapons.Add(new WeaponStats("Arc", 30, 0.2f, 1.5f, 0.3f, 10f, 60, 0.4f, 2f, 0.6f));
         availableWeapons.Add(new WeaponStats("Épée", 40, 0.15f, 1f, 0.25f, 2f, 80, 0.35f, 1.5f, 0.5f));
@@ -195,50 +213,32 @@ public class PlayerStats : MonoBehaviour
         equippedWeapon = availableWeapons[2];
     }
 
-    public void IncreaseStat(string statName, float amount)
+    /// <summary>Valeur de la statistique, ou celle qu'elle aurait après un gain (plafond compris).</summary>
+    public float GetStat(string statName, float gain = 0f)
     {
         switch (statName.ToLower())
         {
-            case "health":
-                baseStats.maxHealth = Mathf.RoundToInt(baseStats.maxHealth + amount);
-                break;
-            case "stamina":
-                baseStats.maxStamina = Mathf.Min(200f, baseStats.maxStamina + amount);
-                break;
-            case "movementspeed":
-                baseStats.movementSpeed = Mathf.Min(10f, baseStats.movementSpeed + amount);
-                break;
-            case "achievement":
-                baseStats.achievement = Mathf.RoundToInt(baseStats.achievement + amount);
-                break;
+            case "health": return Mathf.RoundToInt(baseStats.maxHealth + gain);
+            case "stamina": return Mathf.Min(MaxStaminaLimit, baseStats.maxStamina + gain);
+            case "movementspeed": return Mathf.Min(MaxMovementSpeed, baseStats.movementSpeed + gain);
+            case "achievement": return Mathf.RoundToInt(baseStats.achievement + gain);
+            default: return 0f;
         }
-        GameManager.Instance.SaveGame();
+    }
+
+    public void IncreaseStat(string statName, float amount)
+    {
+        float value = GetStat(statName, amount);
+        switch (statName.ToLower())
+        {
+            case "health": baseStats.maxHealth = Mathf.RoundToInt(value); break;
+            case "stamina": baseStats.maxStamina = value; break;
+            case "movementspeed": baseStats.movementSpeed = value; break;
+            case "achievement": baseStats.achievement = Mathf.RoundToInt(value); break;
+        }
         UpdatePlayerStatsUI();
     }
 
-
-    public void IncreaseSpecificWeaponStat(string weaponName, string statName, float amount)
-    {
-        WeaponStats weapon = availableWeapons.Find(w => w.weaponName == weaponName);
-        if (weapon == null) return;
-
-        switch (statName.ToLower())
-        {
-            case "damage":
-                weapon.damage = Mathf.Min(weapon.maxDamage, weapon.damage + Mathf.RoundToInt(amount));
-                break;
-            case "staminacostreduction":
-                weapon.staminaCostReduction = Mathf.Min(weapon.maxStaminaCostReduction, weapon.staminaCostReduction + amount);
-                break;
-            case "attackspeed":
-                weapon.attackSpeed = Mathf.Min(weapon.maxAttackSpeed, weapon.attackSpeed + amount);
-                break;
-            case "criticalhitrate":
-                weapon.criticalHitRate = Mathf.Min(weapon.maxCriticalHitRate, weapon.criticalHitRate + amount);
-                break;
-        }
-        GameManager.Instance.SaveGame();
-    }
     private void RegenerateStamina()
     {
         if (Time.time - lastStaminaUseTime >= staminaRegenDelay)
@@ -273,12 +273,13 @@ public class PlayerStats : MonoBehaviour
     public void EquipWeapon(WeaponStats weapon)
     {
         equippedWeapon = weapon;
-        Debug.Log($"Arme équipée : {weapon.weaponName}");
         UpdatePlayerStatsUI();
-        GameManager.Instance.SaveGame();
     }
     public void UpdatePlayerStatsUI()
     {
+        if (uiManager == null)
+            return;
+
         uiManager.SetMaxHealth(baseStats.maxHealth);
         uiManager.SetHealth(Mathf.RoundToInt(currentHealth));
         uiManager.SetMaxStamina(baseStats.maxStamina);
@@ -317,8 +318,8 @@ public class PlayerStats : MonoBehaviour
         baseStats.maxStamina = saveData.playerStats.maxStamina > 0 ? saveData.playerStats.maxStamina : baseStats.maxStamina;
         currentStamina = saveData.playerStats.currentStamina > 0 ? saveData.playerStats.currentStamina : baseStats.maxStamina;
         baseStats.movementSpeed = saveData.playerStats.movementSpeed > 0 ? saveData.playerStats.movementSpeed : baseStats.movementSpeed;
-        baseStats.gold = saveData.playerStats.gold > 0 ? saveData.playerStats.gold : baseStats.gold;
-        baseStats.achievement = saveData.playerStats.achievement > 0 ? saveData.playerStats.achievement : baseStats.achievement;
+        baseStats.gold = saveData.playerStats.gold;
+        baseStats.achievement = saveData.playerStats.achievement;
 
         staminaRegenRate = saveData.playerStats.staminaRegenRate > 0 ? saveData.playerStats.staminaRegenRate : staminaRegenRate;
         staminaRegenDelay = saveData.playerStats.staminaRegenDelay > 0 ? saveData.playerStats.staminaRegenDelay : staminaRegenDelay;
@@ -346,8 +347,9 @@ public class PlayerStats : MonoBehaviour
 
         if (!string.IsNullOrEmpty(saveData.equippedWeaponName))
         {
-            equippedWeapon = availableWeapons.Find(w => w.weaponName == saveData.equippedWeaponName);
+            equippedWeapon = availableWeapons.Find(w => w.weaponName == saveData.equippedWeaponName) ?? equippedWeapon;
         }
+        IsLoaded = true;
         UpdatePlayerStatsUI();
     }
     public bool IsDead

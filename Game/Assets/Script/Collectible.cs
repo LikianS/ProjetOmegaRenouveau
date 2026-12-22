@@ -3,31 +3,31 @@ using UnityEngine;
 public class Collectible : MonoBehaviour
 {
     [Header("Type de Collectible")]
-    [Tooltip("D�finissez le type de collectible : Item, Weapon ou StatBoost.")]
+    [Tooltip("Définissez le type de collectible : Item, Weapon ou StatBoost.")]
     public CollectibleType collectibleType;
 
-    [Header("Param�tres pour les Items")]
-    [Tooltip("Quantit� d'or � ajouter au joueur (si applicable).")]
+    [Header("Paramètres pour les Items")]
+    [Tooltip("Quantité d'or à ajouter au joueur (si applicable).")]
     public int goldAmount = 0;
 
-    [Tooltip("Points d'achievement � ajouter au joueur (si applicable).")]
+    [Tooltip("Points d'achievement à ajouter au joueur (si applicable).")]
     public int achievementPoints = 0;
 
-    [Header("Param�tres pour les Armes")]
-    [Tooltip("Nom de l'arme existante � �quiper.")]
+    [Header("Paramètres pour les Armes")]
+    [Tooltip("Nom de l'arme existante à équiper.")]
     public string weaponNameToEquip;
 
-    [Header("Param�tres pour les Boosts de Statistiques")]
-    [Tooltip("Nom de la statistique � booster (par exemple : 'damage', 'speed').")]
+    [Header("Paramètres pour les Boosts de Statistiques")]
+    [Tooltip("Nom de la statistique à booster (par exemple : 'damage', 'speed').")]
     public string targetStatName;
 
-    [Tooltip("Valeur du boost � appliquer.")]
+    [Tooltip("Valeur du boost à appliquer.")]
     public float statBoostValue = 0;
 
-    [Tooltip("Cochez cette case pour appliquer le boost au joueur. Sinon, il sera appliqu� � une arme.")]
+    [Tooltip("Cochez cette case pour appliquer le boost au joueur. Sinon, il sera appliqué à une arme.")]
     public bool applyToPlayer = true;
 
-    [Tooltip("Arme sp�cifique � booster (laisser vide pour booster l'arme �quip�e).")]
+    [Tooltip("Arme spécifique à booster (laisser vide pour booster l'arme équipée).")]
     public WeaponStats targetWeapon;
 
     [Header("Effets Visuels et Sonores")]
@@ -42,7 +42,7 @@ public class Collectible : MonoBehaviour
         {
             if (InteractionManager.Instance != null)
             {
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur A pour ramasser {itemName}");
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {itemName}");
                 InteractionManager.Instance.PositionInteractionUI(transform.position + Vector3.up * 1.5f);
             }
 
@@ -71,7 +71,7 @@ public class Collectible : MonoBehaviour
 
             if (playerController != null)
             {
-                playerController.SetInteractableItem(null);
+                playerController.ClearInteractableItem(this);
             }
 
             if (InteractionManager.Instance != null)
@@ -105,7 +105,6 @@ public class Collectible : MonoBehaviour
     {
         playerStats.AddGold(goldAmount);
         playerStats.AddAchievement(achievementPoints);
-        InteractionManager.Instance.HideInteraction();
     }
 
     private void CollectWeapon(PlayerStats playerStats)
@@ -116,16 +115,15 @@ public class Collectible : MonoBehaviour
             if (weaponToEquip != null)
             {
                 playerStats.EquipWeapon(weaponToEquip);
-                PlayCollectEffects();
             }
             else
             {
-                Debug.LogWarning($"Aucune arme existante nomm�e {weaponNameToEquip} trouv�e.");
+                Debug.LogWarning($"Aucune arme existante nommée {weaponNameToEquip} trouvée.");
             }
         }
         else
         {
-            Debug.LogWarning("Aucun nom d'arme sp�cifi� pour le collectible.");
+            Debug.LogWarning("Aucun nom d'arme spécifié pour le collectible.");
         }
     }
 
@@ -136,18 +134,19 @@ public class Collectible : MonoBehaviour
         {
             playerStats.IncreaseStat(targetStatName, statBoostValue);
         }
-        else if (targetWeapon != null)
+        else
         {
-            targetWeapon.IncreaseStat(targetStatName, (int)statBoostValue);
-        }
-        else if (playerStats.equippedWeapon != null)
-        {
-            playerStats.IncreaseSpecificWeaponStat(playerStats.equippedWeapon.weaponName, targetStatName, statBoostValue);
+            // targetWeapon est sérialisé, donc jamais null : on retrouve l'arme réelle du joueur par son nom.
+            WeaponStats weapon = targetWeapon != null ? playerStats.GetWeaponByName(targetWeapon.weaponName) : null;
+            weapon = weapon ?? playerStats.equippedWeapon;
+            if (weapon != null)
+                weapon.IncreaseStat(targetStatName, statBoostValue);
         }
     }
     private void PlayCollectEffects()
     {
-        Instantiate(collectEffect, transform.position, Quaternion.identity);
+        if (collectEffect != null)
+            Instantiate(collectEffect, transform.position, Quaternion.identity);
         SoundManager.Instance.PlayItemPickup();
     }
 

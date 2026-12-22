@@ -30,6 +30,7 @@ public class ChunkManager : MonoBehaviour
     
     // Système de chunks
     private Dictionary<Vector2Int, WorldChunk> activeChunks = new Dictionary<Vector2Int, WorldChunk>();
+    private readonly List<Vector2Int> pendingChunks = new List<Vector2Int>();
     private Vector2Int lastPlayerChunk;
     private Dictionary<BiomeProfile.BiomeType, Vector3> dungeonPositions;
     private BiomeProfile[] biomesArray;
@@ -81,12 +82,15 @@ public class ChunkManager : MonoBehaviour
             biomeFire.type != BiomeProfile.BiomeType.Fire ||
             biomeEarth.type != BiomeProfile.BiomeType.Earth ||
             biomeAir.type != BiomeProfile.BiomeType.Air)
+            Debug.LogWarning("ChunkManager : les biomes ne sont pas assignés dans l'ordre attendu.");
 
         // Chargement initial
         lastPlayerChunk = GetChunkCoord(player.position);
         UpdateChunks();
-        }
-    
+        while (pendingChunks.Count > 0)
+            LoadNextChunk();
+    }
+
     void Update()
     {
         if (player == null) return;
@@ -99,6 +103,10 @@ public class ChunkManager : MonoBehaviour
             lastPlayerChunk = currentChunk;
             UpdateChunks();
         }
+
+        // Un seul chunk par image pour éviter les à-coups.
+        if (pendingChunks.Count > 0)
+            LoadNextChunk();
     }
     
     Vector2Int GetChunkCoord(Vector3 worldPos)
@@ -109,8 +117,17 @@ public class ChunkManager : MonoBehaviour
         );
     }
     
+    void LoadNextChunk()
+    {
+        Vector2Int coord = pendingChunks[0];
+        pendingChunks.RemoveAt(0);
+        LoadChunk(coord);
+    }
+
     void UpdateChunks()
     {
+        pendingChunks.Clear();
+
         // 1. CHARGE les nouveaux chunks proches
         for (int x = -loadRadius; x <= loadRadius; x++)
         {
@@ -121,10 +138,11 @@ public class ChunkManager : MonoBehaviour
                 // Vérifie si le chunk n'est pas entièrement dans le village
                 if (!IsChunkInVillage(coord) && !activeChunks.ContainsKey(coord))
                 {
-                    LoadChunk(coord);
+                    pendingChunks.Add(coord);
                 }
             }
         }
+        pendingChunks.Sort((a, b) => (a - lastPlayerChunk).sqrMagnitude.CompareTo((b - lastPlayerChunk).sqrMagnitude));
         
         // 2. DÉCHARGE les chunks trop loin
         List<Vector2Int> toUnload = new List<Vector2Int>();

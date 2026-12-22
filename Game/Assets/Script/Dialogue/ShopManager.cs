@@ -28,26 +28,42 @@ public class ShopItem
         SpecificWeaponUpgrade
     }
 
-    public void ApplyEffect(PlayerStats playerStats, WeaponStats targetWeapon = null)
+    [NonSerialized] private int basePrice;
+    [NonSerialized] private int baseValue;
+
+    public void CaptureBaseValues()
     {
-        switch (itemType)
+        basePrice = price;
+        baseValue = value;
+    }
+
+    /// <summary>Gain réel : les vitesses sont exprimées en dixièmes et les taux en pourcents.</summary>
+    public float Gain
+    {
+        get
         {
-            case ItemType.BaseStatUpgrade:
-                playerStats.IncreaseStat(targetStatName, value);
-                break;
-
-            case ItemType.SpecificWeaponUpgrade:
-                targetWeapon.IncreaseStat(targetStatName, value);
-                break;
-
-            default:
-                Debug.LogWarning($"Effet non géré pour l'item : {itemName}");
-                break;
+            switch (targetStatName.ToLower())
+            {
+                case "movementspeed":
+                case "attackspeed":
+                    return value / 10f;
+                case "criticalhitrate":
+                case "staminacostreduction":
+                    return value / 100f;
+                default:
+                    return value;
+            }
         }
+    }
 
-        price = Mathf.CeilToInt(price * priceIncreaseFactor);
-        value += statIncreaseValue;
-        currentPurchases++;
+    /// <summary>Recalcule prix et gain à partir du nombre d'achats.</summary>
+    public void SetPurchases(int count)
+    {
+        currentPurchases = count;
+        price = basePrice;
+        for (int i = 0; i < count; i++)
+            price = Mathf.CeilToInt(price * priceIncreaseFactor);
+        value = baseValue + count * statIncreaseValue;
     }
 
     public bool CanBePurchased()
@@ -85,7 +101,12 @@ public class ShopManager : MonoBehaviour
 
     private PlayerInput playerInput;
 
+    private ShopConfiguration currentShop;
+    private Coroutine feedbackRoutine;
+
     public static ShopManager Instance { get; private set; }
+
+    public static bool IsOpen => Instance != null && Instance.shopPanel != null && Instance.shopPanel.activeSelf;
 
     [Serializable]
     public class ShopConfiguration
@@ -112,12 +133,17 @@ public class ShopManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+            return;
         }
+
+        foreach (var shop in shopConfigurations)
+            foreach (var item in shop.items)
+                item.CaptureBaseValues();
     }
     private void Start()
     {
         playerStats = FindAnyObjectByType<PlayerStats>();
-        playerInput = FindAnyObjectByType<PlayerInput>();
+        playerInput = GameInput.FindPlayerInput();
         shopPanel.SetActive(false);
         statsText.text = "";
         previewText.text = "";
@@ -130,17 +156,8 @@ public class ShopManager : MonoBehaviour
         audioSource = gameObject.AddComponent<AudioSource>();
     }
 
-    public void OpenShop(string shopType, string weaponName = null)
+    public void OpenShop(string shopType)
     {
-        if (playerInput != null)
-            playerInput.SwitchCurrentActionMap("Shop");
-        var player = FindAnyObjectByType<PlayerController>();
-        if (player != null)
-            player.SetDialogueMode(false);
-        var dualPlayer = FindAnyObjectByType<DualAnimPlayerController>();
-        if (dualPlayer != null)
-            dualPlayer.SetDialogueMode(false);
-
         ShopConfiguration shopConfig = shopConfigurations.Find(config => config.shopType == shopType);
         if (shopConfig == null)
         {
@@ -148,33 +165,36 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
-        if (player != null)
-            player.SetDialogueMode(true);
-        if (dualPlayer != null)
-            dualPlayer.SetDialogueMode(true);
-
-        if (shopConfig.targetType == ShopConfiguration.TargetType.WeaponStats && !string.IsNullOrEmpty(weaponName))
-        {
-            SetShopWeapon(weaponName);
-        }
+        currentShop = shopConfig;
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap("Shop");
+        SetPlayerFrozen(true);
 
         shopTitleText.text = shopConfig.shopTitle;
-        DisplayShopItems(shopConfig.items);
-        UpdateMoneyDisplay();
+        feedbackText.text = "";
         shopPanel.SetActive(true);
         statsPanel.SetActive(true);
-
-        currentItemIndex = -1;
-        if (selectionArrow != null)
-            selectionArrow.SetActive(false);
+        DisplayShopItems(shopConfig.items);
+        UpdateMoneyDisplay();
 
         SoundManager.Instance.PlayUIOpen();
+    }
+
+    private static void SetPlayerFrozen(bool frozen)
+    {
+        var player = FindAnyObjectByType<PlayerController>();
+        if (player != null)
+            player.SetDialogueMode(frozen);
+        var dualPlayer = FindAnyObjectByType<DualAnimPlayerController>();
+        if (dualPlayer != null)
+            dualPlayer.SetDialogueMode(frozen);
     }
 
     private void DisplayShopItems(List<ShopItem> items)
     {
         foreach (Transform child in itemsContainer)
         {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
 
@@ -189,6 +209,8 @@ public class ShopManager : MonoBehaviour
             shopItemMapping[itemObj] = item;
         }
 
+        // Les positions ne sont connues qu'une fois la mise en page recalculée.
+        LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)itemsContainer);
         currentItemIndex = 0;
         HighlightShopItem(currentItemIndex);
     }
@@ -197,25 +219,11 @@ public class ShopManager : MonoBehaviour
     {
         Image iconImage = itemObject.transform.Find("ItemIcon").GetComponent<Image>();
         TextMeshProUGUI nameText = itemObject.transform.Find("ItemName").GetComponent<TextMeshProUGUI>();
-        TextMeshProUGUI descText = itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>();
-        TextMeshProUGUI priceText = itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>();
         Button buyButton = itemObject.transform.Find("BuyButton").GetComponent<Button>();
-        GameObject overlay = itemObject.transform.Find("Overlay").gameObject;
 
         iconImage.sprite = item.icon;
         nameText.text = item.itemName;
-        descText.text = item.description;
-        priceText.text = $"{item.price} gold";
-        if (!item.CanBePurchased())
-        {
-            buyButton.interactable = false;
-            overlay.SetActive(true);
-        }
-        else
-        {
-            buyButton.interactable = true;
-            overlay.SetActive(false); 
-        }
+        RefreshShopItemUI(itemObject, item);
 
         buyButton.onClick.AddListener(() => BuyItem(item));
 
@@ -224,8 +232,37 @@ public class ShopManager : MonoBehaviour
         {
             eventID = EventTriggerType.PointerEnter
         };
-        entry.callback.AddListener((eventData) => UpdateStatsUI(item));
+        entry.callback.AddListener((eventData) =>
+        {
+            currentItemIndex = shopItemObjects.IndexOf(itemObject);
+            HighlightShopItem(currentItemIndex);
+        });
         trigger.triggers.Add(entry);
+    }
+
+    private void RefreshShopItemUI(GameObject itemObject, ShopItem item)
+    {
+        bool available = item.CanBePurchased() && !IsMaxed(item);
+        itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
+        itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = available ? $"{item.price} or" : "Maximum";
+        itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = available;
+        itemObject.transform.Find("Overlay").gameObject.SetActive(!available);
+    }
+
+    private WeaponStats FindTargetWeapon(ShopConfiguration shop)
+    {
+        return playerStats.availableWeapons.Find(w => w.weaponName == shop.targetWeaponName);
+    }
+
+    /// <summary>Vrai si l'achat n'apporterait plus rien (plafond atteint).</summary>
+    private bool IsMaxed(ShopItem item)
+    {
+        if (currentShop.targetType == ShopConfiguration.TargetType.PlayerStats)
+            return Mathf.Approximately(playerStats.GetStat(item.targetStatName), playerStats.GetStat(item.targetStatName, item.Gain));
+
+        WeaponStats weapon = FindTargetWeapon(currentShop);
+        return weapon != null
+            && Mathf.Approximately(weapon.GetStat(item.targetStatName), weapon.GetStat(item.targetStatName, item.Gain));
     }
 
     private void HighlightShopItem(int index)
@@ -281,80 +318,86 @@ public class ShopManager : MonoBehaviour
         shopPanel.SetActive(false);
         selectionArrow.SetActive(false);
         statsPanel.SetActive(false);
-
-        var player = FindAnyObjectByType<PlayerController>();
-        if (player != null)
-            player.SetDialogueMode(false);
-        var dualPlayer = FindAnyObjectByType<DualAnimPlayerController>();
-        if (dualPlayer != null)
-            dualPlayer.SetDialogueMode(false);
-
+        SetPlayerFrozen(false);
         SoundManager.Instance.PlayUIClose();
     }
 
     public void BuyItem(ShopItem item)
     {
+        if (currentShop == null)
+            return;
+
+        // Tout est vérifié avant de débiter l'or.
+        WeaponStats targetWeapon = null;
+        if (currentShop.targetType == ShopConfiguration.TargetType.WeaponStats)
+        {
+            targetWeapon = FindTargetWeapon(currentShop);
+            if (targetWeapon == null)
+            {
+                Refuse($"L'arme '{currentShop.targetWeaponName}' n'a pas été trouvée.");
+                return;
+            }
+        }
+
         if (!item.CanBePurchased())
         {
-            feedbackText.text = "Limite d'achat atteinte pour cet item !";
-            SoundManager.Instance.PlayShopRefuse();
-            StartCoroutine(HideFeedbackAfterDelay(2.0f));
+            Refuse("Limite d'achat atteinte pour cet item !");
+            return;
+        }
+
+        if (IsMaxed(item))
+        {
+            Refuse("Cette statistique est déjà au maximum !");
             return;
         }
 
         if (playerStats.baseStats.gold < item.price)
         {
-            feedbackText.text = "Pas assez d'or !";
-
-            SoundManager.Instance.PlayShopRefuse();
-            StartCoroutine(HideFeedbackAfterDelay(2.0f));
+            Refuse("Pas assez d'or !");
             return;
         }
 
-        playerStats.baseStats.gold -= item.price;
+        playerStats.AddGold(-item.price);
+        if (targetWeapon != null)
+            targetWeapon.IncreaseStat(item.targetStatName, item.Gain);
+        else
+            playerStats.IncreaseStat(item.targetStatName, item.Gain);
+        item.SetPurchases(item.currentPurchases + 1);
 
-        ShopConfiguration currentShop = shopConfigurations.Find(config => config.shopType == shopTitleText.text);
-        if (currentShop == null)
-        {
-            Debug.LogError("Aucune configuration de shop trouvée.");
-            return;
-        }
-
-        WeaponStats targetWeapon = null;
-        if (currentShop.targetType == ShopConfiguration.TargetType.WeaponStats)
-        {
-            targetWeapon = playerStats.availableWeapons.Find(w => w.weaponName == currentShop.targetWeaponName);
-            if (targetWeapon == null)
-            {
-                feedbackText.text = $"L'arme '{currentShop.targetWeaponName}' n'a pas été trouvée.";
-                return;
-            }
-        }
-
-        item.ApplyEffect(playerStats, targetWeapon);
-
-        feedbackText.text = $"Vous avez acheté {item.itemName} !";
-        SoundManager.Instance.PlayShopRefuse();
-        StartCoroutine(HideFeedbackAfterDelay(2.0f));
+        SoundManager.Instance.PlayShopBuy();
+        ShowFeedback($"Vous avez acheté {item.itemName} !");
         UpdateMoneyDisplay();
-        UpdateShopItemUI(item);
+        foreach (var entry in shopItemMapping)
+            RefreshShopItemUI(entry.Key, entry.Value);
         UpdateStatsUI(item);
-        playerStats.UpdatePlayerStatsUI();
-        if (shopItemMapping.TryGetValue(shopItemObjects[currentItemIndex], out ShopItem updatedItem))
-        {
-            GameObject itemObject = shopItemObjects[currentItemIndex];
-            ConfigureShopItemUI(itemObject, updatedItem);
-        }
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.SaveGame();
     }
+
+    private void Refuse(string message)
+    {
+        SoundManager.Instance.PlayShopRefuse();
+        ShowFeedback(message);
+    }
+
+    private void ShowFeedback(string message)
+    {
+        feedbackText.text = message;
+        if (feedbackRoutine != null)
+            StopCoroutine(feedbackRoutine);
+        feedbackRoutine = StartCoroutine(HideFeedbackAfterDelay(2.0f));
+    }
+
     private IEnumerator HideFeedbackAfterDelay(float delay)
     {
         yield return new WaitForSeconds(delay);
-        feedbackText.text = ""; 
+        feedbackText.text = "";
     }
 
     private void UpdateMoneyDisplay()
     {
-        playerMoneyText.text = $"Gold: {playerStats.baseStats.gold}";
+        playerMoneyText.text = $"Or : {playerStats.baseStats.gold}";
     }
 
     private void UpdateStatsUI(ShopItem item)
@@ -366,7 +409,6 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
-        ShopConfiguration currentShop = shopConfigurations.Find(config => config.shopType == shopTitleText.text);
         if (currentShop == null)
         {
             statsText.text = "Aucune configuration de shop trouvée.";
@@ -376,7 +418,7 @@ public class ShopManager : MonoBehaviour
 
         if (currentShop.targetType == ShopConfiguration.TargetType.WeaponStats)
         {
-            WeaponStats weapon = playerStats.availableWeapons.Find(w => w.weaponName == currentShop.targetWeaponName);
+            WeaponStats weapon = FindTargetWeapon(currentShop);
             if (weapon == null)
             {
                 statsText.text = "Aucune arme associée à ce shop.";
@@ -386,9 +428,9 @@ public class ShopManager : MonoBehaviour
 
             statsText.text = $"<b>Statistiques de l'arme : {weapon.weaponName}</b>\n" +
                              $"Dégâts : {weapon.damage}\n" +
-                             $"Réduction coût endurance : {weapon.staminaCostReduction * 100}%\n" +
-                             $"Vitesse d'attaque : {weapon.attackSpeed}\n" +
-                             $"Taux de critique : {weapon.criticalHitRate * 100}%\n\n";
+                             $"Réduction coût endurance : {weapon.staminaCostReduction * 100:0.#}%\n" +
+                             $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +
+                             $"Taux de critique : {weapon.criticalHitRate * 100:0.#}%\n\n";
 
             string statName = item.targetStatName.ToLower();
             float newValue = 0;
@@ -396,20 +438,20 @@ public class ShopManager : MonoBehaviour
             switch (statName)
             {
                 case "damage":
-                    newValue = Mathf.Min(weapon.maxDamage, weapon.damage + item.value);
-                    previewText.text = $"<b>Impact :</b>\nDégâts : {weapon.damage} → {newValue}";
+                    newValue = weapon.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nDégâts : {weapon.damage} → {newValue:0.##}";
                     break;
                 case "staminacostreduction":
-                    newValue = Mathf.Min(weapon.maxStaminaCostReduction, weapon.staminaCostReduction + item.value);
-                    previewText.text = $"<b>Impact :</b>\nRéduction coût endurance : {weapon.staminaCostReduction * 100}% → {newValue * 100}%";
+                    newValue = weapon.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nRéduction coût endurance : {weapon.staminaCostReduction * 100:0.#}% → {newValue * 100:0.#}%";
                     break;
                 case "attackspeed":
-                    newValue = Mathf.Min(weapon.maxAttackSpeed, weapon.attackSpeed + item.value);
-                    previewText.text = $"<b>Impact :</b>\nVitesse d'attaque : {weapon.attackSpeed} → {newValue}";
+                    newValue = weapon.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nVitesse d'attaque : {weapon.attackSpeed:0.##} → {newValue:0.##}";
                     break;
                 case "criticalhitrate":
-                    newValue = Mathf.Min(weapon.maxCriticalHitRate, weapon.criticalHitRate + item.value);
-                    previewText.text = $"<b>Impact :</b>\nTaux de critique : {weapon.criticalHitRate * 100}% → {newValue * 100}%";
+                    newValue = weapon.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nTaux de critique : {weapon.criticalHitRate * 100:0.#}% → {newValue * 100:0.#}%";
                     break;
                 default:
                     previewText.text = "Aucun impact détecté.";
@@ -421,7 +463,7 @@ public class ShopManager : MonoBehaviour
             statsText.text = $"<b>Statistiques actuelles du joueur :</b>\n" +
                              $"Santé : {playerStats.baseStats.maxHealth}\n" +
                              $"Endurance : {playerStats.baseStats.maxStamina}\n" +
-                             $"Vitesse : {playerStats.baseStats.movementSpeed}\n\n";
+                             $"Vitesse : {playerStats.baseStats.movementSpeed:0.##}\n\n";
 
             string statName = item.targetStatName.ToLower();
             float newValue = 0;
@@ -429,16 +471,16 @@ public class ShopManager : MonoBehaviour
             switch (statName)
             {
                 case "health":
-                    newValue = playerStats.baseStats.maxHealth + item.value;
-                    previewText.text = $"<b>Impact :</b>\nSanté : {playerStats.baseStats.maxHealth} → {newValue}";
+                    newValue = playerStats.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nSanté : {playerStats.baseStats.maxHealth} → {newValue:0.##}";
                     break;
                 case "stamina":
-                    newValue = playerStats.baseStats.maxStamina + item.value;
-                    previewText.text = $"<b>Impact :</b>\nEndurance : {playerStats.baseStats.maxStamina} → {newValue}";
+                    newValue = playerStats.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nEndurance : {playerStats.baseStats.maxStamina} → {newValue:0.##}";
                     break;
                 case "movementspeed":
-                    newValue = playerStats.baseStats.movementSpeed + item.value;
-                    previewText.text = $"<b>Impact :</b>\nVitesse : {playerStats.baseStats.movementSpeed} → {newValue}";
+                    newValue = playerStats.GetStat(statName, item.Gain);
+                    previewText.text = $"<b>Impact :</b>\nVitesse : {playerStats.baseStats.movementSpeed:0.##} → {newValue:0.##}";
                     break;
                 default:
                     previewText.text = "Aucun impact détecté.";
@@ -460,43 +502,6 @@ public class ShopManager : MonoBehaviour
             CloseShop();
         }
     }
-    public void SetShopWeapon(string weaponName)
-    {
-        ShopConfiguration currentShop = shopConfigurations.Find(config => config.shopType == shopTitleText.text);
-        if (currentShop == null)
-        {
-            Debug.LogError("Aucune configuration de shop trouvée.");
-            return;
-        }
-
-        WeaponStats weapon = playerStats.availableWeapons.Find(w => w.weaponName == weaponName);
-        if (weapon == null)
-        {
-            Debug.LogError($"L'arme '{weaponName}' n'a pas été trouvée dans les armes disponibles du joueur.");
-            return;
-        }
-
-        currentShop.targetWeaponName = weaponName;
-        Debug.Log($"L'arme '{weapon.weaponName}' a été définie pour le shop '{currentShop.shopTitle}'.");
-    }
-    private void UpdateShopItemUI(ShopItem item)
-    {
-        foreach (var kvp in shopItemMapping)
-        {
-            if (kvp.Value == item)
-            {
-                GameObject itemObject = kvp.Key;
-
-                TextMeshProUGUI priceText = itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>();
-                priceText.text = $"{item.price} gold";
-
-                TextMeshProUGUI descText = itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>();
-                descText.text = item.description;
-
-                break;
-            }
-        }
-    }
     public void SaveShopData(SaveData saveData)
     {
         saveData.shopItems.Clear();
@@ -506,6 +511,7 @@ public class ShopManager : MonoBehaviour
             {
                 saveData.shopItems.Add(new ShopItemSaveData
                 {
+                    shopType = shopConfig.shopType,
                     itemName = item.itemName,
                     currentPurchases = item.currentPurchases,
                     maxPurchases = item.purchaseLimit
@@ -516,16 +522,13 @@ public class ShopManager : MonoBehaviour
 
     public void LoadShopData(SaveData saveData)
     {
-        foreach (var shopItemSave in saveData.shopItems)
+        foreach (var shop in shopConfigurations)
         {
-            foreach (var shopConfig in shopConfigurations)
+            foreach (var item in shop.items)
             {
-                ShopItem item = shopConfig.items.Find(i => i.itemName == shopItemSave.itemName);
-                if (item != null)
-                {
-                    item.currentPurchases = shopItemSave.currentPurchases;
-                    item.purchaseLimit = shopItemSave.maxPurchases;
-                }
+                // Plusieurs boutiques vendent des articles du même nom.
+                ShopItemSaveData saved = saveData.shopItems.Find(s => s.shopType == shop.shopType && s.itemName == item.itemName);
+                item.SetPurchases(saved != null ? saved.currentPurchases : 0);
             }
         }
     }

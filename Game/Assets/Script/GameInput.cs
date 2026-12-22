@@ -1,0 +1,83 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+/// <summary>
+/// Lecture directe des entrées clavier + manette, sans jamais supposer qu'une manette est branchée.
+/// Les touches sont désignées par leur position : Key.W correspond à Z sur un clavier AZERTY.
+/// </summary>
+public static class GameInput
+{
+    public static bool SubmitPressed => Pad(p => p.buttonSouth) || Pressed(Key.Enter) || Pressed(Key.NumpadEnter);
+    public static bool CancelPressed => Pad(p => p.buttonEast) || Pressed(Key.Escape);
+
+    /// <summary>Gâchette gauche, ou A (AZERTY) / Q (QWERTY).</summary>
+    public static bool PuzzlePrimaryPressed => Pad(p => p.leftTrigger) || Pressed(Key.Q);
+
+    /// <summary>Gâchette droite, ou R.</summary>
+    public static bool PuzzleSecondaryPressed => Pad(p => p.rightTrigger) || Pressed(Key.R);
+
+    public static bool PagePreviousPressed => Pad(p => p.leftTrigger) || Pressed(Key.LeftArrow);
+    public static bool PageNextPressed => Pad(p => p.rightTrigger) || Pressed(Key.RightArrow);
+
+    public static bool AngerPressed => Pad(p => p.dpad.up) || Pressed(Key.Digit1);
+    public static bool SadnessPressed => Pad(p => p.dpad.down) || Pressed(Key.Digit2);
+    public static bool JoyPressed => Pad(p => p.dpad.right) || Pressed(Key.Digit3);
+    public static bool StressPressed => Pad(p => p.dpad.left) || Pressed(Key.Digit4);
+
+    /// <summary>Navigation verticale des menus : 1 vers le haut, -1 vers le bas, 0 sinon.</summary>
+    public static int MenuVertical
+    {
+        get
+        {
+            float y = Gamepad.current != null ? Gamepad.current.leftStick.ReadValue().y : 0f;
+            if (y > 0.5f || Held(Key.UpArrow) || Held(Key.W)) return 1;
+            if (y < -0.5f || Held(Key.DownArrow) || Held(Key.S)) return -1;
+            return 0;
+        }
+    }
+
+    public static string InteractLabel => Gamepad.current != null ? "A" : "E";
+
+    /// <summary>
+    /// Renvoie le PlayerInput du joueur. L'UI de statistiques en possède un autre,
+    /// qu'une recherche générique pourrait renvoyer à sa place.
+    /// </summary>
+    public static PlayerInput FindPlayerInput()
+    {
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        if (player != null && player.TryGetComponent(out PlayerInput input)) return input;
+
+        var dual = Object.FindAnyObjectByType<DualAnimPlayerController>();
+        if (dual != null && dual.TryGetComponent(out input)) return input;
+
+        return Object.FindAnyObjectByType<PlayerInput>();
+    }
+
+    /// <summary>
+    /// Les menus gèrent eux-mêmes la validation : un bouton resté sélectionné
+    /// serait déclenché une seconde fois par l'EventSystem.
+    /// </summary>
+    public static void ReleaseSelectedButton()
+    {
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        if (events != null && events.currentSelectedGameObject != null
+            && events.currentSelectedGameObject.GetComponent<UnityEngine.UI.Button>() != null)
+            events.SetSelectedGameObject(null);
+    }
+
+    private static bool Pad(System.Func<Gamepad, ButtonControl> control)
+    {
+        return Gamepad.current != null && control(Gamepad.current).wasPressedThisFrame;
+    }
+
+    private static bool Pressed(Key key)
+    {
+        return Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame;
+    }
+
+    private static bool Held(Key key)
+    {
+        return Keyboard.current != null && Keyboard.current[key].isPressed;
+    }
+}

@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 
 public class ControlsPanelUI : MonoBehaviour
@@ -14,25 +13,18 @@ public class ControlsPanelUI : MonoBehaviour
     private void OnEnable()
     {
         ShowImage(0);
-        menuPanel.SetActive(false);
+        if (menuPanel != null)
+            menuPanel.SetActive(false);
     }
 
     private void Update()
     {
         if (!gameObject.activeSelf) return;
 
-        if (Gamepad.current != null)
-        {
-            if (Gamepad.current.leftTrigger.wasPressedThisFrame)
-                ShowImage(0);
-            if (Gamepad.current.rightTrigger.wasPressedThisFrame)
-                ShowImage(1);
-            if (Gamepad.current.buttonEast.wasPressedThisFrame)
-            {
-                gameObject.SetActive(false);
-                menuPanel.SetActive(true);
-            }
-        }
+        if (GameInput.PagePreviousPressed)
+            ShowImage(0);
+        if (GameInput.PageNextPressed)
+            ShowImage(1);
     }
 
     private void ShowImage(int index)

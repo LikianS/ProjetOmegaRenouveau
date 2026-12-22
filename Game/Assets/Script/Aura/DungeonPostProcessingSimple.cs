@@ -107,6 +107,5 @@ public class DungeonPostProcessingSimple: MonoBehaviour
     void OnDungeonEmotionChanged(Emotion emotion)
     {
         currentEmotion = emotion;
-        Debug.Log("Donjon Emotion dynamique : " + emotion);
     }
 }

@@ -11,7 +11,7 @@ public enum EnemyType
 
 public class EnemyController : MonoBehaviour
 {
-    [Header("R�f�rences")]
+    [Header("Références")]
     public Animator animator;
     public NavMeshAgent agent;
 
@@ -407,8 +407,8 @@ public class EnemyController : MonoBehaviour
             transform.position = end;
         }
 
-        // Attendre un temps fixe pour simuler la dur�e de l'animation de hit
-        float hitAnimationDuration = 0.5f; // Dur�e de l'animation de hit en secondes
+        // Attendre un temps fixe pour simuler la durée de l'animation de hit
+        float hitAnimationDuration = 0.5f; // Durée de l'animation de hit en secondes
         yield return new WaitForSeconds(hitAnimationDuration);
 
         // === RESTAURE LA VITESSE ET LE MOUVEMENT ===
@@ -478,7 +478,8 @@ public class EnemyController : MonoBehaviour
         currentState = EnemyState.Dead;
         agent.isStopped = true;
 
-        QuestManager.Instance.RegisterKill(enemyType);
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.RegisterKill(enemyType);
 
         StartCoroutine(DieAfterAnimation());
     }

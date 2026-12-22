@@ -11,7 +11,6 @@ public class GlobalEmotionManager : MonoBehaviour
 
     void Awake()
     {
-        Debug.Log("GlobalEmotionManager Awake"); 
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
     }
@@ -21,6 +20,5 @@ public class GlobalEmotionManager : MonoBehaviour
     {
         currentDungeonEmotion = newEmotion;
         OnEmotionChanged?.Invoke(newEmotion);
-        Debug.Log("Émotion du donjon : " + newEmotion);
     }
 }

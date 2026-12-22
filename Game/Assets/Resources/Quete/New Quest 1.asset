@@ -18,7 +18,7 @@ MonoBehaviour:
   - stepId: 0
     stepDescription: Bryn, le forgeron
     stepType: 0
-    isStarted: 1
+    isStarted: 0
     isCompleted: 0
     targetNPC: {fileID: 0}
     targetKillCount: 0
@@ -78,7 +78,7 @@ MonoBehaviour:
     targetKillCount: 0
     currentKillCount: 0
     targetEnemyType: 0
-  - stepId: 6
+  - stepId: 7
     stepDescription: Lysa
     stepType: 0
     isStarted: 0
@@ -91,4 +91,4 @@ MonoBehaviour:
   achievementPointsReward: 100
   statRewards: []
   isCompleted: 0
-  isStarted: 1
+  isStarted: 0

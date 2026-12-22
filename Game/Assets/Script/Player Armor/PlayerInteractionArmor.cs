@@ -1,36 +1,25 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class PlayerInteractionArmor: MonoBehaviour
 {
     public ArmorSlot currentArmorSlot;
     public PuzzleManager currentPuzzleManager;
+
     void Update()
     {
+        if (Time.timeScale == 0f || currentPuzzleManager == null)
+            return;
 
-        if (Gamepad.current.leftTrigger.wasPressedThisFrame)
+        bool changeWeapon = GameInput.PuzzlePrimaryPressed;
+        bool changeCrest = GameInput.PuzzleSecondaryPressed;
+        if (!changeWeapon && !changeCrest)
+            return;
+
+        if (currentArmorSlot != null)
         {
-            if (currentArmorSlot != null)
-            {
-                currentArmorSlot.NextWeapon();
-            }
-               
-
-
-            currentPuzzleManager.CheckSolution();
+            if (changeWeapon) currentArmorSlot.NextWeapon();
+            if (changeCrest) currentArmorSlot.NextCrest();
         }
-
-        if (Gamepad.current.rightTrigger.wasPressedThisFrame)
-        {
-            if (currentArmorSlot != null)
-            { 
-                currentArmorSlot.NextCrest();
-            }
-
-            currentPuzzleManager.CheckSolution();
-        }
-
+        currentPuzzleManager.CheckSolution();
     }
-
-
 }

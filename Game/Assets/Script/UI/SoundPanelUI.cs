@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 public class SoundPanelUI : MonoBehaviour
 {
@@ -9,8 +8,6 @@ public class SoundPanelUI : MonoBehaviour
     public Slider effectsSlider;
     public Slider voiceSlider;
     [HideInInspector] public GameObject menuPanel;
-    private float navCooldown = 0.25f;
-    private float lastNavTime = 0f;
 
     private void OnEnable()
     {
@@ -19,18 +16,6 @@ public class SoundPanelUI : MonoBehaviour
         if (menuPanel != null)
             menuPanel.SetActive(false);
     }
-
-    private void Update()
-    {
-        if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
-        {
-            gameObject.SetActive(false);
-            if (menuPanel != null)
-                menuPanel.SetActive(true);
-            return;
-        }
-    }
-
 
     private void Start()
     {

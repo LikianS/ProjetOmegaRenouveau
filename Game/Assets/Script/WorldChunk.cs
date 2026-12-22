@@ -24,7 +24,13 @@ public class WorldChunk : MonoBehaviour
 
     private List<Vector3> enemySpawnPoints = new List<Vector3>();
 
+    private static readonly List<WorldChunk> loadedChunks = new List<WorldChunk>();
+
+    private NavMeshData navMeshData;
     private NavMeshDataInstance navMeshDataInstance;
+    private AsyncOperation navMeshBuild;
+    private Mesh terrainMesh;
+    private readonly List<Mesh> propMeshes = new List<Mesh>();
 
     private bool hasLavaLakeInChunk = false;
     private bool hasWaterInChunk = false;
@@ -217,8 +223,10 @@ public class WorldChunk : MonoBehaviour
         mesh.colors = colors.ToArray();
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        GetComponent<MeshFilter>().mesh = mesh;
+        terrainMesh = mesh;
+        GetComponent<MeshFilter>().sharedMesh = mesh;
         GetComponent<MeshCollider>().sharedMesh = mesh;
+        loadedChunks.Add(this);
         
         BakeNavMesh();
     }
@@ -226,37 +234,20 @@ public class WorldChunk : MonoBehaviour
     void BakeNavMesh()
     {
         List<NavMeshBuildSource> sources = new List<NavMeshBuildSource>();
-        MeshFilter meshFilter = GetComponent<MeshFilter>();
-        if (meshFilter != null && meshFilter.mesh != null)
+        foreach (WorldChunk chunk in loadedChunks)
         {
-            NavMeshBuildSource source = new NavMeshBuildSource();
-            source.shape = NavMeshBuildSourceShape.Mesh;
-            source.sourceObject = meshFilter.mesh;
-            source.transform = transform.localToWorldMatrix;
-            source.area = 0;
-            sources.Add(source);
-        }
-        WorldChunk[] allChunks = FindObjectsOfType<WorldChunk>();
-        foreach (WorldChunk neighborChunk in allChunks)
-        {
-            if (neighborChunk == this) continue;
-            
-            float distance = Vector3.Distance(transform.position, neighborChunk.transform.position);
-            if (distance <= size * 1.5f)
+            if (Vector3.Distance(transform.position, chunk.transform.position) > size * 1.5f)
+                continue;
+
+            sources.Add(new NavMeshBuildSource
             {
-                MeshFilter neighborMesh = neighborChunk.GetComponent<MeshFilter>();
-                if (neighborMesh != null && neighborMesh.mesh != null)
-                {
-                    NavMeshBuildSource neighborSource = new NavMeshBuildSource();
-                    neighborSource.shape = NavMeshBuildSourceShape.Mesh;
-                    neighborSource.sourceObject = neighborMesh.mesh;
-                    neighborSource.transform = neighborChunk.transform.localToWorldMatrix;
-                    neighborSource.area = 0;
-                    sources.Add(neighborSource);
-                }
-            }
+                shape = NavMeshBuildSourceShape.Mesh,
+                sourceObject = chunk.terrainMesh,
+                transform = chunk.transform.localToWorldMatrix,
+                area = 0
+            });
         }
-        
+
         NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
         settings.overrideVoxelSize = true;
         settings.voxelSize = 0.5f;
@@ -273,29 +264,26 @@ public class WorldChunk : MonoBehaviour
             new Vector3(size + overlapSize * 2, 50f, size + overlapSize * 2)
         );
         
-        NavMeshData navMeshData = NavMeshBuilder.BuildNavMeshData(
-            settings,
-            sources,
-            chunkBounds,
-            Vector3.zero,
-            Quaternion.identity
-        );
-        
-        if (navMeshData != null)
-        {
-            navMeshDataInstance = NavMesh.AddNavMeshData(navMeshData);
-        }
-        else
-        {
-        }
+        navMeshData = new NavMeshData(settings.agentTypeID);
+        navMeshDataInstance = NavMesh.AddNavMeshData(navMeshData);
+        navMeshBuild = NavMeshBuilder.UpdateNavMeshDataAsync(navMeshData, settings, sources, chunkBounds);
     }
-    
+
     void OnDestroy()
     {
         if (navMeshDataInstance.valid)
         {
             NavMesh.RemoveNavMeshData(navMeshDataInstance);
         }
+
+        // Les meshes créés par script ne sont pas libérés avec leur GameObject.
+        loadedChunks.Remove(this);
+        if (navMeshBuild != null && !navMeshBuild.isDone)
+            NavMeshBuilder.Cancel(navMeshData);
+        Destroy(navMeshData);
+        Destroy(terrainMesh);
+        foreach (Mesh mesh in propMeshes)
+            Destroy(mesh);
     }
 
 float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWaterZone)
@@ -570,19 +558,11 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
         if (isDungeonChunk) return;
         
         enemySpawnPoints.Clear();
-        int spawnedCount = 0;
-        int totalChecked = 0;
-        int failedBiome = 0;
-        int failedDistance = 0;
-        int failedWalkable = 0;
-        int failedRandom = 0;
-        int failedNavMesh = 0;
         
         for (int x = 0; x < size; x += 3)
         {
             for (int z = 0; z < size; z += 3)
             {
-                totalChecked++;
                 float gX = offset.x + x;
                 float gZ = offset.y + z;
                 
@@ -591,12 +571,10 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
                 BiomeProfile biome = GetDominantBiome(gX, gZ);
                 if (biome == null || biome.enemies == null || biome.enemies.Length == 0) 
                 {
-                    failedBiome++;
                     continue;
                 }
                 if (distFromVillage < biome.minVillageDistance) 
                 {
-                    failedDistance++;
                     continue;
                 }
                 
@@ -605,7 +583,6 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
                 
                 if (!IsWalkableForEnemy(gX, gZ, height, isLava, isWater, biome)) 
                 {
-                    failedWalkable++;
                     continue;
                 }
                 
@@ -615,7 +592,6 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
                 NavMeshHit hit;
                 if (!NavMesh.SamplePosition(spawnWorldPos, out hit, 5.0f, NavMesh.AllAreas))
                 {
-                    failedNavMesh++;
                     continue;
                 }
                 
@@ -626,14 +602,13 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
                 
                 enemySpawnPoints.Add(validatedLocalPos);
                 SpawnEnemyAtPosition(validatedWorldPos, biome, true);
-                spawnedCount++;
             }
         }
     }
     
     System.Collections.IEnumerator SpawnEnemiesDelayed()
     {
-        yield return null;
+        yield return navMeshBuild;
         yield return null;
         SpawnEnemies();
     }
@@ -771,6 +746,8 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
                     GameObject d = Instantiate(dBiome.dungeonPrefab, transform);
                     d.transform.localPosition = new Vector3(localPos.x, 0.5f, localPos.z);
                     d.transform.LookAt(Vector3.zero);
+                    foreach (SceneTrigger trigger in d.GetComponentsInChildren<SceneTrigger>(true))
+                        trigger.dungeonId = entry.Key.ToString();
                 }
             }
         }
@@ -834,7 +811,8 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
             m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.CombineMeshes(entry.Value.ToArray(), true, true);
             m.RecalculateBounds();
-            mf.mesh = m;
+            mf.sharedMesh = m;
+            propMeshes.Add(m);
 
             if (entry.Key.GetComponent<Collider>() != null)
             {

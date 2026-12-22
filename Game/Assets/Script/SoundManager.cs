@@ -49,6 +49,10 @@ public class SoundManager : MonoBehaviour
 
     public AudioClip dialogueSound;
 
+    private const string MusicVolumeKey = "volume.music";
+    private const string EffectsVolumeKey = "volume.effects";
+    private const string VoiceVolumeKey = "volume.voice";
+
     public float MusicVolume { get; private set; } = 1f;
     public float EffectsVolume { get; private set; } = 1f;
     public float VoiceVolume { get; private set; } = 1f;
@@ -68,6 +72,10 @@ public class SoundManager : MonoBehaviour
                 effectsSource = gameObject.AddComponent<AudioSource>();
             if (voiceSource == null)
                 voiceSource = gameObject.AddComponent<AudioSource>();
+
+            SetMusicVolume(PlayerPrefs.GetFloat(MusicVolumeKey, 1f));
+            SetEffectsVolume(PlayerPrefs.GetFloat(EffectsVolumeKey, 1f));
+            SetVoiceVolume(PlayerPrefs.GetFloat(VoiceVolumeKey, 1f));
         }
         else
         {
@@ -161,16 +169,20 @@ public class SoundManager : MonoBehaviour
     {
         MusicVolume = value;
         if (musicSource != null) musicSource.volume = value;
+        if (ambientSource != null) ambientSource.volume = value;
+        PlayerPrefs.SetFloat(MusicVolumeKey, value);
     }
     public void SetEffectsVolume(float value)
     {
         EffectsVolume = value;
         if (effectsSource != null) effectsSource.volume = value;
+        PlayerPrefs.SetFloat(EffectsVolumeKey, value);
     }
     public void SetVoiceVolume(float value)
     {
         VoiceVolume = value;
         if (voiceSource != null) voiceSource.volume = value;
+        PlayerPrefs.SetFloat(VoiceVolumeKey, value);
     }
     public void PlayDialogueSound()
     {

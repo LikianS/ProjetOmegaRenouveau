@@ -8,6 +8,8 @@ public class SaveData
     public List<QuestSaveData> quests = new List<QuestSaveData>();
     public List<ShopItemSaveData> shopItems = new List<ShopItemSaveData>();
 
+    public ProgressData progress = new ProgressData();
+
     public string equippedWeaponName;
 
     public string currentSceneName;
@@ -61,6 +63,7 @@ public class QuestSaveData
 [System.Serializable]
 public class ShopItemSaveData
 {
+    public string shopType;
     public string itemName;
     public int currentPurchases;
     public int maxPurchases;

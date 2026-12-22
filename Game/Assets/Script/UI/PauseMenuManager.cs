@@ -17,6 +17,7 @@ public class PauseMenuManager : MonoBehaviour
     private float navCooldown = 0.25f;
     private float lastNavTime = 0f;
     private int currentIndex = 0;
+    private bool closing;
 
     private PlayerInput playerInput;
 
@@ -26,7 +27,7 @@ public class PauseMenuManager : MonoBehaviour
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[0] != null && UnityEngine.EventSystems.EventSystem.current != null)
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[0].gameObject);
 
-        playerInput = FindAnyObjectByType<PlayerInput>();
+        playerInput = GameInput.FindPlayerInput();
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("UI");
 
@@ -83,19 +84,37 @@ public class PauseMenuManager : MonoBehaviour
 
     private void Update()
     {
+        GameInput.ReleaseSelectedButton();
+        if (closing)
+            return;
+
+        // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
+        if (IsOpen(controlsPanel) || IsOpen(soundPanel))
+        {
+            if (GameInput.CancelPressed)
+            {
+                if (controlsPanel != null) controlsPanel.SetActive(false);
+                if (soundPanel != null) soundPanel.SetActive(false);
+                pauseMenuPanel.SetActive(true);
+                SelectCurrentButton();
+            }
+            return;
+        }
+
+        if (pauseMenuButtons == null || pauseMenuButtons.Count == 0)
+            return;
+
         bool moved = false;
         if (Time.unscaledTime - lastNavTime > navCooldown)
         {
-            float nav = 0f;
-            if (Gamepad.current != null)
-                nav = Gamepad.current.leftStick.ReadValue().y;
+            int nav = GameInput.MenuVertical;
 
-            if (nav > 0.5f && currentIndex > 0)
+            if (nav > 0 && currentIndex > 0)
             {
                 currentIndex--;
                 moved = true;
             }
-            else if (nav < -0.5f && currentIndex < pauseMenuButtons.Count - 1)
+            else if (nav < 0 && currentIndex < pauseMenuButtons.Count - 1)
             {
                 currentIndex++;
                 moved = true;
@@ -115,37 +134,30 @@ public class PauseMenuManager : MonoBehaviour
             selectionArrow.position = pauseMenuButtons[currentIndex].transform.position + Vector3.left * 150f;
         }
 
-        if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
-        {
+        if (GameInput.CancelPressed)
+            ResumeGame();
+        else if (GameInput.SubmitPressed)
             pauseMenuButtons[currentIndex].onClick.Invoke();
-        }
-
-        if ((Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame))
-        {
-            if (controlsPanel != null && controlsPanel.activeSelf)
-            {
-                controlsPanel.SetActive(false);
-                pauseMenuPanel.SetActive(true);
-                if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[currentIndex] != null && UnityEngine.EventSystems.EventSystem.current != null)
-                    UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[currentIndex].gameObject);
-            }
-            else if (soundPanel != null && soundPanel.activeSelf)
-            {
-                soundPanel.SetActive(false);
-                pauseMenuPanel.SetActive(true);
-                if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[currentIndex] != null && UnityEngine.EventSystems.EventSystem.current != null)
-                    UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[currentIndex].gameObject);
-            }
-            else
-            {
-                ResumeGame();
-            }
-        }
     }
 
+    private static bool IsOpen(GameObject panel)
+    {
+        return panel != null && panel.activeSelf;
+    }
+
+    private void SelectCurrentButton()
+    {
+        if (pauseMenuButtons != null && currentIndex < pauseMenuButtons.Count && pauseMenuButtons[currentIndex] != null
+            && UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[currentIndex].gameObject);
+    }
 
     public void ResumeGame()
     {
+        if (closing)
+            return;
+        closing = true;
+
         Time.timeScale = 1f;
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("Player");

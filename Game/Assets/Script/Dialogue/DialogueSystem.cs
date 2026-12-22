@@ -20,7 +20,6 @@ public class DialogueSystem : MonoBehaviour
     [Header("Settings")]
     public float typingSpeed = 0.03f;
     public float minDistance = 2.0f;
-    public string interactButtonText = "A";
 
     private Camera mainCamera;
     private PlayerController playerController;
@@ -33,6 +32,7 @@ public class DialogueSystem : MonoBehaviour
     private int currentChoiceIndex = 0;
     private List<GameObject> choiceObjects = new List<GameObject>();
     private PlayerInput playerInput;
+    private Coroutine typingRoutine;
 
     [Header("Selection Indicator")]
     public GameObject selectionArrow;
@@ -51,7 +51,7 @@ public class DialogueSystem : MonoBehaviour
         mainCamera = Camera.main;
         playerController = FindAnyObjectByType<PlayerController>();
         dualAnimPlayerController = FindAnyObjectByType<DualAnimPlayerController>();
-        playerInput = FindAnyObjectByType<PlayerInput>();
+        playerInput = GameInput.FindPlayerInput();
         InteractionManager.Instance.HideInteraction();
         dialoguePanel.SetActive(false);
         choicesPanel.SetActive(false);
@@ -62,8 +62,7 @@ public class DialogueSystem : MonoBehaviour
     {
         if (context.performed)
         {
-            ShopManager shopManager = FindAnyObjectByType<ShopManager>();
-            if (shopManager != null && shopManager.shopPanel.activeSelf)
+            if (ShopManager.IsOpen || ScreenFader.IsFading)
                 return;
 
             if (currentNPC != null && !isInDialogue)
@@ -74,9 +73,8 @@ public class DialogueSystem : MonoBehaviour
             {
                 if (isTyping)
                 {
-                    StopAllCoroutines();
+                    StopTyping();
                     dialogueText.text = currentLine.dialogueText;
-                    isTyping = false;
 
                     if (currentLine.choices.Count > 0)
                     {
@@ -104,53 +102,37 @@ public class DialogueSystem : MonoBehaviour
 
     private void ProgressDialogue()
     {
-        if (currentLine.opensShop)
-        {
-            ShopManager shopManager = FindAnyObjectByType<ShopManager>();
-            if (shopManager != null)
-            {
-                EndDialogue();
-                shopManager.OpenShop(currentLine.shopType);
-                return;
-            }
-            else
-            {
-                EndDialogue();
-            }
-        }
+        // Copie locale : ouvrir une boutique met fin au dialogue et efface currentLine.
+        DialogueLine line = currentLine;
+        ApplyQuestEffects(line);
 
-        if (currentLine.opensQuest)
-        {
-            QuestManager questManager = FindAnyObjectByType<QuestManager>();
-            if (currentLine.quest is QuestDataScriptable questData)
-            {
-                questManager.AddQuest(questData);
-            }
-        }
-
-        if (currentLine.updatesQuestStep)
-        {
-            QuestManager questManager = FindAnyObjectByType<QuestManager>();
-            if (currentLine.quest is QuestDataScriptable questData)
-            {
-                questManager.UpdateQuestStep(questData, currentLine.questStepId);
-            }
-        }
-
-        if (currentLine.nextDialogueId >= 0)
-        {
-            ShowDialogueLine(currentLine.nextDialogueId);
-        }
-        else
+        if (line.opensShop && ShopManager.Instance != null)
         {
             EndDialogue();
+            ShopManager.Instance.OpenShop(line.shopType);
+            return;
         }
+
+        if (line.nextDialogueId >= 0)
+            ShowDialogueLine(line.nextDialogueId);
+        else
+            EndDialogue();
     }
 
+    private static void ApplyQuestEffects(DialogueLine line)
+    {
+        if (line.quest == null || QuestManager.Instance == null)
+            return;
+
+        if (line.opensQuest)
+            QuestManager.Instance.AddQuest(line.quest);
+        if (line.updatesQuestStep)
+            QuestManager.Instance.UpdateQuestStep(line.quest, line.questStepId);
+    }
 
     private void Update()
     {
-        if (!isInDialogue)
+        if (!isInDialogue && !ShopManager.IsOpen)
         {
             CheckForNearbyNPC();
         }
@@ -167,7 +149,7 @@ public class DialogueSystem : MonoBehaviour
             NPC npc = collider.GetComponent<NPC>();
             if (npc != null)
             {
-                float distance = Vector3.Distance(transform.position, npc.transform.position);
+                float distance = Vector3.Distance(playerTransform.position, npc.transform.position);
                 if (distance < nearestDistance)
                 {
                     nearestDistance = distance;
@@ -186,7 +168,7 @@ public class DialogueSystem : MonoBehaviour
                 }
 
                 currentNPC = nearestNPC;
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {interactButtonText} pour parler");
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour parler");
                 InteractionManager.Instance.PositionInteractionUI(currentNPC.transform.position + Vector3.up * 2.0f);
             }
         }
@@ -202,9 +184,6 @@ public class DialogueSystem : MonoBehaviour
 
     private void StartDialogue()
     {
-        if (playerInput != null)
-            playerInput.SwitchCurrentActionMap("Dialogue");
-
         if (currentNPC == null) return;
 
         DialogueData validDialogue = GetValidDialogueData(currentNPC);
@@ -212,6 +191,10 @@ public class DialogueSystem : MonoBehaviour
         {
             return;
         }
+
+        // Seulement une fois le dialogue trouvé : sinon le joueur resterait bloqué.
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap("Dialogue");
 
         currentDialogue = validDialogue;
         isInDialogue = true;
@@ -286,7 +269,7 @@ public class DialogueSystem : MonoBehaviour
         dialoguePanel.SetActive(true);
         speakerNameText.text = currentLine.speakerName;
 
-        StartCoroutine(TypeDialogue(currentLine.dialogueText));
+        typingRoutine = StartCoroutine(TypeDialogue(currentLine.dialogueText));
     }
     public void SetDialogueActive(int dialogueId, bool isActive)
     {
@@ -348,7 +331,7 @@ public class DialogueSystem : MonoBehaviour
         PositionUIElement(choicesPanel, playerTransform.position + Vector3.up * 2.5f);
 
         choiceAppearTime = Time.unscaledTime;
-        justDisplayedChoices = true; // <-- Ajouté
+        justDisplayedChoices = true;
 
     }
 
@@ -386,16 +369,13 @@ public class DialogueSystem : MonoBehaviour
 
         DialogueChoice choice = currentLine.choices[index];
         SoundManager.Instance.PlayUIClick();
+        ApplyQuestEffects(currentLine);
 
-        if (choice.opensShop)
+        if (choice.opensShop && ShopManager.Instance != null)
         {
-            ShopManager shopManager = FindAnyObjectByType<ShopManager>();
-            if (shopManager != null)
-            {
-                EndDialogue();
-                shopManager.OpenShop(choice.shopType);
-                return;
-            }
+            EndDialogue();
+            ShopManager.Instance.OpenShop(choice.shopType);
+            return;
         }
 
         if (choice.nextDialogueId >= 0)
@@ -408,8 +388,17 @@ public class DialogueSystem : MonoBehaviour
         }
     }
 
+    private void StopTyping()
+    {
+        if (typingRoutine != null)
+            StopCoroutine(typingRoutine);
+        typingRoutine = null;
+        isTyping = false;
+    }
+
     public void EndDialogue()
     {
+        StopTyping();
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("Player");
         dialoguePanel.SetActive(false);
@@ -420,6 +409,7 @@ public class DialogueSystem : MonoBehaviour
 
         isInDialogue = false;
         currentLine = null;
+        currentNPC = null; // l'invite réapparaît si le joueur est toujours à portée
         if (playerController != null)
             playerController.SetDialogueMode(false);
         if (dualAnimPlayerController != null)
@@ -626,9 +616,8 @@ public class DialogueSystem : MonoBehaviour
         {
             if (isTyping)
             {
-                StopAllCoroutines();
+                StopTyping();
                 dialogueText.text = currentLine.dialogueText;
-                isTyping = false;
 
                 if (currentLine.choices.Count > 0)
                 {
@@ -673,7 +662,8 @@ public class DialogueSystem : MonoBehaviour
         if (!isInDialogue || !choicesPanel.activeSelf)
             return;
 
-        if (context.performed)
+        // Le même appui affiche les choix (DialogueNext) : il ne doit pas aussi en valider un.
+        if (context.performed && Time.unscaledTime - choiceAppearTime >= minChoiceDisplayTime)
         {
             SelectChoice(currentChoiceIndex);
         }

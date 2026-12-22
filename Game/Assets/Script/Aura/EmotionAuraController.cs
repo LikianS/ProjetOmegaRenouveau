@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class EmotionAuraController : MonoBehaviour
 {
@@ -32,19 +31,19 @@ public class EmotionAuraController : MonoBehaviour
 
     void Update()
     {
-        if (Gamepad.current == null)
+        if (Time.timeScale == 0f)
             return;
 
-        if (Gamepad.current.dpad.up.wasPressedThisFrame)
+        if (GameInput.AngerPressed)
             SetEmotion(Emotion.Colere);
 
-        if (Gamepad.current.dpad.down.wasPressedThisFrame)
+        if (GameInput.SadnessPressed)
             SetEmotion(Emotion.Tristesse);
 
-        if (Gamepad.current.dpad.right.wasPressedThisFrame)
+        if (GameInput.JoyPressed)
             SetEmotion(Emotion.Joie);
 
-        if (Gamepad.current.dpad.left.wasPressedThisFrame)
+        if (GameInput.StressPressed)
             SetEmotion(Emotion.Stress);
         if (isJoyGlowActive)
         {
@@ -74,9 +73,7 @@ public class EmotionAuraController : MonoBehaviour
 
             case Emotion.Joie:
                 lightParticles.Play();
-                Debug.Log("Materials avant : " + playerRenderer.materials.Length);
                 SetPlayerJoyGlow();
-                Debug.Log("Materials après : " + playerRenderer.materials.Length);
 
                 break;
 
@@ -89,7 +86,6 @@ public class EmotionAuraController : MonoBehaviour
                 break;
         }
 
-        Debug.Log("Emotion actuelle : " + emotion);
     }
 
 

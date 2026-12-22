@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 using Cinemachine;
 using System;
 using UnityEngine.SceneManagement;
-using System.Transactions;
 
 public class PlayerController : MonoBehaviour
 {
@@ -36,7 +35,6 @@ public class PlayerController : MonoBehaviour
 
     public PlayerStats playerStats;
     private Vector2 moveInput;
-    private bool isRunning;
     private bool isSprinting;
     private bool isDashing;
     private bool canDash = true;
@@ -58,7 +56,6 @@ public class PlayerController : MonoBehaviour
     private AudioSource audioSource;
     public AudioClip attackSound;
     private Collectible interactableItem;
-    private bool isInteracting = false;
 
     private float footstepTimer = 0f;
     private float footstepInterval = 0.4f;
@@ -80,27 +77,13 @@ public class PlayerController : MonoBehaviour
             Die();
             return;
         }
-        // Safe check: handle cases with no gamepad connected
-        if (Gamepad.current == null || !Gamepad.current.leftStickButton.isPressed)
-        {
-            isRunning = false;
-        }
-        if(inDialogueMode || isInteracting)
+        if (inDialogueMode)
         {
             moveInput = Vector2.zero;
+            isSprinting = false;
             animator.SetBool("IsRunning", false);
             animator.SetBool("IsSprinting", false);
             return;
-        }
-        if ((Gamepad.current == null || !Gamepad.current.leftStickButton.isPressed) && isSprinting)
-        {
-            isSprinting = false;
-            animator.SetBool("IsSprinting", isSprinting);
-        }
-        if ((Gamepad.current == null || !Gamepad.current.buttonEast.isPressed) && isParrying)
-        {
-            isParrying = false;
-            animator.SetBool("IsBlocking", isParrying);
         }
 
         bool isMoving = moveInput.magnitude > 0.1f;
@@ -224,7 +207,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        float currentSpeed = isRunning ? runSpeed * playerStats.SpeedMultiplier : walkSpeed * playerStats.SpeedMultiplier;
+        float currentSpeed = isSprinting ? runSpeed * playerStats.SpeedMultiplier : walkSpeed * playerStats.SpeedMultiplier;
 
         Vector3 horizontalMovement = moveDirection * currentSpeed;
 
@@ -232,14 +215,12 @@ public class PlayerController : MonoBehaviour
 
         characterController.Move((horizontalMovement + verticalMovement) * Time.deltaTime);
 
-        if (isRunning && moveDirection.magnitude > 0.1f)
+        if (isSprinting && moveDirection.magnitude > 0.1f)
         {
             playerStats.UseStamina(playerStats.runningStaminaCost * Time.deltaTime);
             if (playerStats.CurrentStamina <= 0)
             {
-                isRunning = false;
                 isSprinting = false;
-                animator.SetBool("IsRunning", isRunning);
                 animator.SetBool("IsSprinting", isSprinting);
             }
         }
@@ -247,29 +228,13 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputAction.CallbackContext context)
     {
-        if (ShopManager.Instance.shopPanel.activeSelf || inDialogueMode|| context.ReadValue<Vector2>().magnitude == 0)
-        {
-            moveInput = Vector2.zero;
-            isRunning = false;
-            animator.SetBool("IsRunning", isRunning);
-            return;
-        }
-
-        moveInput = context.ReadValue<Vector2>();
-        isRunning = true;
-        animator.SetBool("IsRunning", isRunning);
+        moveInput = inDialogueMode ? Vector2.zero : context.ReadValue<Vector2>();
+        animator.SetBool("IsRunning", moveInput != Vector2.zero);
     }
 
     public void OnRun(InputAction.CallbackContext context)
     {
-        if (ShopManager.Instance.shopPanel.activeSelf || inDialogueMode)
-        {
-            isSprinting = false;
-            animator.SetBool("IsSprinting", isSprinting);
-            return;
-        }
-
-        isSprinting = context.performed && playerStats.CurrentStamina > 0;
+        isSprinting = !inDialogueMode && context.performed && playerStats.CurrentStamina > 0;
         animator.SetBool("IsSprinting", isSprinting);
     }
 
@@ -284,15 +249,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnAttack(InputAction.CallbackContext context)
     {
-        if (inDialogueMode || isInteracting)
-        {
-            moveInput = Vector2.zero;
-            animator.SetBool("IsRunning", false);
-            animator.SetBool("IsSprinting", false);
-            return;
-        }
-
-        if (context.performed && canAttack && playerStats.CurrentStamina >= playerStats.attackStaminaCost)
+        if (!inDialogueMode && context.performed && canAttack && playerStats.CurrentStamina >= playerStats.attackStaminaCost)
         {
             HandleAttack();
         }
@@ -300,8 +257,6 @@ public class PlayerController : MonoBehaviour
 
     private void HandleAttack()
     {
-        if (isInteracting || inDialogueMode)
-            return;
         if (isAttacking)
             return;
 
@@ -410,26 +365,13 @@ public class PlayerController : MonoBehaviour
             animator.SetTrigger("IsDead");
         }
         SoundManager.Instance.PlayPlayerDeath();
-        SaveData saveData = SaveManager.LoadGame();
-        playerStats.SavePlayerStats(saveData);
-        SaveManager.SaveGame(saveData);
+        GameProgress.CurrentDungeon = null; // le donjon n'est pas validé
         ScreenFader.FadeAndLoadScene("House Interior", 1f);
         this.enabled = false;
     }
 
     public void OnInteract(InputAction.CallbackContext context)
     {
-        if (ShopManager.Instance.shopPanel.activeSelf)
-        {
-            if (context.performed)
-            {
-                ShopManager.Instance.CloseShop();
-
-                GameManager.Instance.SaveGame();
-            }
-            return;
-        }
-
         if (inDialogueMode)
         {
             return;
@@ -437,7 +379,6 @@ public class PlayerController : MonoBehaviour
 
         if (context.performed)
         {
-            isInteracting = true;
             if (interactableItem != null)
             {
                 interactableItem.Collect(playerStats);
@@ -454,7 +395,6 @@ public class PlayerController : MonoBehaviour
                     break;
                 }
             }
-            isInteracting = false;
         }
     }
 
@@ -463,14 +403,13 @@ public class PlayerController : MonoBehaviour
         if (context.performed)
         {
             isParrying = true;
+            SoundManager.Instance.PlayPlayerParry();
             parryStartTime = Time.time;
             animator.SetBool("IsBlocking", true);
         }
-        else
+        else if (context.canceled)
         {
             animator.SetBool("IsBlocking", false);
-            SoundManager.Instance.PlayPlayerParry();
-
             isParrying = false;
         }
     }
@@ -492,7 +431,7 @@ public class PlayerController : MonoBehaviour
     }
     public void OnPause(InputAction.CallbackContext context)
     {
-        if (context.performed)
+        if (context.performed && !ScreenFader.IsFading)
         {
             if (!SceneManager.GetSceneByName("PauseMenu").isLoaded)
             {

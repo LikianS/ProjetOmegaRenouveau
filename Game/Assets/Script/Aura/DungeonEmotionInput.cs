@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class DungeonEmotionInput : MonoBehaviour
 {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Raccourcis de mise au point : absents du jeu final.
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.UpArrow))
@@ -16,4 +18,5 @@ public class DungeonEmotionInput : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.RightArrow))
             GlobalEmotionManager.Instance.SetDungeonEmotion(Emotion.Joie);
     }
+#endif
 }

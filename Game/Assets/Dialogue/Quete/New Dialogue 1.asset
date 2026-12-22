@@ -16,9 +16,67 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Lysa
-    dialogueText: Tu as vu tous le monde?
+    dialogueText: "Alors, tu as rencontr\xE9 tout le monde ?"
     isPlayerSpeaking: 0
     nextDialogueId: 1
+    choices: []
+    opensShop: 0
+    shopType: 
+    opensQuest: 0
+    quest: {fileID: 0}
+    updatesQuestStep: 0
+    questStepId: -1
+    requiredQuests:
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: -1
+    fallbackDialogueId: 4
+    isActive: 1
+    disableDialogueId: -1
+    disableDialogueGroups: 
+  - id: 1
+    speakerName: Lysa
+    dialogueText: "Oui, j\u2019ai vu tout le monde."
+    isPlayerSpeaking: 0
+    nextDialogueId: -1
+    choices: []
+    opensShop: 0
+    shopType: 
+    opensQuest: 0
+    quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+    updatesQuestStep: 1
+    questStepId: 7
+    requiredQuests:
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 0
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 1
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 2
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 3
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 4
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 5
+    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
+      conditionType: 1
+      requiredStepId: 6
+    fallbackDialogueId: 3
+    isActive: 1
+    disableDialogueId: -1
+    disableDialogueGroups: 
+  - id: 3
+    speakerName: Lysa
+    dialogueText: "Non, je n\u2019ai pas encore vu tout le monde."
+    isPlayerSpeaking: 0
+    nextDialogueId: -1
     choices: []
     opensShop: 0
     shopType: 
@@ -31,11 +89,11 @@ MonoBehaviour:
     isActive: 1
     disableDialogueId: -1
     disableDialogueGroups: 
-  - id: 1
+  - id: 4
     speakerName: Lysa
-    dialogueText: Oui j'ai vu tous le monde
+    dialogueText: "Tout le Refuge te conna\xEEt, maintenant. Bonne chance dans les donjons !"
     isPlayerSpeaking: 0
-    nextDialogueId: 2
+    nextDialogueId: -1
     choices: []
     opensShop: 0
     shopType: 
@@ -43,30 +101,7 @@ MonoBehaviour:
     quest: {fileID: 0}
     updatesQuestStep: 0
     questStepId: -1
-    requiredQuests:
-    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
-      conditionType: 0
-      requiredStepId: 5
-    fallbackDialogueId: 3
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 3
-    speakerName: Lysa
-    dialogueText: Non je n'ai pas vu tous le monde
-    isPlayerSpeaking: 0
-    nextDialogueId: 4
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests:
-    - quest: {fileID: 11400000, guid: a1b32e5aca3df3549b9aed92cc7fb76f, type: 2}
-      conditionType: 0
-      requiredStepId: 5
+    requiredQuests: []
     fallbackDialogueId: -1
     isActive: 1
     disableDialogueId: -1

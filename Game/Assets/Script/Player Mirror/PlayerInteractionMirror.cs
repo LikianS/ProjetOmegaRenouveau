@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class PlayerInteractionMirror : MonoBehaviour
 {
@@ -8,7 +7,10 @@ public class PlayerInteractionMirror : MonoBehaviour
 
     void Update()
     {
-        if (Gamepad.current.leftTrigger.wasPressedThisFrame)
+        if (Time.timeScale == 0f)
+            return;
+
+        if (GameInput.PuzzlePrimaryPressed)
         {
             if (heldMirror == null)
             {
@@ -21,7 +23,7 @@ public class PlayerInteractionMirror : MonoBehaviour
             }
         }
 
-        if (heldMirror != null && Gamepad.current.rightTrigger.wasPressedThisFrame)
+        if (heldMirror != null && GameInput.PuzzleSecondaryPressed)
         {
             heldMirror.GetComponent<MirrorPlacer>().Rotate();
         }

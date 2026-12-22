@@ -5,12 +5,13 @@ using UnityEngine.AI;
 
 public class MeleeEnemyController : MonoBehaviour
 {
-    [Header("R�f�rences")]
+    [Header("Références")]
     public Animator animator;
     public NavMeshAgent agent;
 
     [Header("Statistiques")]
     public int maxHealth = 100;
+    public EnemyType enemyType;
     private int currentHealth;
     public int damage = 10;
     public float meleeAttackRange = 3f;
@@ -237,8 +238,8 @@ public class MeleeEnemyController : MonoBehaviour
             transform.position = end;
         }
 
-        // Attendre un temps fixe pour simuler la dur�e de l'animation de hit
-        float hitAnimationDuration = 0.75f; // Dur�e de l'animation de hit en secondes
+        // Attendre un temps fixe pour simuler la durée de l'animation de hit
+        float hitAnimationDuration = 0.75f; // Durée de l'animation de hit en secondes
         yield return new WaitForSeconds(hitAnimationDuration);
 
         // === RESTAURE LA VITESSE ET LE MOUVEMENT ===
@@ -257,6 +258,12 @@ public class MeleeEnemyController : MonoBehaviour
         agent.isStopped = true;
         animator.SetTrigger(animIDIsDead);
         Destroy(gameObject, 3f);
+        if (hitCoroutine != null)
+            StopCoroutine(hitCoroutine);
+        if (SoundManager.Instance != null)
+            SoundManager.Instance.PlayEnemyDeath();
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.RegisterKill(enemyType);
     }
     private void FaceTarget()
     {

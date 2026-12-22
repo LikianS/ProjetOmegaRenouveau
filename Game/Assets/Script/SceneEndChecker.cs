@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -6,24 +7,23 @@ public class SceneEndChecker : MonoBehaviour
     [Tooltip("Liste des scènes à charger aléatoirement quand tout est terminé")]
     public string[] nextSceneNames;
 
-    private bool sceneLoaded = false;
+    private const float CheckInterval = 0.5f;
 
-    void Update()
+    private IEnumerator Start()
     {
-        if (sceneLoaded) return;
-
-        var enemies = GameObject.FindGameObjectsWithTag("Enemy");
-        var collectibles = GameObject.FindGameObjectsWithTag("Collectible");
-
-        if (enemies.Length == 0 && collectibles.Length == 0)
+        var wait = new WaitForSeconds(CheckInterval);
+        do
         {
-            sceneLoaded = true;
-            if (nextSceneNames != null && nextSceneNames.Length > 0)
-            {
-                int randomIndex = Random.Range(0, nextSceneNames.Length);
-                string nextScene = nextSceneNames[randomIndex];
-                ScreenFader.FadeAndLoadScene(nextScene, 1f);
-            }
+            yield return wait;
         }
+        while (ScreenFader.IsFading
+               || GameObject.FindWithTag("Enemy") != null
+               || GameObject.FindWithTag("Collectible") != null);
+
+        if (nextSceneNames == null || nextSceneNames.Length == 0)
+            yield break;
+
+        GameFlow.AnnounceDungeon = GameProgress.CompleteCurrentDungeon(SceneManager.GetActiveScene().name);
+        ScreenFader.FadeAndLoadScene(nextSceneNames[Random.Range(0, nextSceneNames.Length)], 1f);
     }
 }

@@ -1,7 +1,7 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class ScreenFader : MonoBehaviour
 {
@@ -10,11 +10,14 @@ public class ScreenFader : MonoBehaviour
 
     private static ScreenFader instance;
 
+    public static bool IsFading { get; private set; }
+
     private void Awake()
     {
         if (instance == null)
         {
             instance = this;
+            IsFading = false;
             DontDestroyOnLoad(gameObject);
         }
         else
@@ -25,30 +28,44 @@ public class ScreenFader : MonoBehaviour
 
     public static void FadeAndLoadScene(string sceneName, float duration)
     {
-        if (instance != null)
+        if (IsFading)
+            return;
+
+        // Le fondu n'existe que si le jeu a démarré par « Design world ».
+        if (instance == null)
         {
-            instance.StartCoroutine(instance.FadeOutAndLoad(sceneName, duration));
+            SaveAndLoad(sceneName);
+            return;
         }
+
+        IsFading = true;
+        instance.StartCoroutine(instance.FadeOutAndLoad(sceneName, duration));
     }
 
     private IEnumerator FadeOutAndLoad(string sceneName, float duration)
     {
-        yield return StartCoroutine(Fade(0f, 1f, duration));
+        yield return Fade(0f, 1f, duration);
+        SaveAndLoad(sceneName);
+        yield return null;
+        IsFading = false;
+        yield return Fade(1f, 0f, duration);
+    }
+
+    private static void SaveAndLoad(string sceneName)
+    {
+        // La scène suivante relit la sauvegarde : elle doit être à jour.
+        if (GameManager.Instance != null)
+            GameManager.Instance.SaveGame();
         SceneManager.LoadScene(sceneName);
-        Debug.Log("ScreenFader: fadeImage n'est pas null après le chargement de la scène !");
-        yield return StartCoroutine(Fade(1f, 0f, duration));
     }
 
     private IEnumerator Fade(float from, float to, float duration)
     {
-        float elapsed = 0f;
         Color color = fadeImage.color;
-        while (elapsed < duration)
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
         {
-            float t = elapsed / duration;
-            color.a = Mathf.Lerp(from, to, t);
+            color.a = Mathf.Lerp(from, to, elapsed / duration);
             fadeImage.color = color;
-            elapsed += Time.unscaledDeltaTime;
             yield return null;
         }
         color.a = to;

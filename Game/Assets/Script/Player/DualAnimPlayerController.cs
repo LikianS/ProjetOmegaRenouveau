@@ -32,6 +32,8 @@ public class DualAnimPlayerController : MonoBehaviour
 
     public int collectiblesRestants;
 
+    private bool promptShown;
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
@@ -52,9 +54,9 @@ public class DualAnimPlayerController : MonoBehaviour
             isWalking = false;
         }
 
-        int remainingCollectibles = FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length;
+        collectiblesRestants = AchievementPickup.Remaining;
 
-        bool shouldUseAlt = remainingCollectibles <= collectibleAnimSwitchThreshold;
+        bool shouldUseAlt = collectiblesRestants <= collectibleAnimSwitchThreshold;
         if (shouldUseAlt != useAltAnim)
         {
             useAltAnim = shouldUseAlt;
@@ -69,7 +71,6 @@ public class DualAnimPlayerController : MonoBehaviour
             if (!animator.GetCurrentAnimatorStateInfo(0).IsName(state))
                 animator.Play(state);
         }
-        collectiblesRestants = FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length;
         DetectInteractableInFront();
     }
 
@@ -94,8 +95,10 @@ public class DualAnimPlayerController : MonoBehaviour
                 int cost = interactablePickup.achievementCost;
                 if (playerStats.baseStats.achievement >= cost)
                 {
-                    playerStats.baseStats.achievement -= cost;
-                    Destroy(interactablePickup.gameObject);
+                    playerStats.AddAchievement(-cost);
+                    interactablePickup.Collect();
+                    if (GameManager.Instance != null)
+                        GameManager.Instance.SaveGame();
                     interactablePickup = null;
                     InteractionManager.Instance.HideInteraction();
                 }
@@ -127,6 +130,9 @@ public class DualAnimPlayerController : MonoBehaviour
         interactablePickup = null;
         interactableTeleporter = null;
 
+        if (ShopManager.IsOpen)
+            return;
+
         Ray ray = new Ray(transform.position + Vector3.up * 0.5f, transform.forward);
         RaycastHit hit;
         if (Physics.SphereCast(ray, interactSphereRadius, out hit, interactDistance))
@@ -135,7 +141,8 @@ public class DualAnimPlayerController : MonoBehaviour
             if (collectible != null)
             {
                 interactableCollectible = collectible;
-                InteractionManager.Instance.ShowInteraction($"Appuyez sur A pour ramasser {collectible.itemName}");
+                InteractionManager.Instance.ShowInteraction($"Appuyez sur {GameInput.InteractLabel} pour ramasser {collectible.itemName}");
+                promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(collectible.transform.position + Vector3.up * 1.5f);
                 return;
             }
@@ -146,13 +153,14 @@ public class DualAnimPlayerController : MonoBehaviour
                 if (playerStats.baseStats.achievement >= pickup.achievementCost)
                 {
                     InteractionManager.Instance.ShowInteraction(
-                        $"Appuyez sur A pour ramasser (coût : {pickup.achievementCost} achievement)");
+                        $"Appuyez sur {GameInput.InteractLabel} pour ramasser (coût : {pickup.achievementCost} achievement)");
                 }
                 else
                 {
                     InteractionManager.Instance.ShowInteraction(
                         $"Pas assez de points d'achievement ({pickup.achievementCost} requis)");
                 }
+                promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(pickup.transform.position + Vector3.up * 1.5f);
                 return;
             }
@@ -161,12 +169,17 @@ public class DualAnimPlayerController : MonoBehaviour
             {
                 interactableTeleporter = teleporter;
                 InteractionManager.Instance.ShowInteraction(
-                    $"Appuyez sur A pour vous téléporter vers {teleporter.sceneName}");
+                    $"Appuyez sur {GameInput.InteractLabel} pour vous téléporter vers {teleporter.sceneName}");
+                promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(teleporter.transform.position + Vector3.up * 1.5f);
                 return;
             }
         }
-        InteractionManager.Instance.HideInteraction();
+        if (promptShown)
+        {
+            promptShown = false;
+            InteractionManager.Instance.HideInteraction();
+        }
     }
 
 #if UNITY_EDITOR

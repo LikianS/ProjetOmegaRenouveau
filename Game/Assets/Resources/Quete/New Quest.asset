@@ -18,8 +18,8 @@ MonoBehaviour:
   - stepId: 1
     stepDescription: parler au pnj pour terminer la quete
     stepType: 0
-    isStarted: 1
-    isCompleted: 1
+    isStarted: 0
+    isCompleted: 0
     targetNPC: {fileID: 0}
     targetKillCount: 0
     currentKillCount: 0
@@ -29,5 +29,5 @@ MonoBehaviour:
   statRewards:
   - statName: Damage
     value: 100000
-  isCompleted: 1
-  isStarted: 1
+  isCompleted: 0
+  isStarted: 0

@@ -31,7 +31,6 @@ public class EnemyEmotion : MonoBehaviour
             case Emotion.None: break; // rien
         }
 
-        Debug.Log($"Mob '{gameObject.name}' particules mises à jour : {emotion}");
     }
 
     void StopAllParticles()
