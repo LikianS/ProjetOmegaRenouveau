@@ -1,36 +1,103 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
 
+/// <summary>
+/// Deux pages : clavier/souris et manette. Les anciens schémas (image1, image2) ne correspondaient
+/// pas aux liaisons réelles ; ils ne servent plus que de repère pour la mise en page.
+/// </summary>
 public class ControlsPanelUI : MonoBehaviour
 {
     public GameObject image1;
     public GameObject image2;
     [HideInInspector] public GameObject menuPanel;
 
+    private const string KeyboardHelp =
+        "Se déplacer<pos=55%>Z Q S D\n" +
+        "Caméra<pos=55%>Souris\n" +
+        "Courir<pos=55%>Maj gauche\n" +
+        "Esquiver<pos=55%>Espace\n" +
+        "Attaquer / Parer<pos=55%>Clic gauche / droit\n" +
+        "Verrouiller une cible<pos=55%>F\n" +
+        "Interagir, parler<pos=55%>E\n" +
+        "Énigmes<pos=55%>A et R\n" +
+        "Statistiques<pos=55%>Tab\n" +
+        "Pause, retour<pos=55%>Échap\n" +
+        "<align=center><size=75%>Flèche droite : commandes à la manette</size></align>";
+
+    private const string GamepadHelp =
+        "Se déplacer<pos=55%>Stick gauche\n" +
+        "Caméra<pos=55%>Stick droit\n" +
+        "Courir<pos=55%>Clic stick gauche\n" +
+        "Esquiver<pos=55%>X\n" +
+        "Attaquer / Parer<pos=55%>A / B\n" +
+        "Verrouiller une cible<pos=55%>RT\n" +
+        "Interagir, parler<pos=55%>A\n" +
+        "Énigmes<pos=55%>LT et RT\n" +
+        "Statistiques<pos=55%>Y\n" +
+        "Pause / Retour<pos=55%>Start / B\n" +
+        "<align=center><size=75%>LT ou flèche gauche : commandes au clavier</size></align>";
+
+    private GameObject keyboardPage;
+    private GameObject gamepadPage;
     private int currentIndex = 0;
 
     private void OnEnable()
     {
-        ShowImage(0);
+        if (keyboardPage == null)
+        {
+            keyboardPage = BuildPage("KeyboardPage", KeyboardHelp);
+            gamepadPage = BuildPage("GamepadPage", GamepadHelp);
+            image1.SetActive(false);
+            if (image2 != null)
+                image2.SetActive(false);
+        }
+        ShowPage(Gamepad.current != null ? 1 : 0);
         if (menuPanel != null)
             menuPanel.SetActive(false);
     }
 
     private void Update()
     {
-        if (!gameObject.activeSelf) return;
-
         if (GameInput.PagePreviousPressed)
-            ShowImage(0);
+            ShowPage(currentIndex - 1);
         if (GameInput.PageNextPressed)
-            ShowImage(1);
+            ShowPage(currentIndex + 1);
     }
 
-    private void ShowImage(int index)
+    private void ShowPage(int index)
     {
-        currentIndex = index;
-        if (image1 != null) image1.SetActive(index == 0);
-        if (image2 != null) image2.SetActive(index == 1);
+        currentIndex = Mathf.Clamp(index, 0, 1);
+        keyboardPage.SetActive(currentIndex == 0);
+        gamepadPage.SetActive(currentIndex == 1);
+    }
+
+    private GameObject BuildPage(string pageName, string help)
+    {
+        var page = new GameObject(pageName, typeof(RectTransform), typeof(Image));
+        page.layer = gameObject.layer;
+        var rect = (RectTransform)page.transform;
+        var model = (RectTransform)image1.transform;
+        rect.SetParent(model.parent, false);
+        rect.anchorMin = model.anchorMin;
+        rect.anchorMax = model.anchorMax;
+        rect.anchoredPosition = model.anchoredPosition;
+        rect.sizeDelta = model.sizeDelta;
+        page.GetComponent<Image>().color = new Color(0.12f, 0.08f, 0.05f, 0.9f);
+
+        var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.gameObject.layer = gameObject.layer;
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = new Vector2(60f, 20f);
+        label.rectTransform.offsetMax = new Vector2(-40f, -20f);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 14f;
+        label.fontSizeMax = 32f;
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.text = help;
+        return page;
     }
 }

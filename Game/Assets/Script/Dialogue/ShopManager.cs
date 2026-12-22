@@ -222,6 +222,7 @@ public class ShopManager : MonoBehaviour
         Button buyButton = itemObject.transform.Find("BuyButton").GetComponent<Button>();
 
         iconImage.sprite = item.icon;
+        iconImage.enabled = item.icon != null;
         nameText.text = item.itemName;
         RefreshShopItemUI(itemObject, item);
 

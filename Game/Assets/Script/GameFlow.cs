@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using Cinemachine;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -71,6 +72,8 @@ public class GameFlow : MonoBehaviour
     {
         playerInput = GameInput.FindPlayerInput();
         PairDevices();
+        if (scene.name != "Design world")
+            KeepCameraInsideRoom();
 
         // Les salles des miroirs n'ont pas d'EventSystem : la souris et les réglages du son y seraient inertes.
         if (mode == LoadSceneMode.Single && FindAnyObjectByType<EventSystem>() == null)
@@ -80,6 +83,24 @@ public class GameFlow : MonoBehaviour
         {
             AnnounceDungeon = false;
             StartCoroutine(AnnounceProgress());
+        }
+    }
+
+    /// <summary>Dans les donjons, rapproche la caméra du joueur au lieu de la laisser dans un mur.</summary>
+    private static void KeepCameraInsideRoom()
+    {
+        foreach (CinemachineFreeLook camera in FindObjectsByType<CinemachineFreeLook>(FindObjectsSortMode.None))
+        {
+            if (camera.GetComponent<CinemachineCollider>() != null)
+                continue;
+
+            var walls = camera.gameObject.AddComponent<CinemachineCollider>();
+            walls.m_IgnoreTag = "Player";
+            walls.m_Strategy = CinemachineCollider.ResolutionStrategy.PullCameraForward;
+            walls.m_MinimumDistanceFromTarget = 0.5f;
+            walls.m_CameraRadius = 0.2f;
+            walls.m_Damping = 0.3f;
+            camera.AddExtension(walls);
         }
     }
 

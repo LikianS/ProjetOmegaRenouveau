@@ -283,7 +283,7 @@ public class EnemyController : MonoBehaviour
             {
                 animator.SetBool(animIDIsAttackingMelee, true);
                 attackTimer = attackCooldown;
-                audioSource.PlayOneShot(meleeAttackSound);
+                PlaySound(meleeAttackSound);
             }
             else
             {
@@ -323,12 +323,18 @@ public class EnemyController : MonoBehaviour
             animator.SetBool(animIDIsAttackingRanged, true);
             LaunchProjectile();
             attackTimer = attackCooldown;
-            audioSource.PlayOneShot(rangedAttackSound);
+            PlaySound(rangedAttackSound);
         }
         else
         {
             animator.SetBool(animIDIsAttackingRanged, false);
         }
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null)
+            audioSource.PlayOneShot(clip);
     }
 
     private void FaceTarget()
