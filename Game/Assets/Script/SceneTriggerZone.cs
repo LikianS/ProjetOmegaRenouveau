@@ -13,10 +13,14 @@ public class SceneTrigger : MonoBehaviour
         if (ScreenFader.IsFading || !other.CompareTag("Player") || sceneNames == null || sceneNames.Length == 0)
             return;
 
+        if (Story.IsSealed(dungeonId))
+        {
+            QuestManager.Instance.ShowQuestNotification($"Le Cœur {Story.LandOf(dungeonId).of} est scellé\nBrise d'abord son Sceau, plus près du Refuge");
+            return;
+        }
+
         GameProgress.CurrentDungeon = dungeonId;
-        string scene = string.IsNullOrEmpty(dungeonId)
-            ? sceneNames[Random.Range(0, sceneNames.Length)]
-            : GameProgress.PickRoom(sceneNames);
+        string scene = Story.RoomOf(dungeonId) ?? sceneNames[Random.Range(0, sceneNames.Length)];
         ScreenFader.FadeAndLoadScene(scene, 1f);
     }
 }

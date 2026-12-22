@@ -139,8 +139,21 @@ public class WorldChunk : MonoBehaviour
             GameObject entrance = Instantiate(prefab, position,
                 Quaternion.LookRotation(-new Vector3(position.x, 0f, position.z)), transform);
             foreach (SceneTrigger trigger in entrance.GetComponentsInChildren<SceneTrigger>(true))
+            {
                 trigger.dungeonId = site.id;
+                if (Story.IsSealed(site.id))
+                    ShowSeal(trigger, Story.LandOf(site.id).color);
+            }
         }
+    }
+
+    /// <summary>Lueur dans l'encadrement de la porte, tant que le Sceau tient.</summary>
+    private static void ShowSeal(SceneTrigger door, Color color)
+    {
+        ParticleSystem glow = Effects.Orb(door.transform, color);
+        glow.transform.position = door.GetComponent<Collider>().bounds.center;
+        ParticleSystem.MainModule main = glow.main;
+        main.startSize = 2.5f;
     }
 
     // ---------------------------------------------------------------- Décors

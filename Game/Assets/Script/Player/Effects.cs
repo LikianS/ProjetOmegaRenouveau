@@ -43,7 +43,33 @@ public static class Effects
         AddLight(system.transform, color, radius * 1.5f);
     }
 
-    private static ParticleSystem Create(string name, Vector3 position, Color color)
+    /// <summary>Sphère d'énergie qui brûle sur place, avec sa lumière.</summary>
+    public static ParticleSystem Orb(Transform parent, Color color)
+    {
+        ParticleSystem system = Create("Orb", parent.position, color, false);
+        system.transform.SetParent(parent, true);
+        ParticleSystem.MainModule main = system.main;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy; // taille réelle, même sous un objet agrandi
+        main.startSpeed = 0.3f;
+        main.startSize = 0.8f;
+        main.startLifetime = 0.8f;
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.15f;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.enabled = true;
+        emission.rateOverTime = 40f;
+        system.Play();
+
+        var light = new GameObject("Light").AddComponent<Light>();
+        light.transform.SetParent(system.transform, false);
+        light.color = color;
+        light.range = 8f;
+        light.intensity = 2f;
+        return system;
+    }
+
+    private static ParticleSystem Create(string name, Vector3 position, Color color, bool brief = true)
     {
         var host = new GameObject(name);
         host.transform.position = position;
@@ -58,7 +84,8 @@ public static class Effects
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
         host.GetComponent<ParticleSystemRenderer>().sharedMaterial = Glow;
-        Object.Destroy(host, 1f);
+        if (brief)
+            Object.Destroy(host, 1f);
         return system;
     }
 

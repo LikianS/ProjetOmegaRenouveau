@@ -17,8 +17,8 @@ MonoBehaviour:
   - id: 0
     speakerName: Varek
     dialogueText: "Tu sens \xE7a ? Ce frisson dans l\u2019air\u2026 Ce n\u2019est
-      pas le vent. C\u2019est le donjon qui t\u2019appelle. Et crois-moi\u2026 il
-      ne murmure pas, il hurle."
+      pas le vent. Ce sont les C\u0153urs des quatre terres qui t\u2019appellent.
+      Et crois-moi\u2026 ils ne murmurent pas, ils hurlent."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -35,11 +35,10 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 1
     speakerName: Varek
-    dialogueText: "\xC9coute bien, je ne le r\xE9p\xE9terai pas. Le donjon, ce n\u2019est
-      pas un terrain d'entra\xEEnement. L\xE0-bas, chaque erreur peut te co\xFBter
-      la vie.  Il existe deux types de salles dans les profondeurs : Les salles d\u2019\xE9nigmes,
-      o\xF9 ton esprit sera mis \xE0 l\u2019\xE9preuve. Et les salles de monstres,
-      o\xF9 seuls les plus rapides et les plus pr\xE9cis survivent."
+    dialogueText: "\xC9coute bien, je ne le r\xE9p\xE9terai pas. Le feu te jettera
+      ses pi\xE8ges, puis son ar\xE8ne. L\u2019eau \xE9prouvera tes pas, puis ta
+      m\xE9moire. Les for\xEAts cachent leurs gardiens et la Salle des Blasons. L\u2019air,
+      lui, joue avec la lumi\xE8re dans ses Salles des Reflets."
     isPlayerSpeaking: 0
     nextDialogueId: 2
     choices: []
@@ -56,7 +55,11 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Varek
-    dialogueText: "Les ennemis ? Deux grandes cat\u00e9gories. Les combattants au corps \u00e0 corps : brutaux, agressifs, ils te foncent dessus sans r\u00e9fl\u00e9chir et ne te laissent pas une seconde de r\u00e9pit. Et les hybrides\u2026 plus malins : ils attaquent aussi \u00e0 distance. Garde toujours un \u0153il sur eux\u2026 et le doigt sur ta parade."
+    dialogueText: "Les ennemis ? Deux grandes cat\xE9gories. Les combattants au corps
+      \xE0 corps : brutaux, agressifs, ils te foncent dessus sans r\xE9fl\xE9chir
+      et ne te laissent pas une seconde de r\xE9pit. Et les hybrides\u2026 plus malins
+      : ils attaquent aussi \xE0 distance. Garde toujours un \u0153il sur eux\u2026
+      et le doigt sur ta parade."
     isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
@@ -73,8 +76,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 3
     speakerName: Varek
-    dialogueText: "Tu ne sais jamais sur quoi tu vas tomber en ouvrant une porte\u2026
-      Mais une chose est s\xFBre : chaque \xE9tage est plus dangereux que le pr\xE9c\xE9dent."
+    dialogueText: "Quand un C\u0153ur s\u2019\xE9veille, r\xE9ponds-lui par ton aura
+      : col\xE8re, tristesse, joie ou stress. Touches 1 \xE0 4 au clavier, croix
+      directionnelle \xE0 la manette. Une autre \xE9motion le laissera froid."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:

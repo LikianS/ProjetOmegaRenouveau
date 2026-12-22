@@ -68,19 +68,28 @@ public class GameDataTests
     }
 
     [Test]
-    public void EveryDungeon_VisitsANewRoomThenCompletes()
+    public void EveryLand_HasASealThenAHeart_EachWithItsOwnRoom()
     {
-        string[] rooms = { "A", "B", "C", "D", "E", "F", "G", "H" };
-        foreach (string dungeon in new[] { "Fire", "Water", "Earth", "Air", "DeepFire", "DeepWater", "DeepEarth", "DeepAir" })
+        string[] dungeons = Story.Lands.SelectMany(l => new[] { l.seal, l.heart }).ToArray();
+        string[] rooms = dungeons.Select(Story.RoomOf).ToArray();
+        Assert.AreEqual(GameProgress.DungeonCount, rooms.Distinct().Count());
+        CollectionAssert.IsSubsetOf(rooms, EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => Path.GetFileNameWithoutExtension(s.path)));
+        Assert.AreEqual(4, Story.Lands.Select(l => l.emotion).Distinct().Count());
+
+        foreach (string dungeon in dungeons)
         {
+            Story.Land land = Story.LandOf(dungeon);
+            Assert.IsFalse(Story.IsSealed(dungeon), $"{dungeon} ouvert à son tour");
+            Assert.AreEqual(dungeon == land.seal, Story.IsSealed(land.heart), "le Cœur attend que le Sceau soit brisé");
+            Assert.IsNotNull(Story.Introduce(Story.RoomOf(dungeon)));
             Assert.IsFalse(GameProgress.AllDungeonsCompleted);
             GameProgress.CurrentDungeon = dungeon;
-            Assert.IsTrue(GameProgress.CompleteCurrentDungeon(GameProgress.PickRoom(rooms)));
+            Assert.IsTrue(GameProgress.CompleteCurrentDungeon(Story.RoomOf(dungeon)));
             GameProgress.CurrentDungeon = dungeon;
             Assert.IsFalse(GameProgress.CompleteCurrentDungeon("A"), "un donjon ne compte qu'une fois");
         }
         Assert.IsTrue(GameProgress.AllDungeonsCompleted);
-        CollectionAssert.AreEquivalent(rooms, GameProgress.Data.completedRooms.Distinct());
+        Assert.AreEqual(4, Story.HeartsAwake);
     }
 
     [Test]

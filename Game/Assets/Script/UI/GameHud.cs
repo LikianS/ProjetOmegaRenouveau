@@ -8,6 +8,8 @@ using UnityEngine.UI;
 /// <summary>Complète les barres de vie et d'endurance : chiffres, or, succès, arme et compétence.</summary>
 public class GameHud : MonoBehaviour
 {
+    private const float IntroTime = 5f;
+
     private PlayerStats stats;
     private PlayerController player;
     private Canvas canvas;
@@ -16,6 +18,7 @@ public class GameHud : MonoBehaviour
     private Image skillIcon, skillWait, objectivePanel;
     private TextMeshProUGUI objective;
     private string shownHero;
+    private ChunkManager world;
 
     private void Start()
     {
@@ -48,6 +51,9 @@ public class GameHud : MonoBehaviour
         skill = UIKit.Text(panel.transform, "SkillName", "", 24f, UITheme.Gold, TextAlignmentOptions.Left);
         UIKit.Place(skill, new Vector2(0f, 0.5f), new Vector2(270f, -20f), new Vector2(270f, 40f));
 
+        world = FindAnyObjectByType<ChunkManager>();
+        if (world != null)
+            StartCoroutine(AnnounceLands());
         if (InDungeon())
             BuildObjective();
     }
@@ -78,15 +84,19 @@ public class GameHud : MonoBehaviour
     private void BuildObjective()
     {
         objectivePanel = UIKit.Image(transform, "Objective", UITheme.Get.panel, new Color(1f, 1f, 1f, 0.92f));
-        UIKit.Place(objectivePanel, new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(760f, 66f));
+        UIKit.Place(objectivePanel, new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(980f, 66f));
         objective = UIKit.Text(objectivePanel.transform, "Text", "", 28f, UITheme.Cream);
         UIKit.Stretch(objective, 10f);
         StartCoroutine(WatchObjective());
     }
 
-    /// <summary>Dans un donjon, rappelle ce qu'il reste à faire pour en sortir.</summary>
+    /// <summary>Présente la salle, puis rappelle ce qu'il reste à faire pour en sortir.</summary>
     private IEnumerator WatchObjective()
     {
+        objective.text = Story.Introduce(SceneManager.GetActiveScene().name) ?? "";
+        objectivePanel.gameObject.SetActive(objective.text.Length > 0);
+        yield return new WaitForSeconds(IntroTime);
+
         var wait = new WaitForSeconds(0.25f);
         while (true)
         {
@@ -94,6 +104,33 @@ public class GameHud : MonoBehaviour
             objective.text = goal != null ? goal.Objective : DescribeRemaining();
             objectivePanel.gameObject.SetActive(objective.text.Length > 0);
             yield return wait;
+        }
+    }
+
+    /// <summary>Présente chaque terre quand le héros y entre.</summary>
+    private IEnumerator AnnounceLands()
+    {
+        var wait = new WaitForSeconds(0.5f);
+        Story.Land current = null;
+        while (true)
+        {
+            yield return wait;
+            if (world.Map == null || player == null)
+                continue;
+            Vector3 p = player.transform.position;
+            WorldMap.Sample here = world.Map.At(p.x, p.z);
+            if (here.radius < world.villageRadius + 20f)
+            {
+                current = null;
+                continue;
+            }
+            // Pas d'annonce en longeant une frontière.
+            Story.Land land = Story.Of(world.BiomeAt(here.biome).type);
+            if (land == current || here.border < 8f)
+                continue;
+            current = land;
+            string state = land.HeartAwake ? "Son Cœur bat à nouveau" : land.SealBroken ? "Son Cœur attend, au loin" : "Son Cœur est scellé";
+            QuestManager.Instance.ShowQuestNotification($"{land.title}\n{state}");
         }
     }
 

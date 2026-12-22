@@ -91,7 +91,8 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Lysa
-    dialogueText: "Tout le Refuge te conna\xEEt, maintenant. Bonne chance dans les donjons !"
+    dialogueText: "Tout le Refuge te conna\xEEt, maintenant. Va ranimer les quatre
+      C\u0153urs, on compte sur toi !"
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices: []

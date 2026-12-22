@@ -1,6 +1,21 @@
 # ProjetOmega
 
-Jeu d'aventure 3D : un village, quatre biomes, et un donjon à terminer dans chacun d'eux.
+Jeu d'aventure 3D en monde ouvert : un village, quatre terres, et un Cœur à ranimer dans chacune.
+
+## Histoire
+
+Quatre terres entourent le Refuge, façonnées par une énergie ancienne et reliées par un équilibre fragile, aujourd'hui menacé.
+Chacune porte une émotion. Son premier donjon garde le **Sceau** ; le briser ouvre le donjon du **Cœur**, plus loin.
+Une fois la salle résolue, le Cœur ne se ranime que si le héros porte l'aura de la même émotion.
+
+| Terre | Émotion | Sceau | Cœur |
+|---|---|---|---|
+| Feu | Colère | Salle des Pièges | Arène de la Colère |
+| Eau | Tristesse | Salle des Cristaux | Salle des Souvenirs |
+| Forêts | Joie | Salle des Gardiens | Salle des Blasons |
+| Air | Stress | Salle des Reflets | Salle des Reflets |
+
+Ces règles et ces textes sont dans `Game/Assets/Script/Story.cs`.
 
 ## Ouvrir le projet
 

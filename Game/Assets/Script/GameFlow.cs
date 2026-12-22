@@ -81,10 +81,20 @@ public class GameFlow : MonoBehaviour
         if (mode == LoadSceneMode.Single && FindAnyObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-        if (mode == LoadSceneMode.Single && AnnounceDungeon)
+        if (mode != LoadSceneMode.Single)
+            return;
+        if (AnnounceDungeon)
         {
             AnnounceDungeon = false;
             StartCoroutine(AnnounceProgress());
+        }
+        else if (scene.name == "Design world" && GameProgress.AllDungeonsCompleted && !GameProgress.Data.victoryShown)
+        {
+            StartCoroutine(ShowVictory());
+        }
+        else if (Story.LandOf(GameProgress.CurrentDungeon) != null)
+        {
+            StartCoroutine(SetMood(Story.LandOf(GameProgress.CurrentDungeon).emotion));
         }
     }
 
@@ -136,20 +146,22 @@ public class GameFlow : MonoBehaviour
     private IEnumerator AnnounceProgress()
     {
         yield return new WaitForSecondsRealtime(1f);
-
-        if (GameProgress.AllDungeonsCompleted && !GameProgress.Data.victoryShown)
-        {
-            yield return ShowVictory();
-        }
-        else if (QuestManager.Instance != null)
-        {
-            QuestManager.Instance.ShowQuestNotification(
-                $"Donjon terminé : {GameProgress.Data.completedDungeons.Count}/{GameProgress.DungeonCount}\n+{GameProgress.DungeonGold} or");
-        }
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.ShowQuestNotification(Story.Announce(GameProgress.Data.completedDungeons.Last()) + $"\n+{GameProgress.DungeonGold} or");
     }
 
+    /// <summary>La salle prend l'émotion de sa terre : lumière et ennemis s'y accordent.</summary>
+    private static IEnumerator SetMood(Emotion emotion)
+    {
+        yield return null;
+        if (GlobalEmotionManager.Instance != null)
+            GlobalEmotionManager.Instance.SetDungeonEmotion(emotion);
+    }
+
+    /// <summary>Au retour au Refuge, une fois tous les Cœurs ranimés.</summary>
     private IEnumerator ShowVictory()
     {
+        yield return new WaitForSecondsRealtime(1f);
         VictoryOpen = true;
         GameProgress.Data.victoryShown = true;
         if (GameManager.Instance != null)
@@ -191,8 +203,8 @@ public class GameFlow : MonoBehaviour
         UIKit.Place(UIKit.Image(panel.transform, "Icon", UITheme.Get.gate, Color.white),
             new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
-        AddText(panel, "Le Refuge est sauvé", 72f, UITheme.Gold, 80f);
-        AddText(panel, $"Les {GameProgress.DungeonCount} donjons sont terminés.\nMerci d'avoir joué !", 44f, UITheme.Cream, -70f);
+        AddText(panel, "L'équilibre est rétabli", 72f, UITheme.Gold, 80f);
+        AddText(panel, "Les quatre Cœurs battent à nouveau.\nMerci d'avoir joué !", 44f, UITheme.Cream, -70f);
         AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 26f, UITheme.Muted, -270f);
         return root.gameObject;
     }

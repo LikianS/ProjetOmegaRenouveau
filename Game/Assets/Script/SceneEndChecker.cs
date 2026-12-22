@@ -24,6 +24,12 @@ public class SceneEndChecker : MonoBehaviour
         if (nextSceneNames == null || nextSceneNames.Length == 0)
             yield break;
 
+        if (Story.IsHeart(GameProgress.CurrentDungeon))
+        {
+            BiomeHeart heart = BiomeHeart.Appear(Story.LandOf(GameProgress.CurrentDungeon));
+            yield return new WaitUntil(() => heart.IsDone);
+        }
+
         bool firstTime = GameProgress.CompleteCurrentDungeon(SceneManager.GetActiveScene().name);
         GameFlow.AnnounceDungeon = firstTime;
         var stats = FindAnyObjectByType<PlayerStats>();

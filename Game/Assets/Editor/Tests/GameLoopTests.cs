@@ -21,9 +21,8 @@ public class GameLoopTests
 {
     private const string World = "Design world";
     private const string House = "House Interior";
-    private static readonly string[] Rooms = { "MirrorScene 1", "MirrorScene 2", "DonjonMob", "Armure enigme",
-        "DonjonArene", "DonjonPieges", "DonjonCristaux", "DonjonRunes" };
-    private static readonly string[] Dungeons = { "Fire", "Water", "Earth", "Air", "DeepFire", "DeepWater", "DeepEarth", "DeepAir" };
+    private static readonly string[] Dungeons = Story.Lands.SelectMany(l => new[] { l.seal, l.heart }).ToArray();
+    private static readonly string[] Rooms = Dungeons.Select(Story.RoomOf).ToArray();
 
     private bool optionsEnabled;
     private EnterPlayModeOptions options;
@@ -254,7 +253,8 @@ public class GameLoopTests
         yield return Talk(dialogue, player, lysa);
         Assert.IsTrue(quest.isStarted);
         Assert.IsTrue(quest.steps[0].isCompleted, "un PNJ vu avant la quête compte");
-        string text = QuestManager.Instance.questListContainer.GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+        string text = string.Join("\n", QuestManager.Instance.questListContainer.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Select(t => t.text));
+        StringAssert.Contains("Les quatre Cœurs", text, "l'aventure principale reste affichée");
         StringAssert.Contains("(1/8)", text);
         StringAssert.DoesNotContain("Bryn", text);
 
@@ -595,8 +595,20 @@ public class GameLoopTests
             }, $"donjon {dungeon} généré");
             Debug.Log($"[monde] {dungeon} : {Time.frameCount - frames} images en {Time.realtimeSinceStartup - start:F2} s, pire image {worst * 1000f:F0} ms");
 
-            MovePlayer(trigger.GetComponent<Collider>().bounds.center);
-            yield return Until(() => Rooms.Contains(SceneManager.GetActiveScene().name) && !ScreenFader.IsFading, $"entrée du donjon {dungeon}");
+            Story.Land land = Story.LandOf(dungeon);
+            Vector3 door = trigger.GetComponent<Collider>().bounds.center;
+            if (dungeon == land.heart)
+            {
+                MovePlayer(door);
+                yield return Wait(1.5f);
+                Assert.AreEqual(World, SceneManager.GetActiveScene().name, $"{dungeon} reste scellé");
+                Assert.IsNull(GameProgress.CurrentDungeon);
+                GameProgress.Data.completedDungeons.Add(land.seal);
+                MovePlayer(door - door.normalized * 15f + Vector3.up * 4f);
+                yield return Wait(0.3f);
+            }
+            MovePlayer(door);
+            yield return Until(() => SceneManager.GetActiveScene().name == Story.RoomOf(dungeon) && !ScreenFader.IsFading, $"entrée du donjon {dungeon}");
             Assert.AreEqual(dungeon, GameProgress.CurrentDungeon);
             GameProgress.CurrentDungeon = null;
             yield return Travel(World);
@@ -688,12 +700,25 @@ public class GameLoopTests
             KillAll();
             CollectAll();
             gold = Stats.baseStats.gold;
+            Story.Land land = Story.LandOf(Dungeons[i]);
+            if (GlobalEmotionManager.Instance != null)
+                Assert.AreEqual(land.emotion, GlobalEmotionManager.Instance.currentDungeonEmotion, "la salle porte l'émotion de sa terre");
+            if (Dungeons[i] == land.heart)
+            {
+                yield return Until(() => RoomGoal.Current is BiomeHeart, $"Cœur de {Rooms[i]}", 30f);
+                yield return Press(land.emotion == Emotion.Colere ? Key.Digit2 : Key.Digit1);
+                yield return Wait(2.5f);
+                Assert.IsNotNull(RoomGoal.Current, "une autre émotion ne ranime pas le Cœur");
+                yield return Press(Key.Digit1 + System.Array.IndexOf(Story.Lands, land));
+            }
             yield return Arrive(House);
             Assert.AreEqual(gold + GameProgress.DungeonGold, Stats.baseStats.gold, "prime du donjon");
             Assert.AreEqual(i + 1, GameProgress.Data.completedDungeons.Count, Rooms[i]);
             Assert.IsNull(GameProgress.CurrentDungeon);
         }
 
+        Assert.IsFalse(GameFlow.VictoryOpen, "la victoire se fête au Refuge");
+        yield return Travel(World);
         yield return Until(() => GameFlow.VictoryOpen, "écran de fin");
         yield return Wait(1.2f);
         yield return Press(Key.Enter);

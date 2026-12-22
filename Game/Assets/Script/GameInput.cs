@@ -30,6 +30,18 @@ public static class GameInput
     public static bool AngerPressed => Pad(p => p.dpad.up) || Pressed(Key.Digit1);
     public static bool SadnessPressed => Pad(p => p.dpad.down) || Pressed(Key.Digit2);
     public static bool JoyPressed => Pad(p => p.dpad.right) || Pressed(Key.Digit3);
+    /// <summary>Touche de l'aura de cette émotion.</summary>
+    public static string EmotionLabel(Emotion emotion)
+    {
+        switch (emotion)
+        {
+            case Emotion.Colere: return Gamepad.current != null ? "Croix haut" : "1";
+            case Emotion.Tristesse: return Gamepad.current != null ? "Croix bas" : "2";
+            case Emotion.Joie: return Gamepad.current != null ? "Croix droite" : "3";
+            default: return Gamepad.current != null ? "Croix gauche" : "4";
+        }
+    }
+
     public static bool StressPressed => Pad(p => p.dpad.left) || Pressed(Key.Digit4);
 
     /// <summary>Navigation verticale des menus : 1 vers le haut, -1 vers le bas, 0 sinon.</summary>

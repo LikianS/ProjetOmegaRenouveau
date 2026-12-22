@@ -185,7 +185,10 @@ public class QuestManager : MonoBehaviour
         }
 
         // Pas de cadre vide quand aucune quête n'est en cours.
-        questListContainer.gameObject.SetActive(activeQuests.Count > 0);
+        bool inWorld = FindAnyObjectByType<ChunkManager>() != null;
+        questListContainer.gameObject.SetActive(inWorld || activeQuests.Count > 0);
+        if (inWorld)
+            Instantiate(questItemPrefab, questListContainer).GetComponentInChildren<TextMeshProUGUI>().text = Story.Journal();
 
         foreach (var quest in activeQuests)
         {

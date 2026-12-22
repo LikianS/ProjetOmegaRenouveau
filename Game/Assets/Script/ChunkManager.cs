@@ -64,6 +64,9 @@ public class ChunkManager : MonoBehaviour
     private readonly List<WorldChunk> awaitingEnemies = new List<WorldChunk>();
     private readonly List<WorldChunk> coveredByUpdate = new List<WorldChunk>();
 
+    /// <summary>Profil du biome qui porte ce numéro dans le plan du monde.</summary>
+    public BiomeProfile BiomeAt(int index) => biomes[index];
+
     private void Start()
     {
         biomes = new[] { biomeWater, biomeFire, biomeEarth, biomeAir };

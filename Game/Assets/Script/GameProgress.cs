@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 [Serializable]
 public class ProgressData
@@ -54,14 +53,6 @@ public static class GameProgress
     {
         data = null;
         CurrentDungeon = null;
-    }
-
-    /// <summary>Tire une salle au hasard, en privilégiant celles qui ne sont pas encore terminées.</summary>
-    public static string PickRoom(string[] rooms)
-    {
-        string[] remaining = rooms.Where(r => !Data.completedRooms.Contains(r)).ToArray();
-        string[] pool = remaining.Length > 0 ? remaining : rooms;
-        return pool[UnityEngine.Random.Range(0, pool.Length)];
     }
 
     /// <summary>Valide le donjon en cours. Renvoie vrai s'il ne l'était pas déjà.</summary>

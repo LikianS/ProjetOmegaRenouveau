@@ -17,7 +17,7 @@ MonoBehaviour:
   - id: 0
     speakerName: Pedro
     dialogueText: "Ah, un nouveau visage ! Tu dois \xEAtre le combattant dont tout
-      le monde parle. Bienvenue au march\xE9 de Valemont !"
+      le monde parle. Bienvenue au march\xE9 du Refuge !"
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -89,7 +89,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Pedro
-    dialogueText: "Juste en face, il y a l\u2019\u00e9choppe de l\u2019Arc. Si tu pr\u00e9f\u00e8res garder tes ennemis \u00e0 distance, parle \u00e0 Maela. Elle peut augmenter les d\u00e9g\u00e2ts, la cadence de tir et les coups critiques de tes fl\u00e8ches."
+    dialogueText: "Juste en face, il y a l\u2019\xE9choppe de l\u2019Arc. Si tu pr\xE9f\xE8res
+      garder tes ennemis \xE0 distance, parle \xE0 Maela. Elle peut augmenter les
+      d\xE9g\xE2ts, la cadence de tir et les coups critiques de tes fl\xE8ches."
     isPlayerSpeaking: 0
     nextDialogueId: 5
     choices: []
@@ -125,7 +127,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 6
     speakerName: Pedro
-    dialogueText: "\u00c0 c\u00f4t\u00e9, tu verras le comptoir de la Grande Hache. Plus lente, mais d\u2019une puissance impressionnante. Le vieux Toren peut t\u2019aider \u00e0 la rendre encore plus redoutable."
+    dialogueText: "\xC0 c\xF4t\xE9, tu verras le comptoir de la Grande Hache. Plus
+      lente, mais d\u2019une puissance impressionnante. Le vieux Toren peut t\u2019aider
+      \xE0 la rendre encore plus redoutable."
     isPlayerSpeaking: 0
     nextDialogueId: 7
     choices: []
@@ -142,7 +146,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 7
     speakerName: Pedro
-    dialogueText: "Et enfin, ici au centre, c\u2019est le Pavillon des H\u00e9ros. Tu peux y am\u00e9liorer tes propres statistiques : sant\u00e9, endurance, vitesse\u2026 Tout ce qui fait de toi un vrai champion."
+    dialogueText: "Et enfin, ici au centre, c\u2019est le Pavillon des H\xE9ros.
+      Tu peux y am\xE9liorer tes propres statistiques : sant\xE9, endurance, vitesse\u2026
+      Tout ce qui fait de toi un vrai champion."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
@@ -150,7 +156,7 @@ MonoBehaviour:
       nextDialogueId: -1
       opensShop: 0
       shopType: 
-    - choiceText: "Tu peux me r\u00e9expliquer ?"
+    - choiceText: "Tu peux me r\xE9expliquer ?"
       nextDialogueId: 0
       opensShop: 0
       shopType: 
