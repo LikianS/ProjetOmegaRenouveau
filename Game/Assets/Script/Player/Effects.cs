@@ -1,0 +1,75 @@
+using UnityEngine;
+
+/// <summary>Effets visuels brefs : gerbe d'étincelles et onde au sol.</summary>
+public static class Effects
+{
+    public static readonly Color Fire = new Color(1f, 0.45f, 0.1f);
+    public static readonly Color Frost = new Color(0.45f, 0.85f, 1f);
+    public static readonly Color Steel = new Color(1f, 0.9f, 0.6f);
+    public static readonly Color Gold = new Color(1f, 0.8f, 0.25f);
+
+    private static Material glow;
+    private static Material Glow => glow != null ? glow : glow = Resources.Load<Material>("Glow");
+
+    /// <summary>Gerbe de particules dans toutes les directions.</summary>
+    public static void Burst(Vector3 position, Color color, float radius, int count = 30)
+    {
+        ParticleSystem system = Create("Burst", position, color);
+        ParticleSystem.MainModule main = system.main;
+        main.startSpeed = new ParticleSystem.MinMaxCurve(radius, radius * 3f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.4f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.2f;
+        system.Emit(count);
+        AddLight(system.transform, color, radius * 2f);
+    }
+
+    /// <summary>Anneau qui s'élargit au sol jusqu'au rayon demandé.</summary>
+    public static void Ring(Vector3 position, Color color, float radius)
+    {
+        ParticleSystem system = Create("Ring", position, color);
+        const float life = 0.4f;
+        ParticleSystem.MainModule main = system.main;
+        main.startSpeed = radius / life;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+        main.startLifetime = life;
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.1f;
+        shape.rotation = new Vector3(90f, 0f, 0f);
+        system.Emit(90);
+        AddLight(system.transform, color, radius * 1.5f);
+    }
+
+    private static ParticleSystem Create(string name, Vector3 position, Color color)
+    {
+        var host = new GameObject(name);
+        host.transform.position = position;
+        var system = host.AddComponent<ParticleSystem>();
+        system.Stop();
+        ParticleSystem.MainModule main = system.main;
+        main.startColor = color;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.enabled = false;
+        ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+        host.GetComponent<ParticleSystemRenderer>().sharedMaterial = Glow;
+        Object.Destroy(host, 1f);
+        return system;
+    }
+
+    private static void AddLight(Transform parent, Color color, float range)
+    {
+        var light = new GameObject("Light").AddComponent<Light>();
+        light.transform.SetParent(parent, false);
+        light.transform.localPosition = Vector3.up;
+        light.color = color;
+        light.range = range;
+        light.intensity = 3f;
+        Object.Destroy(light.gameObject, 0.15f);
+    }
+}

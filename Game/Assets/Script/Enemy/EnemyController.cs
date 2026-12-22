@@ -373,6 +373,7 @@ public class EnemyController : MonoBehaviour
             return;
 
         currentHealth -= damage;
+        EnemyHealthBar.Show(this, currentHealth, maxHealth);
         SoundManager.Instance.PlayEnemyHurt(transform.position);
         GetComponent<HitFeedback>()?.PlayHitFeedback();
         ShowDamageText(damage);

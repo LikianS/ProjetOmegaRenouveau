@@ -29,6 +29,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MirrorScene 2.unity
     guid: 30d62c93d93d8d246942144597eec5ba
+  - enabled: 1
+    path: Assets/Scenes/DonjonArene.unity
+    guid: 75da49b637d7b8b40bec3836d417c313
+  - enabled: 1
+    path: Assets/Scenes/DonjonPieges.unity
+    guid: 9c86864cdd4dcb84eba9743a5b60619f
+  - enabled: 1
+    path: Assets/Scenes/DonjonCristaux.unity
+    guid: 99d2c2b5e989c814090b39b84473d2eb
+  - enabled: 1
+    path: Assets/Scenes/DonjonRunes.unity
+    guid: da99803fcb9060d4ea568ea8a79a8856
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: c0e921972b56b804c861bcf154f5b057,
       type: 2}

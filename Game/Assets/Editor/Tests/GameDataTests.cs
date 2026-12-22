@@ -68,10 +68,10 @@ public class GameDataTests
     }
 
     [Test]
-    public void FourDungeons_VisitEveryRoomThenComplete()
+    public void EveryDungeon_VisitsANewRoomThenCompletes()
     {
-        string[] rooms = { "A", "B", "C", "D" };
-        foreach (string dungeon in new[] { "Fire", "Water", "Earth", "Air" })
+        string[] rooms = { "A", "B", "C", "D", "E", "F", "G", "H" };
+        foreach (string dungeon in new[] { "Fire", "Water", "Earth", "Air", "DeepFire", "DeepWater", "DeepEarth", "DeepAir" })
         {
             Assert.IsFalse(GameProgress.AllDungeonsCompleted);
             GameProgress.CurrentDungeon = dungeon;

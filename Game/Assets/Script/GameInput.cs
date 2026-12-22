@@ -17,6 +17,13 @@ public static class GameInput
     /// <summary>Gâchette droite, ou R.</summary>
     public static bool PuzzleSecondaryPressed => Pad(p => p.rightTrigger) || Pressed(Key.R);
 
+    /// <summary>Compétence de la classe : gâchette haute gauche, ou C.</summary>
+    public static bool SkillPressed => Pad(p => p.leftShoulder) || Pressed(Key.C);
+    public static string SkillLabel => Gamepad.current != null ? "LB" : "C";
+
+    public static bool LeftPressed => Pad(p => p.dpad.left) || Pad(p => p.leftStick.left) || Pressed(Key.LeftArrow) || Pressed(Key.A);
+    public static bool RightPressed => Pad(p => p.dpad.right) || Pad(p => p.leftStick.right) || Pressed(Key.RightArrow) || Pressed(Key.D);
+
     public static bool PagePreviousPressed => Pad(p => p.leftTrigger) || Pressed(Key.LeftArrow);
     public static bool PageNextPressed => Pad(p => p.rightTrigger) || Pressed(Key.RightArrow);
 
@@ -54,6 +61,7 @@ public static class GameInput
             .Replace("{parade}", pad ? "B" : "Clic droit")
             .Replace("{dash}", pad ? "X" : "Espace")
             .Replace("{stats}", pad ? "Y" : "Tab")
+            .Replace("{competence}", SkillLabel)
             .Replace("{verrou}", pad ? "RT" : "F")
             .Replace("{course}", pad ? "Clic du joystick gauche" : "Maj gauche");
     }

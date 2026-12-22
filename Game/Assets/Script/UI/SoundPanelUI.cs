@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using TMPro;
 
 public class SoundPanelUI : MonoBehaviour
 {
@@ -27,5 +28,16 @@ public class SoundPanelUI : MonoBehaviour
         effectsSlider.onValueChanged.AddListener(SoundManager.Instance.SetEffectsVolume);
         voiceSlider.onValueChanged.AddListener(SoundManager.Instance.SetVoiceVolume);
 
+        foreach (Slider slider in new[] { musicSlider, effectsSlider, voiceSlider })
+            ShowPercentage(slider);
+    }
+
+    private static void ShowPercentage(Slider slider)
+    {
+        TextMeshProUGUI label = UIKit.Text(slider.transform, "Percentage", "", 14f, UITheme.Gold, TextAlignmentOptions.Left);
+        UIKit.Place(label, new Vector2(1f, 0.5f), new Vector2(45f, 0f), new Vector2(70f, 24f));
+        void Write(float value) => label.text = $"{Mathf.RoundToInt(slider.normalizedValue * 100f)} %";
+        Write(0f);
+        slider.onValueChanged.AddListener(Write);
     }
 }

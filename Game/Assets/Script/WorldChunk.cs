@@ -11,7 +11,8 @@ public class WorldChunk : MonoBehaviour
     private float villageRadius;
     private float worldLimitRadius; 
     private BiomeProfile[] biomes; 
-    private Dictionary<BiomeProfile.BiomeType, Vector3> dungeonPositions;
+    private List<DungeonSite> dungeonSites;
+    private List<Vector3> dungeonPositions;
 
     private Color barrierColor = new Color(0.15f, 0.15f, 0.2f); 
     private float barrierWidth = 0.35f; 
@@ -38,24 +39,25 @@ public class WorldChunk : MonoBehaviour
     private float lavaSurfaceHeight = -2.5f;
     private const float airVoidFloorHeight = -20.0f;
 
-    public void Initialize(int size, Vector2 offset, int seed, BiomeProfile[] biomes, float villageRad, Dictionary<BiomeProfile.BiomeType, Vector3> dPos)
+    public void Initialize(int size, Vector2 offset, int seed, BiomeProfile[] biomes, float villageRad, List<DungeonSite> dPos)
     {
         this.size = size;
         this.offset = offset;
         this.seed = seed;
         this.biomes = biomes;
         this.villageRadius = villageRad;
-        this.dungeonPositions = dPos;
+        this.dungeonSites = dPos;
+        this.dungeonPositions = dPos.ConvertAll(site => site.position);
 
         float maxDungeonDist = 0;
-        foreach(var d in dPos.Values) {
+        foreach(Vector3 d in dungeonPositions) {
             float dist = Vector3.Distance(Vector3.zero, d);
             if(dist > maxDungeonDist) maxDungeonDist = dist;
         }
         this.worldLimitRadius = maxDungeonDist + 15.0f;
 
         Vector2 chunkCenter = offset + new Vector2(size/2f, size/2f);
-        foreach(var d in dPos.Values)
+        foreach(Vector3 d in dungeonPositions)
         {
             if (Vector2.Distance(chunkCenter, new Vector2(d.x, d.z)) < (size * 0.8f)) isDungeonChunk = true; 
         }
@@ -112,7 +114,7 @@ public class WorldChunk : MonoBehaviour
                 bool isAnyBarrier = (barrierVal < barrierWidth || distCenter >= worldLimitRadius);
 
                 float minDistDung = 9999f;
-                foreach(var d in dungeonPositions.Values) {
+                foreach(Vector3 d in dungeonPositions) {
                     float dDist = Vector2.Distance(new Vector2(centerX, centerZ), new Vector2(d.x, d.z));
                     if(dDist < minDistDung) minDistDung = dDist;
                 }
@@ -309,7 +311,7 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
         
         float minDistToDungeon = 9999f;
         Vector2 nearestDungeonPos = Vector2.zero;
-        foreach(var d in dungeonPositions.Values) {
+        foreach(Vector3 d in dungeonPositions) {
             float dDist = Vector2.Distance(pos, new Vector2(d.x, d.z));
             if(dDist < minDistToDungeon) {
                 minDistToDungeon = dDist;
@@ -736,18 +738,18 @@ float GetPreciseHeight(float gX, float gZ, out bool isLavaZone, out bool isWater
     {
         int cX = Mathf.FloorToInt(gX);
         int cZ = Mathf.FloorToInt(gZ);
-        foreach (var entry in dungeonPositions)
+        foreach (DungeonSite site in dungeonSites)
         {
-            if (cX == Mathf.FloorToInt(entry.Value.x) && cZ == Mathf.FloorToInt(entry.Value.z))
+            if (cX == Mathf.FloorToInt(site.position.x) && cZ == Mathf.FloorToInt(site.position.z))
             {
-                BiomeProfile dBiome = GetBiomeByType(entry.Key);
+                BiomeProfile dBiome = GetBiomeByType(site.biome);
                 if (dBiome != null && dBiome.dungeonPrefab != null)
                 {
                     GameObject d = Instantiate(dBiome.dungeonPrefab, transform);
                     d.transform.localPosition = new Vector3(localPos.x, 0.5f, localPos.z);
                     d.transform.LookAt(Vector3.zero);
                     foreach (SceneTrigger trigger in d.GetComponentsInChildren<SceneTrigger>(true))
-                        trigger.dungeonId = entry.Key.ToString();
+                        trigger.dungeonId = site.id;
                 }
             }
         }

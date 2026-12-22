@@ -50,7 +50,7 @@ public class PlayerStatsUIManager : MonoBehaviour
             return;
 
         StatsData stats = playerStats.baseStats;
-        playerStatsText.text = $"<b>Joueur</b>\n" +
+        playerStatsText.text = $"<color=#FFD166><b>{Hero.Current.id}</b></color>\n" +
                                $"Santé : {stats.maxHealth}\n" +
                                $"Endurance : {stats.maxStamina}\n" +
                                $"Vitesse : {stats.movementSpeed:0.##}\n" +
@@ -60,8 +60,7 @@ public class PlayerStatsUIManager : MonoBehaviour
         WeaponStats weapon = playerStats.equippedWeapon;
         weaponStatsText.text = weapon == null
             ? "<b>Arme</b>\nAucune arme équipée."
-            : $"<b>Arme</b>\n" +
-              $"Nom : {weapon.weaponName}\n" +
+            : $"<color=#FFD166><b>{weapon.weaponName}</b></color>\n" +
               $"Dégâts : {weapon.damage}\n" +
               $"Réduction d'endurance : {weapon.staminaCostReduction * 100:0.#} %\n" +
               $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +

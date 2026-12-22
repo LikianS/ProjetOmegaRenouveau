@@ -30,7 +30,7 @@ public class AmbianceManager : MonoBehaviour
         {
             SoundManager.Instance.PlayVillageAmbience();
         }
-        else if (sceneName == "DonjonMob" || sceneName == "Armure enigme" || sceneName.StartsWith("MirrorScene"))
+        else if (sceneName.StartsWith("Donjon") || sceneName == "Armure enigme" || sceneName.StartsWith("MirrorScene"))
         {
             SoundManager.Instance.PlayDungeonAmbience();
         }

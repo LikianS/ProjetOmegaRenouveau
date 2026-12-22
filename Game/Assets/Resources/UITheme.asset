@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c35de2f9a067d234ba25ca8f25c0c7c2, type: 3}
+  m_Name: UITheme
+  m_EditorClassIdentifier: 
+  font: {fileID: 11400000, guid: 9f72b36b0f4cfdc4eadd8b20ec12f324, type: 2}
+  panel: {fileID: -132162471, guid: 020ac0a0329a8524d8683db26a439610, type: 3}
+  plank: {fileID: -1543083836, guid: 0dbd771674736674688724ec501c63f8, type: 3}
+  sword: {fileID: -1074132437, guid: 9aa897cc51a02954c82f3be04fe9e267, type: 3}
+  gate: {fileID: 373273215, guid: 9aa897cc51a02954c82f3be04fe9e267, type: 3}
+  chest: {fileID: -1845948534, guid: 9aa897cc51a02954c82f3be04fe9e267, type: 3}
+  scales: {fileID: 1939121111, guid: 9aa897cc51a02954c82f3be04fe9e267, type: 3}
+  arrow: {fileID: 302298104, guid: 1013dd04c8e3d404d8f62ee5aa627562, type: 3}
+  disc: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}

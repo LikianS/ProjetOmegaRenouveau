@@ -37,6 +37,9 @@ public class PlayerController : MonoBehaviour
     private Vector2 moveInput;
     private bool isSprinting;
     private bool isDashing;
+
+    /// <summary>L'esquive traverse les pièges sans dommage.</summary>
+    public bool IsDashing => isDashing;
     private bool canDash = true;
     private bool canAttack = true;
     private bool isLockedOn;
@@ -58,7 +61,11 @@ public class PlayerController : MonoBehaviour
     private const float HurtInvulnerability = 0.6f;
     private float lastHurtTime = float.NegativeInfinity;
 
-    private const float ArrowDelay = 0.2f;
+    private const float StrikeDelay = 0.2f;
+    private const float WhirlwindRadius = 3f;
+    private const float FrostRadius = 5f;
+    private const float FrostStun = 2.5f;
+    private float skillReadyTime;
     private LockMarker lockMarker;
 
     private bool isAttacking = false;
@@ -123,6 +130,8 @@ public class PlayerController : MonoBehaviour
         HandleCooldowns();
         UpdateLock();
         HandleMovement();
+        if (GameInput.SkillPressed && Time.timeScale > 0f)
+            UseSkill();
     }
     public void PlayAttackSound()
     {
@@ -131,11 +140,6 @@ public class PlayerController : MonoBehaviour
             audioSource.PlayOneShot(attackSound);
         }
     }
-    public void ResetAttack()
-    {
-        isAttacking = false;
-    }
-
     public void SetDialogueMode(bool isInDialogue)
     {
         inDialogueMode = isInDialogue;
@@ -247,6 +251,7 @@ public class PlayerController : MonoBehaviour
         if (context.performed && canDash && playerStats.CurrentStamina >= playerStats.dashStaminaCost)
         {
             SoundManager.Instance.PlayPlayerDash();
+            animator.SetTrigger("Dash");
             StartCoroutine(DashCoroutine());
         }
     }
@@ -267,27 +272,104 @@ public class PlayerController : MonoBehaviour
         isAttacking = true;
         canAttack = false;
 
+        WeaponStats weapon = playerStats.equippedWeapon;
         playerStats.UseStamina(playerStats.AttackCost);
-
-        int randomAttackIndex = UnityEngine.Random.Range(1, 4);
         SoundManager.Instance.PlayPlayerAttack();
 
-        animator.SetInteger("AttackIndex", randomAttackIndex);
-        animator.SetTrigger("Attack");
-
         attackCooldownTimer = attackCooldown / playerStats.AttackSpeedMultiplier;
-
-        if (playerStats.equippedWeapon.IsRanged)
-            Invoke(nameof(ShootArrow), ArrowDelay);
+        animator.SetInteger("AttackIndex", AttackAnimation(weapon));
+        animator.SetTrigger("Attack");
+        StartCoroutine(Strike(weapon));
     }
 
-    private void ShootArrow()
+    /// <summary>Animations 1 à 3 : arme à une main, 4 : tir ou sort, 5 et 6 : arme à deux mains.</summary>
+    private static int AttackAnimation(WeaponStats weapon)
     {
-        Vector3 origin = transform.position + Vector3.up * 0.3f + transform.forward * 0.6f;
-        Vector3 direction = transform.forward;
-        if (isLockedOn && currentTarget != null)
-            direction = currentTarget.position + Vector3.up - origin;
-        Arrow.Shoot(origin, direction, playerStats.equippedWeapon.range, playerStats, transform.position);
+        if (weapon.IsRanged)
+            return 4;
+        return weapon.weaponName == "Grande Hache" ? UnityEngine.Random.Range(5, 7) : UnityEngine.Random.Range(1, 4);
+    }
+
+    /// <summary>Le coup porte quand l'animation atteint l'ennemi, pas dès l'appui.</summary>
+    private IEnumerator Strike(WeaponStats weapon)
+    {
+        yield return new WaitForSeconds(StrikeDelay);
+        if (weapon.IsRanged)
+        {
+            Shoot(AimDirection());
+        }
+        else
+        {
+            Vector3 center = transform.position + transform.forward * (weapon.range * 0.5f);
+            int hits = Combat.HurtArea(center, weapon.range * 0.6f + 0.3f, playerStats.RollDamage, transform.position, 2f);
+            if (hits > 0)
+                Effects.Burst(transform.position + transform.forward * (weapon.range * 0.7f), Effects.Steel, 0.8f, 10);
+        }
+        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - StrikeDelay));
+        isAttacking = false;
+    }
+
+    private Vector3 ShotOrigin => transform.position + Vector3.up * 0.3f + transform.forward * 0.6f;
+
+    private Vector3 AimDirection()
+    {
+        return isLockedOn && currentTarget != null
+            ? currentTarget.position + Vector3.up - ShotOrigin
+            : transform.forward;
+    }
+
+    private void Shoot(Vector3 direction)
+    {
+        Arrow.Shoot(ShotOrigin, direction, playerStats.equippedWeapon, playerStats, transform.position);
+    }
+
+    /// <summary>Attente restante avant la prochaine compétence, de 1 (vient de servir) à 0 (prête).</summary>
+    public float SkillWait => Mathf.Clamp01((skillReadyTime - Time.time) / Hero.Current.skillCooldown);
+
+    /// <summary>Lance la compétence de la classe si elle est prête et que l'endurance suffit.</summary>
+    public bool UseSkill()
+    {
+        Hero hero = Hero.Current;
+        if (isAttacking || Time.time < skillReadyTime || playerStats.CurrentStamina < hero.skillCost)
+            return false;
+
+        isAttacking = true;
+        skillReadyTime = Time.time + hero.skillCooldown;
+        playerStats.UseStamina(hero.skillCost);
+        SoundManager.Instance.PlayPlayerAttack();
+        animator.SetTrigger("Skill");
+        StartCoroutine(SkillRoutine(hero.skill));
+        return true;
+    }
+
+    private IEnumerator SkillRoutine(Hero.Skill skill)
+    {
+        yield return new WaitForSeconds(0.25f);
+        Vector3 feet = transform.position + Vector3.down * 0.8f;
+        switch (skill)
+        {
+            case Hero.Skill.Whirlwind:
+                for (int i = 0; i < 2; i++)
+                {
+                    Combat.HurtArea(transform.position, WhirlwindRadius, playerStats.RollDamage, transform.position, 2f);
+                    Effects.Ring(feet, Effects.Steel, WhirlwindRadius);
+                    yield return new WaitForSeconds(0.35f);
+                }
+                break;
+
+            case Hero.Skill.Volley:
+                Vector3 aim = AimDirection();
+                for (int i = -2; i <= 2; i++)
+                    Shoot(Quaternion.Euler(0f, i * 9f, 0f) * aim);
+                break;
+
+            case Hero.Skill.FrostNova:
+                Combat.HurtArea(transform.position, FrostRadius, playerStats.RollDamage, transform.position, 1f, FrostStun);
+                Effects.Ring(feet, Effects.Frost, FrostRadius);
+                break;
+        }
+        yield return new WaitForSeconds(0.3f);
+        isAttacking = false;
     }
 
     public void OnLock(InputAction.CallbackContext context)
@@ -340,7 +422,7 @@ public class PlayerController : MonoBehaviour
         Transform closest = null;
         foreach (var hitCollider in Physics.OverlapSphere(transform.position, lockRange, enemyLayer))
         {
-            Transform enemy = LivingEnemy(hitCollider);
+            Transform enemy = Combat.LivingEnemy(hitCollider);
             if (enemy == null)
                 continue;
 
@@ -360,15 +442,6 @@ public class PlayerController : MonoBehaviour
         return closest;
     }
 
-    private static Transform LivingEnemy(Component part)
-    {
-        var melee = part.GetComponentInParent<MeleeEnemyController>();
-        if (melee != null)
-            return melee.IsDead ? null : melee.transform;
-        var enemy = part.GetComponentInParent<EnemyController>();
-        return enemy != null && !enemy.IsDead ? enemy.transform : null;
-    }
-
     private void SetTarget(Transform target)
     {
         currentTarget = target;
@@ -385,7 +458,7 @@ public class PlayerController : MonoBehaviour
         if (!isLockedOn)
             return;
 
-        if (currentTarget == null || LivingEnemy(currentTarget) == null
+        if (currentTarget == null || Combat.LivingEnemy(currentTarget) == null
             || Vector3.Distance(transform.position, currentTarget.position) > lockRange * 1.5f)
             SetTarget(FindTarget(false));
 
@@ -405,6 +478,8 @@ public class PlayerController : MonoBehaviour
     private void OnDisable()
     {
         SetTarget(null);
+        StopAllCoroutines();
+        isAttacking = isDashing = false;
     }
 
     /// <summary>Inflige des dégâts, sauf si la garde est levée. Renvoie vrai si le coup est paré au bon moment.</summary>
@@ -426,7 +501,7 @@ public class PlayerController : MonoBehaviour
             return false;
         lastHurtTime = Time.time;
 
-        playerStats.TakeDamage(damage);
+        playerStats.TakeDamage(Mathf.RoundToInt(damage * (1f - Hero.Current.armor)));
 
         if (playerStats.CurrentHealth > 0)
         {

@@ -16,7 +16,10 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Jarn
-    dialogueText: "H\u00e9 ! Toi l\u00e0 ! Pas question d\u2019aller te faire d\u00e9vorer dans le donjon sans avoir ma\u00eetris\u00e9 les bases. Il existe quatre armes : \u00e9p\u00e9e, arc, dague et grande hache. Chacune a ses forces\u2026 et ses faiblesses. \u00c0 toi de trouver celle qui te convient."
+    dialogueText: "H\xE9 ! Toi l\xE0 ! Pas question d\u2019aller te faire d\xE9vorer
+      dans le donjon sans avoir ma\xEEtris\xE9 les bases. Le chevalier manie l'\xE9p\xE9e
+      et la grande hache, l'archer l'arc, le mage le b\xE2ton, et la dague sert aux
+      deux derniers. Garde aussi ta comp\xE9tence pour les moments difficiles : {competence}."
     isPlayerSpeaking: 0
     nextDialogueId: 2
     choices: []
@@ -33,7 +36,14 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Jarn
-    dialogueText: "Les commandes ? Simple :\n[{attaque}] pour attaquer\n[{parade}] pour parer\n[{dash}] pour faire un dash rapide"
+    dialogueText: 'Les commandes ? Simple :
+
+      [{attaque}] pour attaquer
+
+      [{parade}]
+      pour parer
+
+      [{dash}] pour faire un dash rapide'
     isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
@@ -50,7 +60,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 3
     speakerName: Jarn
-    dialogueText: "[{stats}] pour afficher tes statistiques\n[{course}] pour courir\n[{verrou}] pour verrouiller un ennemi\nMa\u00eetrise ces mouvements\u2026 ou meurs en les apprenant."
+    dialogueText: "[{stats}] pour afficher tes statistiques\n[{course}] pour courir\n[{verrou}]
+      pour verrouiller un ennemi\nMa\xEEtrise ces mouvements\u2026 ou meurs en les
+      apprenant."
     isPlayerSpeaking: 0
     nextDialogueId: 4
     choices: []
@@ -67,7 +79,10 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Jarn
-    dialogueText: "Pour changer d\u2019arme, va voir les marchands : chacun te laisse \u00e9quiper la sienne gratuitement dans sa boutique. Et ces mannequins d\u2019entra\u00eenement ? Ils sont l\u00e0 pour encaisser tes coups. Teste ta vitesse, ta parade, ton dash\u2026"
+    dialogueText: "Pour changer d\u2019arme, va voir les marchands : chacun te laisse
+      \xE9quiper la sienne gratuitement dans sa boutique. Et ces mannequins d\u2019entra\xEEnement
+      ? Ils sont l\xE0 pour encaisser tes coups. Teste ta vitesse, ta parade, ton
+      dash\u2026"
     isPlayerSpeaking: 0
     nextDialogueId: 5
     choices: []
@@ -89,7 +104,7 @@ MonoBehaviour:
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: "Je vais m\u2019entra\u00eener un peu."
+    - choiceText: "Je vais m\u2019entra\xEEner un peu."
       nextDialogueId: -1
       opensShop: 0
       shopType: 

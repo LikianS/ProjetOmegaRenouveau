@@ -204,6 +204,7 @@ public class MeleeEnemyController : MonoBehaviour
             return;
 
         currentHealth -= damage;
+        EnemyHealthBar.Show(this, currentHealth, maxHealth);
         ShowDamageText(damage);
 
         if (currentHealth <= 0)

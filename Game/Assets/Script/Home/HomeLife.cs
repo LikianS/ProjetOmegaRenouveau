@@ -1,0 +1,196 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>Vie dans le monde réel : ranger la maison la rend plus lumineuse, ouvre les portes et apaise le héros.</summary>
+public class HomeLife : MonoBehaviour
+{
+    /// <summary>Or offert une seule fois quand tout est rangé.</summary>
+    public const int TidyGold = 300;
+
+    private const float DoorProgress = 0.5f;
+
+    public static HomeLife Instance { get; private set; }
+
+    public Light daylight;
+    public Color gloomyLight = new Color(0.3f, 0.34f, 0.42f);
+    public Color sunnyLight = new Color(1f, 0.9f, 0.72f);
+    public Color gloomyAmbient = new Color(0.29f, 0.29f, 0.33f);
+    public Color sunnyAmbient = new Color(0.55f, 0.5f, 0.44f);
+    [Tooltip("Portes ouvertes quand la moitié de la chambre est rangée")]
+    public GameObject[] doors;
+
+    private static readonly string[] Milestones =
+    {
+        "Encore ce désordre... Je n'ai pas la force. Mais là-bas, dans l'autre monde, je suis quelqu'un.",
+        "On revoit un peu le sol. Chaque victoire là-bas m'aide à avancer ici.",
+        "La moitié ! J'ose enfin ouvrir la porte de ma chambre.",
+        "Il fait plus clair, ou c'est moi ? J'ai presque envie d'inviter quelqu'un.",
+        "C'est fini. Tout est rangé. Je me sens enfin chez moi."
+    };
+
+    private PlayerStats stats;
+    private Canvas canvas;
+    private TextMeshProUGUI progressText, pointsText, thoughtText;
+    private Image fill;
+    private CanvasGroup thought;
+    private Coroutine thinking;
+    private int milestone;
+    private int shownRemaining = -1;
+    private float brightness;
+    private bool resting;
+
+    private static float Progress => 1f - AchievementPickup.Remaining / (float)Mathf.Max(1, AchievementPickup.Total);
+    private static int CurrentMilestone => AchievementPickup.Remaining == 0 ? 4 : Mathf.FloorToInt(Progress * 4f);
+
+    private void Awake() => Instance = this;
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    private void Start()
+    {
+        stats = FindAnyObjectByType<PlayerStats>();
+        GameProgress.Data.rested = false;
+        BuildInterface();
+        milestone = CurrentMilestone;
+        brightness = Progress;
+        OpenDoors(false);
+        Think(milestone == 4 ? "Quel calme... Un dernier coup d'œil, et je retourne au Refuge." : Milestones[milestone], 7f);
+    }
+
+    private void BuildInterface()
+    {
+        RectTransform root = UIKit.Canvas("HomeCanvas", 5);
+        SceneManager.MoveGameObjectToScene(root.gameObject, gameObject.scene);
+        canvas = root.GetComponent<Canvas>();
+
+        Image panel = UIKit.Image(root, "Progress", UITheme.Get.panel, Color.white);
+        UIKit.Place(panel, new Vector2(0f, 1f), new Vector2(255f, -100f), new Vector2(460f, 160f));
+        progressText = AddLabel(panel, "", 28f, UITheme.Gold, 42f);
+        Image back = UIKit.Image(panel.transform, "Back", null, new Color(0f, 0f, 0f, 0.6f));
+        UIKit.Place(back, Vector2.one * 0.5f, new Vector2(0f, 2f), new Vector2(390f, 24f));
+        fill = UIKit.Image(back.transform, "Fill", null, new Color(0.95f, 0.7f, 0.3f));
+        UIKit.Stretch(fill, 3f);
+        pointsText = AddLabel(panel, "", 24f, UITheme.Cream, -40f);
+
+        Image bubble = UIKit.Image(root, "Thought", UITheme.Get.panel, Color.white);
+        UIKit.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1150f, 130f));
+        thought = bubble.gameObject.AddComponent<CanvasGroup>();
+        thought.alpha = 0f;
+        thoughtText = UIKit.Text(bubble.transform, "Text", "", 30f, UITheme.Cream);
+        thoughtText.fontStyle = FontStyles.Italic;
+        UIKit.Stretch(thoughtText, 25f);
+    }
+
+    private static TextMeshProUGUI AddLabel(Image parent, string text, float size, Color color, float y)
+    {
+        TextMeshProUGUI label = UIKit.Text(parent.transform, "Label", text, size, color);
+        UIKit.Place(label, Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(420f, 40f));
+        return label;
+    }
+
+    private void Update()
+    {
+        canvas.enabled = !SceneManager.GetSceneByName("MenuScene").isLoaded && !GameFlow.VictoryOpen;
+
+        // La lumière suit le rangement en douceur.
+        brightness = Mathf.MoveTowards(brightness, Progress, Time.deltaTime * 0.1f);
+        daylight.color = Color.Lerp(gloomyLight, sunnyLight, brightness);
+        daylight.intensity = Mathf.Lerp(0.3f, 1f, brightness);
+        RenderSettings.ambientLight = Color.Lerp(gloomyAmbient, sunnyAmbient, brightness);
+
+        pointsText.SetText("Points de succès : {0}", stats.baseStats.achievement);
+        if (shownRemaining == AchievementPickup.Remaining)
+            return;
+        shownRemaining = AchievementPickup.Remaining;
+        progressText.SetText("Ranger la maison : {0} / {1}", AchievementPickup.Total - shownRemaining, AchievementPickup.Total);
+        fill.rectTransform.anchorMax = new Vector2(Progress, 1f);
+        fill.enabled = Progress > 0f;
+    }
+
+    /// <summary>À appeler après chaque objet rangé, avant la sauvegarde.</summary>
+    public void OnTidied(Vector3 position)
+    {
+        Effects.Burst(position, Effects.Gold, 1f, 25);
+        SoundManager.Instance.PlayItemPickup();
+        if (CurrentMilestone <= milestone)
+            return;
+
+        milestone = CurrentMilestone;
+        OpenDoors(true);
+        string message = Milestones[milestone];
+        if (milestone == 4)
+        {
+            stats.AddGold(TidyGold);
+            message += $" <color=#FFD166>(+{TidyGold} or)</color>";
+        }
+        Think(message, 8f);
+    }
+
+    private void OpenDoors(bool withSound)
+    {
+        if (Progress < DoorProgress)
+            return;
+        foreach (GameObject door in doors)
+        {
+            if (withSound && door.activeSelf)
+                SoundManager.Instance.PlayUIOpen();
+            door.SetActive(false);
+        }
+    }
+
+    public void Think(string text, float duration = 5f)
+    {
+        if (thinking != null)
+            StopCoroutine(thinking);
+        thinking = StartCoroutine(ThinkRoutine(text, duration));
+    }
+
+    private IEnumerator ThinkRoutine(string text, float duration)
+    {
+        thoughtText.text = text;
+        for (; thought.alpha < 1f; thought.alpha += Time.deltaTime * 4f)
+            yield return null;
+        yield return new WaitForSeconds(duration);
+        for (; thought.alpha > 0f; thought.alpha -= Time.deltaTime * 2f)
+            yield return null;
+        thinking = null;
+    }
+
+    /// <summary>Dormir : la prochaine sortie se fait avec une endurance qui revient plus vite.</summary>
+    public void Rest()
+    {
+        if (!resting)
+            StartCoroutine(RestRoutine());
+    }
+
+    private IEnumerator RestRoutine()
+    {
+        resting = true;
+        Image shade = UIKit.Image(canvas.transform, "Sleep", null, Color.clear);
+        UIKit.Stretch(shade);
+        for (float t = 0f; t < 1f; t += Time.deltaTime)
+        {
+            shade.color = new Color(0f, 0f, 0f, t);
+            yield return null;
+        }
+        GameProgress.Data.rested = true;
+        if (GameManager.Instance != null)
+            GameManager.Instance.SaveGame();
+        yield return new WaitForSeconds(0.8f);
+        for (float t = 1f; t > 0f; t -= Time.deltaTime)
+        {
+            shade.color = new Color(0f, 0f, 0f, t);
+            yield return null;
+        }
+        Destroy(shade.gameObject);
+        Think("Ça va mieux. Reposé, je récupérerai mon endurance plus vite lors de ma prochaine sortie.");
+        resting = false;
+    }
+}

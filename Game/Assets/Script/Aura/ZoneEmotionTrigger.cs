@@ -15,11 +15,8 @@ public class ZoneEmotionTrigger : MonoBehaviour
     public ParticleSystem lightParticles;
     public ParticleSystem glitchParticles;
 
-    [Header("Player Renderer + Materials")]
-    public Renderer playerRenderer;            // Assign Player's Renderer in inspector
-    public Material normalMaterial;            // Base material
-    public Material glowMaterial;              // Glow/emissive material (for Joie)
-    public Color glowColor = Color.yellow;     // Glow color to set on emissive
+    [Tooltip("Teinte du héros dans une zone de joie")]
+    public Color glowColor = Color.yellow;
 
     private Emotion _currentApplied = Emotion.None;
 
@@ -28,12 +25,6 @@ public class ZoneEmotionTrigger : MonoBehaviour
         if (!other.CompareTag("Player"))
             return;
 
-        // If playerRenderer not set, try find on player
-        if (playerRenderer == null)
-        {
-            playerRenderer = other.GetComponentInChildren<Renderer>();
-        }
-
         ApplyEmotion(emotionToApply);
     }
 
@@ -41,8 +32,7 @@ public class ZoneEmotionTrigger : MonoBehaviour
     {
         // Stop previous zone particles
         StopAllZoneParticles();
-        // Reset player materials to normal before applying new emotion
-        SetPlayerNormal();
+        TintPlayer(Color.white);
 
         switch (emotion)
         {
@@ -54,7 +44,7 @@ public class ZoneEmotionTrigger : MonoBehaviour
                 break;
             case Emotion.Joie:
                 if (lightParticles) lightParticles.Play();
-                SetPlayerJoyGlow();
+                TintPlayer(glowColor);
                 break;
             case Emotion.Stress:
                 if (glitchParticles) glitchParticles.Play();
@@ -81,27 +71,11 @@ public class ZoneEmotionTrigger : MonoBehaviour
         if (glitchParticles) glitchParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
-    private void SetPlayerJoyGlow()
+    private static void TintPlayer(Color color)
     {
-        if (playerRenderer == null)
-            return;
-
-        if (normalMaterial != null && glowMaterial != null)
-        {
-            playerRenderer.materials = new Material[] { normalMaterial, glowMaterial };
-            // Set emissive color if the shader uses _EmissionColor
-            if (glowMaterial.HasProperty("_EmissionColor"))
-            {
-                glowMaterial.SetColor("_EmissionColor", glowColor);
-            }
-        }
-    }
-    private void SetPlayerNormal()
-    {
-        if (playerRenderer == null || normalMaterial == null)
-            return;
-
-        playerRenderer.materials = new Material[] { normalMaterial };
+        var hero = FindAnyObjectByType<HeroVisual>();
+        if (hero != null)
+            hero.SetTint(color);
     }
 }
 

@@ -1,0 +1,84 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+/// <summary>Arène : des vagues d'ennemis de plus en plus fortes, puis un gardien.</summary>
+public class WaveArena : RoomGoal
+{
+    [Serializable]
+    public class Wave
+    {
+        public int skeletons;
+        public int spiders;
+        public bool guardian;
+    }
+
+    private const float FirstDelay = 3f, WaveDelay = 2.5f;
+
+    public GameObject skeletonPrefab;
+    public GameObject spiderPrefab;
+    public Transform[] spawnPoints;
+    public Wave[] waves;
+
+    [Header("Gardien")]
+    public int guardianHealth = 600;
+    public int guardianDamage = 20;
+    public float guardianScale = 1.7f;
+
+    private readonly List<GameObject> alive = new List<GameObject>();
+    private int current = -1;
+
+    public override string Objective =>
+        current < 0 ? "Prépare-toi, ils arrivent..."
+        : waves[current].guardian ? "Vaincs le gardien de l'arène"
+        : $"Vague {current + 1} sur {waves.Length} : {alive.Count(IsAlive)} ennemis";
+
+    private IEnumerator Start()
+    {
+        yield return new WaitForSeconds(FirstDelay);
+        for (current = 0; current < waves.Length; current++)
+        {
+            Spawn(waves[current]);
+            var check = new WaitForSeconds(0.3f);
+            while (alive.Any(IsAlive))
+                yield return check;
+            if (current == waves.Length - 1)
+                break;
+            yield return new WaitForSeconds(WaveDelay);
+        }
+        Complete();
+    }
+
+    private static bool IsAlive(GameObject enemy) =>
+        enemy != null && Combat.LivingEnemy(enemy.transform) != null;
+
+    private void Spawn(Wave wave)
+    {
+        alive.Clear();
+        int spot = UnityEngine.Random.Range(0, spawnPoints.Length);
+        for (int i = 0; i < wave.skeletons; i++)
+            Place(skeletonPrefab, spot++);
+        for (int i = 0; i < wave.spiders; i++)
+            Place(spiderPrefab, spot++);
+        if (!wave.guardian)
+            return;
+
+        var guardian = Place(skeletonPrefab, spot).GetComponent<MeleeEnemyController>();
+        guardian.name = "Gardien";
+        guardian.maxHealth = guardianHealth;
+        guardian.damage = guardianDamage;
+        guardian.meleeAttackRange *= guardianScale;
+        guardian.transform.localScale *= guardianScale;
+    }
+
+    private GameObject Place(GameObject prefab, int index)
+    {
+        Transform spot = spawnPoints[index % spawnPoints.Length];
+        GameObject enemy = Instantiate(prefab, spot.position, spot.rotation);
+        alive.Add(enemy);
+        Effects.Burst(spot.position + Vector3.up, Effects.Fire, 1.5f);
+        return enemy;
+    }
+}

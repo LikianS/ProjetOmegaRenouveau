@@ -259,6 +259,8 @@ public class ShopManager : MonoBehaviour
         trigger.triggers.Add(entry);
     }
 
+    private bool CanEquip => Hero.Current.CanUse(currentShop.targetWeaponName);
+
     private bool IsEquipped => playerStats.equippedWeapon == FindTargetWeapon(currentShop);
 
     private void RefreshShopItemUI(GameObject itemObject, ShopItem item)
@@ -266,9 +268,9 @@ public class ShopManager : MonoBehaviour
         if (item.targetStatName == EquipAction)
         {
             itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
-            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : "Gratuit";
-            itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = !IsEquipped;
-            itemObject.transform.Find("Overlay").gameObject.SetActive(IsEquipped);
+            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : CanEquip ? "Gratuit" : "Autre classe";
+            itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = !IsEquipped && CanEquip;
+            itemObject.transform.Find("Overlay").gameObject.SetActive(IsEquipped || !CanEquip);
             return;
         }
 
@@ -443,6 +445,12 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
+        if (!Hero.Current.CanUse(weapon.weaponName))
+        {
+            Refuse($"Seul un {Hero.UsersOf(weapon.weaponName)} peut manier cette arme !");
+            return;
+        }
+
         playerStats.EquipWeapon(weapon);
         SoundManager.Instance.PlayShopBuy();
         ShowFeedback($"Arme équipée : {weapon.weaponName} !");
@@ -549,7 +557,8 @@ public class ShopManager : MonoBehaviour
                     previewText.text = $"<b>Impact :</b>\nTaux de critique : {weapon.criticalHitRate * 100:0.#}% → {newValue * 100:0.#}%";
                     break;
                 case EquipAction:
-                    previewText.text = IsEquipped ? "Cette arme est équipée." : $"Arme actuelle : {playerStats.equippedWeapon.weaponName}";
+                    previewText.text = !CanEquip ? $"Réservée : {Hero.UsersOf(weapon.weaponName)}."
+                        : IsEquipped ? "Cette arme est équipée." : $"Arme actuelle : {playerStats.equippedWeapon.weaponName}";
                     break;
                 default:
                     previewText.text = "Aucun impact détecté.";

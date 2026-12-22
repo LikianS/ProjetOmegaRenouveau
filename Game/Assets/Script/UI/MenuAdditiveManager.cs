@@ -22,7 +22,11 @@ public class MenuAdditiveManager : MonoBehaviour
     [Header("Nom de la scène menu")]
     public string menuSceneName = "MenuScene";
 
+    private const int HeroIndex = 1;
+    private const int ResetIndex = 4;
+
     private int currentIndex = 0;
+    private bool confirmReset;
     private bool closing;
     private float inputCooldown = 0.3f;
     private float lastInputTime = 0f;
@@ -91,7 +95,7 @@ public class MenuAdditiveManager : MonoBehaviour
     private void Update()
     {
         GameInput.ReleaseSelectedButton();
-        if (closing)
+        if (closing || HeroSelect.IsOpen)
             return;
 
         // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
@@ -134,11 +138,16 @@ public class MenuAdditiveManager : MonoBehaviour
 
     private void HighlightButton(int index)
     {
-        if (selectionArrow != null)
-        {
-            selectionArrow.gameObject.SetActive(true);
-            selectionArrow.position = menuButtons[index].transform.position + Vector3.left * 150f;
-        }
+        if (index != ResetIndex)
+            confirmReset = false;
+        SetLabel(HeroIndex, $"Héros : {(Hero.IsChosen ? Hero.Current.id : "à choisir")}");
+        SetLabel(ResetIndex, confirmReset ? "Tout effacer ?" : "Nouvelle partie");
+        UIKit.Highlight(menuButtons, index, selectionArrow);
+    }
+
+    private void SetLabel(int index, string text)
+    {
+        menuButtons[index].GetComponentInChildren<TMP_Text>().text = text;
     }
 
 
@@ -150,19 +159,21 @@ public class MenuAdditiveManager : MonoBehaviour
             case 0:
                 OnPlayButton();
                 break;
-            case 1:
-                OnControlsButton();
+            case HeroIndex:
+                OnHeroButton();
                 break;
             case 2:
-                OnResetSaveButton();
+                OnControlsButton();
                 break;
             case 3:
                 OnSoundButton();
                 break;
-            case 4:
+            case ResetIndex:
+                OnResetSaveButton();
+                break;
+            case 5:
                 OnQuitButton();
                 break;
-
         }
     }
 
@@ -170,6 +181,13 @@ public class MenuAdditiveManager : MonoBehaviour
     {
         if (closing)
             return;
+
+        // Première partie : on choisit sa classe avant d'entrer dans le monde.
+        if (!Hero.IsChosen && FindAnyObjectByType<PlayerController>() != null)
+        {
+            HeroSelect.Open(true, OnPlayButton);
+            return;
+        }
         closing = true;
 
         if (playerController == null)
@@ -202,6 +220,11 @@ public class MenuAdditiveManager : MonoBehaviour
         SceneManager.UnloadSceneAsync(menuSceneName);
     }
 
+    public void OnHeroButton()
+    {
+        HeroSelect.Open(true, () => HighlightButton(currentIndex));
+    }
+
     public void OnControlsButton()
     {
         if (controlsPanelUI == null)
@@ -232,11 +255,18 @@ public class MenuAdditiveManager : MonoBehaviour
             selectionArrow.gameObject.SetActive(false);
         Application.Quit();
     }
+    /// <summary>Efface la partie au second appui seulement.</summary>
     public void OnResetSaveButton()
     {
+        confirmReset = !confirmReset;
+        HighlightButton(currentIndex);
+        if (confirmReset)
+            return;
+
         if (GameManager.Instance != null)
             GameManager.Instance.ResetProgress();
         if (QuestManager.Instance != null)
             QuestManager.Instance.ShowQuestNotification("Progression réinitialisée");
+        HighlightButton(currentIndex);
     }
 }

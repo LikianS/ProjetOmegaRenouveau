@@ -10,21 +10,14 @@ public class EmotionAuraController : MonoBehaviour
     public Emotion currentEmotion;
 
 
-    [Header("Player Renderer")]
-    public Renderer playerRenderer;
-
-    public Material normalMaterial;
-    public Material glowMaterial;
-
-
     [Header("Glow Settings")]
-    public Color glowColor = Color.yellow; 
+    public Color glowColor = Color.yellow;
 
-
-    private bool isJoyGlowActive = false;
+    private HeroVisual hero;
 
     void Start()
     {
+        hero = FindAnyObjectByType<HeroVisual>();
         StopAllParticles();
         SetEmotion(currentEmotion);
     }
@@ -45,10 +38,6 @@ public class EmotionAuraController : MonoBehaviour
 
         if (GameInput.StressPressed)
             SetEmotion(Emotion.Stress);
-        if (isJoyGlowActive)
-        {
-            glowMaterial.SetColor("_EmissionColor", glowColor);
-        }
     }
 
 
@@ -59,7 +48,7 @@ public class EmotionAuraController : MonoBehaviour
         currentEmotion = emotion;
 
         StopAllParticles();
-        SetPlayerNormal(); 
+        hero.SetTint(emotion == Emotion.Joie ? glowColor : Color.white);
 
         switch (emotion)
         {
@@ -73,8 +62,6 @@ public class EmotionAuraController : MonoBehaviour
 
             case Emotion.Joie:
                 lightParticles.Play();
-                SetPlayerJoyGlow();
-
                 break;
 
             case Emotion.Stress:
@@ -97,30 +84,5 @@ public class EmotionAuraController : MonoBehaviour
         glitchParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
-    void SetPlayerNormal()
-    {
-        playerRenderer.materials = new Material[]
-        {
-        normalMaterial
-        };
-
-        isJoyGlowActive = false;
-    }
-
-    void SetPlayerJoyGlow()
-    {
-      
-        playerRenderer.materials = new Material[]
-        {
-        normalMaterial,
-        glowMaterial
-        };
-
-        
-        glowMaterial.SetColor("_EmissionColor", glowColor );
-
-        
-        isJoyGlowActive = true;
-    }
 
 }

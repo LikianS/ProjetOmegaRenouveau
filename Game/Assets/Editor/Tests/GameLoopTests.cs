@@ -21,7 +21,9 @@ public class GameLoopTests
 {
     private const string World = "Design world";
     private const string House = "House Interior";
-    private static readonly string[] Rooms = { "MirrorScene 1", "MirrorScene 2", "DonjonMob", "Armure enigme" };
+    private static readonly string[] Rooms = { "MirrorScene 1", "MirrorScene 2", "DonjonMob", "Armure enigme",
+        "DonjonArene", "DonjonPieges", "DonjonCristaux", "DonjonRunes" };
+    private static readonly string[] Dungeons = { "Fire", "Water", "Earth", "Air", "DeepFire", "DeepWater", "DeepEarth", "DeepAir" };
 
     private bool optionsEnabled;
     private EnterPlayModeOptions options;
@@ -126,6 +128,8 @@ public class GameLoopTests
     private IEnumerator StartGame()
     {
         yield return Press(Key.Enter);
+        if (HeroSelect.IsOpen)
+            yield return Press(Key.Enter); // première partie : valide le chevalier
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
     }
@@ -574,7 +578,7 @@ public class GameLoopTests
     {
         yield return Play(World);
         yield return StartGame();
-        foreach (string dungeon in new[] { "Fire", "Water", "Earth", "Air" })
+        foreach (string dungeon in Dungeons)
         {
             var world = Object.FindAnyObjectByType<ChunkManager>();
             Vector3 entrance = (Vector3)typeof(ChunkManager).GetField("dungeon" + dungeon).GetValue(world);
@@ -609,13 +613,12 @@ public class GameLoopTests
     }
 
     [UnityTest, Timeout(400000)]
-    public IEnumerator FourDungeons_LeadToVictory() => Flatten(FourDungeons_LeadToVictorySteps());
+    public IEnumerator EveryDungeon_LeadsToVictory() => Flatten(EveryDungeon_LeadsToVictorySteps());
 
-    private IEnumerator FourDungeons_LeadToVictorySteps()
+    private IEnumerator EveryDungeon_LeadsToVictorySteps()
     {
         yield return Play(World);
         yield return StartGame();
-        string[] dungeons = { "Fire", "Water", "Earth", "Air" };
 
         // Un coffre déjà vidé reste présent (la salle en dépend) mais ne rapporte plus rien.
         yield return Travel("DonjonMob");
@@ -628,14 +631,12 @@ public class GameLoopTests
         Assert.AreEqual(gold, Stats.baseStats.gold, "un coffre ne paie qu'une fois");
         yield return Travel(World);
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < Rooms.Length; i++)
         {
-            GameProgress.CurrentDungeon = dungeons[i];
+            GameProgress.CurrentDungeon = Dungeons[i];
             yield return Travel(Rooms[i]);
-            foreach (var enemy in Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None))
-                enemy.TakeDamage(100000);
-            foreach (var enemy in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
-                enemy.TakeDamage(100000, Vector3.zero, 0f);
+            yield return ReachGoals();
+            KillAll();
             CollectAll();
             gold = Stats.baseStats.gold;
             yield return Arrive(House);
@@ -650,7 +651,142 @@ public class GameLoopTests
         yield return Until(() => !GameFlow.VictoryOpen, "écran de fin fermé");
         Assert.AreEqual(1f, Time.timeScale);
         Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
-        Assert.AreEqual(8 * 100 + 4 * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
+        Assert.AreEqual(13 * 100 + Rooms.Length * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
+    }
+
+    private static void KillAll()
+    {
+        foreach (var enemy in Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None))
+            enemy.TakeDamage(100000);
+        foreach (var enemy in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+            enemy.TakeDamage(100000, Vector3.zero, 0f);
+    }
+
+    /// <summary>Accomplit l'objectif de la salle par ses propres règles : vagues, cristaux ou runes.</summary>
+    private IEnumerator ReachGoals()
+    {
+        RoomGoal goal = RoomGoal.Current;
+        if (goal == null)
+            yield break;
+
+        if (goal.reward != null)
+            Assert.IsFalse(goal.reward.activeInHierarchy, "le coffre reste caché jusqu'à la fin");
+        if (goal is RuneSequence runes)
+        {
+            // Une erreur réveille un gardien et recommence la manche, sans bloquer l'énigme.
+            yield return Until(() => runes.Expected >= 0, "runes montrées");
+            MovePlayer(runes.plates[(runes.Expected + 1) % runes.plates.Length].transform.position + Vector3.up * 1.2f);
+            yield return Until(() => runes.Expected < 0, "erreur signalée");
+            yield return Wait(0.2f);
+            Assert.AreEqual(1, Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None).Length, "gardien réveillé");
+        }
+
+        float limit = Time.realtimeSinceStartup + 90f;
+        while (!goal.IsDone && Time.realtimeSinceStartup < limit)
+        {
+            if (goal is WaveArena)
+                KillAll();
+            else if (goal is CrystalGate)
+                MovePlayer(Object.FindAnyObjectByType<Crystal>().transform.position);
+            else if (goal is RuneSequence puzzle && puzzle.Expected >= 0)
+                MovePlayer(puzzle.plates[puzzle.Expected].transform.position + Vector3.up * 1.2f);
+            Stats.currentHealth = Stats.baseStats.maxHealth;
+            yield return Wait(0.3f);
+        }
+        Assert.IsTrue(goal.IsDone, goal.Objective);
+        if (goal.reward != null)
+            Assert.IsTrue(goal.reward.activeInHierarchy, "coffre révélé");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator TrapRoom_HurtsButCanBeDashed() => Flatten(TrapSteps());
+
+    private IEnumerator TrapSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel("DonjonPieges");
+        Assert.Greater(Object.FindObjectsByType<Hazard>(FindObjectsSortMode.None).Length, 10);
+        var player = Object.FindAnyObjectByType<PlayerController>();
+
+        Hazard spikes = Object.FindObjectsByType<Hazard>(FindObjectsSortMode.None).First(h => h.snaps);
+        Vector3 tile = spikes.transform.position;
+        int health = Stats.CurrentHealth;
+        MovePlayer(new Vector3(tile.x, 1.2f, tile.z));
+        yield return Until(() => Stats.CurrentHealth < health, "piqué par les pics", 6f);
+        Assert.AreEqual(health - Mathf.RoundToInt(spikes.damage * (1f - Hero.Current.armor)), Stats.CurrentHealth);
+
+        // Les ennemis et les coffres de la salle sont accessibles depuis l'entrée.
+        MovePlayer(new Vector3(0f, 1.2f, 0f));
+        var path = new UnityEngine.AI.NavMeshPath();
+        foreach (var chest in Object.FindObjectsByType<Collectible>(FindObjectsSortMode.None))
+        {
+            UnityEngine.AI.NavMesh.SamplePosition(chest.transform.position, out var end, 3f, UnityEngine.AI.NavMesh.AllAreas);
+            UnityEngine.AI.NavMesh.SamplePosition(Vector3.zero, out var start, 3f, UnityEngine.AI.NavMesh.AllAreas);
+            UnityEngine.AI.NavMesh.CalculatePath(start.position, end.position, UnityEngine.AI.NavMesh.AllAreas, path);
+            Assert.AreEqual(UnityEngine.AI.NavMeshPathStatus.PathComplete, path.status);
+        }
+        Assert.IsFalse(player.IsDashing);
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Heroes_FightWithTheirOwnWeaponAndSkill() => Flatten(HeroSteps());
+
+    private IEnumerator HeroSteps()
+    {
+        yield return Play(World);
+        yield return Press(Key.Enter);
+        Assert.IsTrue(HeroSelect.IsOpen, "le choix du héros précède la première partie");
+        yield return Press(Key.RightArrow);
+        yield return Press(Key.Enter);
+        yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
+        Assert.AreEqual(Hero.Archer, Hero.Current.id);
+        Assert.AreEqual("Arc", Stats.equippedWeapon.weaponName);
+
+        yield return Travel("DonjonMob");
+        Assert.AreEqual(Hero.Archer, Hero.Current.id, "la classe suit le joueur");
+        foreach (var other in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+            other.gameObject.SetActive(false);
+        var enemies = Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None);
+        foreach (var other in enemies.Skip(1))
+            other.gameObject.SetActive(false);
+        MeleeEnemyController target = enemies[0];
+        target.agent.enabled = false;
+        target.enabled = false;
+        var health = typeof(MeleeEnemyController).GetField("currentHealth", BindingFlags.Instance | BindingFlags.NonPublic);
+        health.SetValue(target, 100000);
+
+        // L'espace le plus dégagé autour du joueur, pour que rien n'arrête les tirs.
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        Vector3 ahead = Enumerable.Range(0, 16).Select(i => Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward)
+            .OrderByDescending(d => Physics.SphereCast(player.transform.position + d, 0.3f, d, out var wall, 12f) ? wall.distance : 12f).First();
+        foreach (Hero hero in Hero.All)
+        {
+            Stats.ChooseHero(hero.id);
+            Assert.AreEqual(hero.weapons[0], Stats.equippedWeapon.weaponName);
+            yield return Wait(0.3f);
+            Assert.AreEqual(1, player.GetComponentsInChildren<HeroRig>().Length, "un seul modèle affiché");
+            Stats.currentStamina = Stats.baseStats.maxStamina;
+            foreach (bool skill in new[] { false, true })
+            {
+                target.transform.position = player.transform.position + ahead * 1.8f - Vector3.up;
+                player.transform.rotation = Quaternion.LookRotation(ahead);
+                Physics.SyncTransforms();
+                int before = (int)health.GetValue(target);
+                if (skill)
+                {
+                    typeof(PlayerController).GetField("skillReadyTime", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, 0f);
+                    Assert.IsTrue(player.UseSkill(), $"compétence de {hero.id}");
+                    Assert.IsFalse(player.UseSkill(), "pas deux fois de suite");
+                }
+                else
+                {
+                    typeof(PlayerController).GetMethod("HandleAttack", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(player, null);
+                }
+                yield return Until(() => (int)health.GetValue(target) < before, $"{hero.id} touche (compétence : {skill})", 3f);
+                yield return Wait(1.2f);
+            }
+        }
     }
 
     private static int CollectAll()
@@ -729,6 +865,29 @@ public class GameLoopTests
         yield return Travel(House);
         Assert.AreEqual(left - 7, Object.FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None).Length);
         Assert.AreEqual(left - 7, AchievementPickup.Remaining);
+
+        // La moitié rangée ouvre les portes, tout ranger rapporte la récompense une seule fois.
+        HomeLife home = HomeLife.Instance;
+        Assert.IsTrue(home.doors.All(d => d.activeSelf), "portes fermées au début");
+        int gold = Stats.baseStats.gold;
+        foreach (var pickup in Object.FindObjectsByType<AchievementPickup>(FindObjectsSortMode.None))
+        {
+            pickup.Collect();
+            home.OnTidied(pickup.transform.position);
+        }
+        Assert.IsTrue(home.doors.All(d => !d.activeSelf), "portes ouvertes");
+        Assert.AreEqual(gold + HomeLife.TidyGold, Stats.baseStats.gold);
+        home.OnTidied(Vector3.zero);
+        Assert.AreEqual(gold + HomeLife.TidyGold, Stats.baseStats.gold);
+
+        // Le lit : repos valable pour la sortie suivante.
+        home.Rest();
+        yield return Until(() => GameProgress.Data.rested, "repos", 4f);
+        yield return Wait(2.2f);
+        yield return Travel(World);
+        Assert.IsTrue(GameProgress.Data.rested);
+        yield return Travel(House);
+        Assert.IsFalse(GameProgress.Data.rested);
     }
 
     [UnityTest, Timeout(180000)]
@@ -744,9 +903,11 @@ public class GameLoopTests
         var spider = Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None)[0];
 
         // Garde : bloque dès le premier coup, plus rien une fois relâchée.
+        int hit = Mathf.RoundToInt(10 * (1f - Hero.Current.armor));
+        Assert.Less(hit, 10, "l'armure du chevalier absorbe une part du coup");
         int health = Stats.CurrentHealth;
         Assert.IsFalse(player.TakeDamage(10));
-        Assert.AreEqual(health - 10, Stats.CurrentHealth);
+        Assert.AreEqual(health - hit, Stats.CurrentHealth);
         Mouse mouse = InputSystem.AddDevice<Mouse>();
         InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
         yield return Until(() => Get<bool>(player, "isParrying"), "garde levée");
@@ -760,14 +921,14 @@ public class GameLoopTests
         yield return Until(() => !Get<bool>(player, "isParrying"), "garde baissée");
         health = Stats.CurrentHealth;
         player.TakeDamage(10);
-        Assert.AreEqual(health - 10, Stats.CurrentHealth, "la garde relâchée ne protège plus");
+        Assert.AreEqual(health - hit, Stats.CurrentHealth, "la garde relâchée ne protège plus");
         InputSystem.RemoveDevice(mouse);
 
         // Un tir ne blesse qu'une fois, même s'il touche plusieurs colliders du joueur.
         yield return Wait(0.8f);
         health = Stats.CurrentHealth;
         var shot = Object.Instantiate(spider.projectilePrefab, player.transform.position, Quaternion.identity).GetComponent<Projectile>();
-        int shotDamage = shot.damage;
+        int shotDamage = Mathf.RoundToInt(shot.damage * (1f - Hero.Current.armor));
         yield return Until(() => shot == null, "tir reçu", 3f);
         Assert.AreEqual(health - shotDamage, Stats.CurrentHealth);
 
@@ -827,13 +988,25 @@ public class GameLoopTests
         yield return Play(World);
         yield return StartGame();
         ShopManager shop = ShopManager.Instance;
-        var visual = Stats.GetComponent<WeaponVisual>();
+        var visual = Stats.GetComponent<HeroVisual>();
         yield return Wait(0.3f); // délai de répétition de la navigation
         foreach (var config in shop.shopConfigurations.Where(c => c.targetType == ShopManager.ShopConfiguration.TargetType.WeaponStats && c.shopType != "Sword"))
         {
+            string user = Hero.All.First(h => h.CanUse(config.targetWeaponName)).id;
+            Stats.ChooseHero(Hero.All.First(h => !h.CanUse(config.targetWeaponName)).id);
             shop.OpenShop(config.shopType);
             yield return null;
             yield return Press(Key.UpArrow); // dernière ligne : équiper
+            yield return Press(Key.E);
+            Assert.AreNotEqual(config.targetWeaponName, Stats.equippedWeapon.weaponName, "arme d'une autre classe refusée");
+            yield return Press(Key.Escape);
+            yield return Wait(0.25f);
+
+            Stats.ChooseHero(user);
+            Stats.EquipWeapon(Stats.GetWeaponByName(Hero.Current.weapons.First(w => w != config.targetWeaponName)));
+            shop.OpenShop(config.shopType);
+            yield return null;
+            yield return Press(Key.UpArrow);
             yield return Press(Key.E);
             Assert.AreEqual(config.targetWeaponName, Stats.equippedWeapon.weaponName);
             Assert.IsNotNull(Get<GameObject>(visual, "model"), $"modèle de {config.targetWeaponName}");
@@ -841,6 +1014,7 @@ public class GameLoopTests
             yield return Wait(0.25f);
         }
 
+        Stats.ChooseHero(Hero.Archer);
         WeaponStats bow = Stats.GetWeaponByName("Arc");
         Stats.EquipWeapon(bow);
         bow.criticalHitRate = 1f;

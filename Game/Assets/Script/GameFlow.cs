@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using Cinemachine;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -73,7 +72,10 @@ public class GameFlow : MonoBehaviour
         playerInput = GameInput.FindPlayerInput();
         PairDevices();
         if (scene.name != "Design world")
+        {
             KeepCameraInsideRoom();
+            StartCoroutine(LookAhead());
+        }
 
         // Les salles des miroirs n'ont pas d'EventSystem : la souris et les réglages du son y seraient inertes.
         if (mode == LoadSceneMode.Single && FindAnyObjectByType<EventSystem>() == null)
@@ -84,6 +86,20 @@ public class GameFlow : MonoBehaviour
             AnnounceDungeon = false;
             StartCoroutine(AnnounceProgress());
         }
+    }
+
+    /// <summary>À l'entrée d'une salle, place la caméra derrière le joueur plutôt que face à lui.</summary>
+    private static IEnumerator LookAhead()
+    {
+        yield return null;
+        var player = FindAnyObjectByType<PlayerController>();
+        if (player == null)
+            yield break;
+
+        Vector3 target = player.transform.position + Vector3.up;
+        Vector3 eye = target - player.transform.forward * 4f + Vector3.up;
+        foreach (CinemachineFreeLook camera in FindObjectsByType<CinemachineFreeLook>(FindObjectsSortMode.None))
+            camera.ForceCameraPosition(eye, Quaternion.LookRotation(target - eye));
     }
 
     /// <summary>Dans les donjons, rapproche la caméra du joueur au lieu de la laisser dans un mur.</summary>
@@ -162,41 +178,24 @@ public class GameFlow : MonoBehaviour
 
     private static GameObject BuildVictoryScreen()
     {
-        var root = new GameObject("VictoryScreen", typeof(Canvas), typeof(CanvasScaler));
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1000;
-        var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        RectTransform root = UIKit.Canvas("VictoryScreen", 1000);
+        UIKit.Stretch(UIKit.Image(root, "Background", null, new Color(0.04f, 0.04f, 0.07f, 0.94f)));
+        Image panel = UIKit.Image(root, "Panel", UITheme.Get.panel, Color.white);
+        UIKit.Place(panel, Vector2.one * 0.5f, Vector2.zero, new Vector2(1300f, 720f));
+        UIKit.Place(UIKit.Image(panel.transform, "Icon", UITheme.Get.gate, Color.white),
+            new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
-        var background = new GameObject("Background", typeof(Image));
-        background.transform.SetParent(root.transform, false);
-        background.GetComponent<Image>().color = new Color(0.04f, 0.04f, 0.07f, 0.94f);
-        Stretch(background.GetComponent<RectTransform>(), 0f, 1f);
-
-        AddText(root.transform, "Le Refuge est sauvé", 96f, 0.55f, 0.85f);
-        AddText(root.transform, "Les quatre donjons sont terminés.\nMerci d'avoir joué !", 44f, 0.3f, 0.55f);
-        AddText(root.transform, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 30f, 0.08f, 0.2f);
-        return root;
+        AddText(panel, "Le Refuge est sauvé", 84f, UITheme.Gold, 80f);
+        AddText(panel, $"Les {GameProgress.DungeonCount} donjons sont terminés.\nMerci d'avoir joué !", 44f, UITheme.Cream, -70f);
+        AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 30f, UITheme.Muted, -270f);
+        return root.gameObject;
     }
 
-    private static void AddText(Transform parent, string text, float size, float bottom, float top)
+    private static void AddText(Image panel, string text, float size, Color color, float y)
     {
-        var label = new GameObject("Text", typeof(TextMeshProUGUI));
-        label.transform.SetParent(parent, false);
-        var tmp = label.GetComponent<TextMeshProUGUI>();
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.alignment = TextAlignmentOptions.Center;
-        Stretch(tmp.rectTransform, bottom, top);
+        UIKit.Place(UIKit.Text(panel.transform, "Text", text, size, color),
+            Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(1200f, 150f));
     }
 
-    private static void Stretch(RectTransform rect, float bottom, float top)
-    {
-        rect.anchorMin = new Vector2(0f, bottom);
-        rect.anchorMax = new Vector2(1f, top);
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
+
 }

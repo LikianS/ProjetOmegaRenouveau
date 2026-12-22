@@ -79,8 +79,7 @@ public class PauseMenuManager : MonoBehaviour
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && selectionArrow != null)
         {
-            selectionArrow.gameObject.SetActive(true);
-            selectionArrow.position = pauseMenuButtons[currentIndex].transform.position + Vector3.left * 150f;
+            UIKit.Highlight(pauseMenuButtons, currentIndex, selectionArrow);
         }
     }
 
@@ -139,8 +138,7 @@ public class PauseMenuManager : MonoBehaviour
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && selectionArrow != null)
         {
-            selectionArrow.gameObject.SetActive(true);
-            selectionArrow.position = pauseMenuButtons[currentIndex].transform.position + Vector3.left * 150f;
+            UIKit.Highlight(pauseMenuButtons, currentIndex, selectionArrow);
         }
 
         if (GameInput.CancelPressed)

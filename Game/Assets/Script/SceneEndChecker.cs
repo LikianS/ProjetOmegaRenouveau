@@ -17,6 +17,7 @@ public class SceneEndChecker : MonoBehaviour
             yield return wait;
         }
         while (ScreenFader.IsFading
+               || RoomGoal.Current != null
                || GameObject.FindWithTag("Enemy") != null
                || GameObject.FindWithTag("Collectible") != null);
 

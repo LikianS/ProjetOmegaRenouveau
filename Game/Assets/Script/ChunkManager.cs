@@ -27,12 +27,18 @@ public class ChunkManager : MonoBehaviour
     public Vector3 dungeonWater = new Vector3(-60, 0, -60);
     public Vector3 dungeonEarth = new Vector3(60, 0, 60);
     public Vector3 dungeonAir = new Vector3(-60, 0, 60);
+
+    [Header("Donjons lointains, un par biome")]
+    public Vector3 dungeonDeepFire = new Vector3(100, 0, -100);
+    public Vector3 dungeonDeepWater = new Vector3(-100, 0, -100);
+    public Vector3 dungeonDeepEarth = new Vector3(100, 0, 100);
+    public Vector3 dungeonDeepAir = new Vector3(-100, 0, 100);
     
     // Système de chunks
     private Dictionary<Vector2Int, WorldChunk> activeChunks = new Dictionary<Vector2Int, WorldChunk>();
     private readonly List<Vector2Int> pendingChunks = new List<Vector2Int>();
     private Vector2Int lastPlayerChunk;
-    private Dictionary<BiomeProfile.BiomeType, Vector3> dungeonPositions;
+    private List<DungeonSite> dungeonSites;
     private BiomeProfile[] biomesArray;
     
     void Start()
@@ -45,12 +51,16 @@ public class ChunkManager : MonoBehaviour
         biomesArray = new BiomeProfile[] { biomeWater, biomeFire, biomeEarth, biomeAir };
         
         // Configuration des positions de donjons
-        dungeonPositions = new Dictionary<BiomeProfile.BiomeType, Vector3>
+        dungeonSites = new List<DungeonSite>
         {
-            { BiomeProfile.BiomeType.Fire, dungeonFire },
-            { BiomeProfile.BiomeType.Water, dungeonWater },
-            { BiomeProfile.BiomeType.Earth, dungeonEarth },
-            { BiomeProfile.BiomeType.Air, dungeonAir }
+            new DungeonSite("Fire", BiomeProfile.BiomeType.Fire, dungeonFire),
+            new DungeonSite("Water", BiomeProfile.BiomeType.Water, dungeonWater),
+            new DungeonSite("Earth", BiomeProfile.BiomeType.Earth, dungeonEarth),
+            new DungeonSite("Air", BiomeProfile.BiomeType.Air, dungeonAir),
+            new DungeonSite("DeepFire", BiomeProfile.BiomeType.Fire, dungeonDeepFire),
+            new DungeonSite("DeepWater", BiomeProfile.BiomeType.Water, dungeonDeepWater),
+            new DungeonSite("DeepEarth", BiomeProfile.BiomeType.Earth, dungeonDeepEarth),
+            new DungeonSite("DeepAir", BiomeProfile.BiomeType.Air, dungeonDeepAir)
         };
         
         // Création du matériau par défaut si non assigné
@@ -208,7 +218,7 @@ public class ChunkManager : MonoBehaviour
             seed: seed,
             biomes: biomesArray,
             villageRad: villageRadius,
-            dPos: dungeonPositions
+            dPos: dungeonSites
         );
         
         // AJOUT DU NAVMESH DYNAMIQUE (Nécessite le package "AI Navigation")
@@ -268,11 +278,11 @@ public class ChunkManager : MonoBehaviour
         Gizmos.DrawWireSphere(Vector3.zero, villageRadius);
         
         // Dessine les donjons avec leurs noms
-        if (dungeonPositions != null)
+        if (dungeonSites != null)
         {
-            foreach (var entry in dungeonPositions)
+            foreach (DungeonSite site in dungeonSites)
             {
-                switch (entry.Key)
+                switch (site.biome)
                 {
                     case BiomeProfile.BiomeType.Fire:
                         Gizmos.color = Color.red;
@@ -287,8 +297,8 @@ public class ChunkManager : MonoBehaviour
                         Gizmos.color = Color.white;
                         break;
                 }
-                Gizmos.DrawWireSphere(entry.Value, 5f);
-                Gizmos.DrawLine(entry.Value, entry.Value + Vector3.up * 10f);
+                Gizmos.DrawWireSphere(site.position, 5f);
+                Gizmos.DrawLine(site.position, site.position + Vector3.up * 10f);
             }
         }
     }

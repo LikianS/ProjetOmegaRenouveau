@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -22,6 +23,7 @@ public class DualAnimPlayerController : MonoBehaviour
     private Collectible interactableCollectible;
     private AchievementPickup interactablePickup;
     private Teleporter interactableTeleporter;
+    private HomeSpot interactableSpot;
 
     [Header("Détection d'interaction")]
     public float interactDistance = 2f;
@@ -102,7 +104,9 @@ public class DualAnimPlayerController : MonoBehaviour
                 if (playerStats.baseStats.achievement >= cost)
                 {
                     playerStats.AddAchievement(-cost);
+                    Vector3 place = interactablePickup.transform.position;
                     interactablePickup.Collect();
+                    HomeLife.Instance.OnTidied(place);
                     if (GameManager.Instance != null)
                         GameManager.Instance.SaveGame();
                     interactablePickup = null;
@@ -110,8 +114,13 @@ public class DualAnimPlayerController : MonoBehaviour
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction("Pas assez de points d'achievement !");
+                    InteractionManager.Instance.ShowInteraction("Pas assez de points de succès !");
                 }
+                return;
+            }
+            if (interactableSpot != null)
+            {
+                interactableSpot.Use();
                 return;
             }
             if (interactableTeleporter != null)
@@ -130,52 +139,81 @@ public class DualAnimPlayerController : MonoBehaviour
         }
     }
 
+    /// <summary>Objet visé devant soi, ou à défaut le plus proche de ceux que l'on touche déjà.</summary>
+    private Collider FindTarget()
+    {
+        Vector3 chest = transform.position + Vector3.up * 0.5f;
+        if (Physics.SphereCast(chest, interactSphereRadius, transform.forward, out RaycastHit hit, interactDistance)
+            && IsInteractable(hit.collider))
+            return hit.collider;
+
+        // Un SphereCast ignore les objets dans lesquels il commence : ceux contre lesquels on est collé.
+        Vector3 near = chest + transform.forward * 0.4f;
+        return Physics.OverlapSphere(near, interactSphereRadius + 0.2f)
+            .Where(IsInteractable)
+            .OrderBy(c => (c.bounds.ClosestPoint(near) - near).sqrMagnitude)
+            .FirstOrDefault();
+    }
+
+    private static bool IsInteractable(Collider item) =>
+        item.GetComponent<Collectible>() != null || item.GetComponent<AchievementPickup>() != null
+        || item.GetComponent<Teleporter>() != null || item.GetComponentInParent<HomeSpot>() != null;
+
     private void DetectInteractableInFront()
     {
         interactableCollectible = null;
         interactablePickup = null;
         interactableTeleporter = null;
+        interactableSpot = null;
 
         if (ShopManager.IsOpen)
             return;
 
-        Ray ray = new Ray(transform.position + Vector3.up * 0.5f, transform.forward);
-        RaycastHit hit;
-        if (Physics.SphereCast(ray, interactSphereRadius, out hit, interactDistance))
+        Collider target = FindTarget();
+        if (target != null)
         {
-            var collectible = hit.collider.GetComponent<Collectible>();
+            var collectible = target.GetComponent<Collectible>();
             if (collectible != null)
             {
                 interactableCollectible = collectible;
-                InteractionManager.Instance.ShowInteraction($"Appuyez sur {GameInput.InteractLabel} pour ramasser {collectible.Label}");
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {collectible.Label}");
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(collectible.transform.position + Vector3.up * 1.5f);
                 return;
             }
-            var pickup = hit.collider.GetComponent<AchievementPickup>();
+            var pickup = target.GetComponent<AchievementPickup>();
             if (pickup != null)
             {
                 interactablePickup = pickup;
                 if (playerStats.baseStats.achievement >= pickup.achievementCost)
                 {
                     InteractionManager.Instance.ShowInteraction(
-                        $"Appuyez sur {GameInput.InteractLabel} pour ramasser (coût : {pickup.achievementCost} achievement)");
+                        $"Appuyer sur {GameInput.InteractLabel} pour ramasser (coût : {pickup.achievementCost} succès)");
                 }
                 else
                 {
                     InteractionManager.Instance.ShowInteraction(
-                        $"Pas assez de points d'achievement ({pickup.achievementCost} requis)");
+                        $"Pas assez de points de succès ({pickup.achievementCost} requis)");
                 }
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(pickup.transform.position + Vector3.up * 1.5f);
                 return;
             }
-            var teleporter = hit.collider.GetComponent<Teleporter>();
+            var spot = target.GetComponentInParent<HomeSpot>();
+            if (spot != null)
+            {
+                interactableSpot = spot;
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour {spot.action}");
+                promptShown = true;
+                InteractionManager.Instance.PositionInteractionUI(target.bounds.center + Vector3.up);
+                return;
+            }
+            var teleporter = target.GetComponent<Teleporter>();
             if (teleporter != null)
             {
                 interactableTeleporter = teleporter;
                 InteractionManager.Instance.ShowInteraction(
-                    $"Appuyez sur {GameInput.InteractLabel} pour vous téléporter vers {teleporter.sceneName}");
+                    $"Appuyer sur {GameInput.InteractLabel} pour rejoindre {teleporter.destination}");
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(teleporter.transform.position + Vector3.up * 1.5f);
                 return;

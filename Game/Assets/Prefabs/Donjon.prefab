@@ -50,6 +50,10 @@ MonoBehaviour:
   - MirrorScene 2
   - DonjonMob
   - Armure enigme
+  - DonjonArene
+  - DonjonPieges
+  - DonjonCristaux
+  - DonjonRunes
 --- !u!65 &3477478155534565639
 BoxCollider:
   m_ObjectHideFlags: 0

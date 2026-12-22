@@ -137,7 +137,7 @@ public class QuestManager : MonoBehaviour
             playerStats.IncreaseStat(reward.statName, reward.value);
         }
 
-        rewardText.text = $"Récompenses :\nOr : {quest.goldReward}\nPoints d'achievement : {quest.achievementPointsReward}";
+        rewardText.text = $"Récompenses :\nOr : {quest.goldReward}\nSuccès : {quest.achievementPointsReward}";
         foreach (var reward in quest.statRewards)
         {
             rewardText.text += $"\n{reward.statName} : +{reward.value}";
@@ -184,6 +184,9 @@ public class QuestManager : MonoBehaviour
                 Destroy(child.gameObject);
         }
 
+        // Pas de cadre vide quand aucune quête n'est en cours.
+        questListContainer.gameObject.SetActive(activeQuests.Count > 0);
+
         foreach (var quest in activeQuests)
         {
             if (questItemPrefab == null || questListContainer == null)
@@ -202,7 +205,7 @@ public class QuestManager : MonoBehaviour
     private static string Describe(QuestDataScriptable quest)
     {
         List<QuestStep> remaining = quest.steps.FindAll(s => !s.isCompleted);
-        string title = $"<b>{quest.questName}</b> ({quest.steps.Count - remaining.Count}/{quest.steps.Count})\n";
+        string title = $"<color=#FFD166><b>{quest.questName}</b></color> ({quest.steps.Count - remaining.Count}/{quest.steps.Count})\n";
         if (remaining.Count == 0)
             return title + "Terminé";
 

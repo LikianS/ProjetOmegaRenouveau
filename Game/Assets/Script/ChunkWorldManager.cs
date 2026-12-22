@@ -19,7 +19,7 @@ public class ChunkWorldManager : MonoBehaviour
     public BiomeProfile biomeEarth;
     public BiomeProfile biomeAir;
 
-    private Dictionary<BiomeProfile.BiomeType, Vector3> dungeonPositions = new Dictionary<BiomeProfile.BiomeType, Vector3>();
+    private readonly List<DungeonSite> dungeonPositions = new List<DungeonSite>();
 
     void Start()
     {
@@ -59,7 +59,7 @@ public class ChunkWorldManager : MonoBehaviour
     {
         float x = Mathf.Cos(angle) * dist;
         float z = Mathf.Sin(angle) * dist;
-        dungeonPositions.Add(type, new Vector3(x, 0, z)); 
+        dungeonPositions.Add(new DungeonSite(type.ToString(), type, new Vector3(x, 0, z))); 
     }
 
     void CreateChunk(int x, int z, BiomeProfile[] biomes)
@@ -89,7 +89,7 @@ public class ChunkWorldManager : MonoBehaviour
             {
                 Gizmos.color = Color.red;
                 // Dessine une sphère à la position du donjon
-                Vector3 target = entry.Value;
+                Vector3 target = entry.position;
                 Gizmos.DrawWireSphere(target, 10f); 
                 // Dessine une ligne depuis le centre du monde (0,0)
                 Gizmos.DrawLine(Vector3.zero, target);

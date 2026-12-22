@@ -19,6 +19,7 @@ public class ControlsPanelUI : MonoBehaviour
         "Courir<pos=55%>Maj gauche\n" +
         "Esquiver<pos=55%>Espace\n" +
         "Attaquer / Parer<pos=55%>Clic gauche / droit\n" +
+        "Compétence<pos=55%>C\n" +
         "Verrouiller une cible<pos=55%>F\n" +
         "Interagir, parler<pos=55%>E\n" +
         "Énigmes<pos=55%>A et R\n" +
@@ -32,6 +33,7 @@ public class ControlsPanelUI : MonoBehaviour
         "Courir<pos=55%>Clic stick gauche\n" +
         "Esquiver<pos=55%>X\n" +
         "Attaquer / Parer<pos=55%>A / B\n" +
+        "Compétence<pos=55%>LB\n" +
         "Verrouiller une cible<pos=55%>RT\n" +
         "Interagir, parler<pos=55%>A\n" +
         "Énigmes<pos=55%>LT et RT\n" +
@@ -84,7 +86,7 @@ public class ControlsPanelUI : MonoBehaviour
         rect.anchorMax = model.anchorMax;
         rect.anchoredPosition = model.anchoredPosition;
         rect.sizeDelta = model.sizeDelta;
-        page.GetComponent<Image>().color = new Color(0.12f, 0.08f, 0.05f, 0.9f);
+        page.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.25f);
 
         var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.gameObject.layer = gameObject.layer;
@@ -93,6 +95,8 @@ public class ControlsPanelUI : MonoBehaviour
         label.rectTransform.anchorMax = Vector2.one;
         label.rectTransform.offsetMin = new Vector2(60f, 20f);
         label.rectTransform.offsetMax = new Vector2(-40f, -20f);
+        label.font = UITheme.Get.font;
+        label.color = UITheme.Cream;
         label.enableAutoSizing = true;
         label.fontSizeMin = 14f;
         label.fontSizeMax = 32f;

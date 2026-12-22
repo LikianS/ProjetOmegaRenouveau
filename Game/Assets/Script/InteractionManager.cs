@@ -25,8 +25,11 @@ public class InteractionManager : MonoBehaviour
     {
         if (interactionPrompt != null && interactionText != null)
         {
-            interactionText.text = prompt;
+            string key = GameInput.InteractLabel;
+            interactionText.text = prompt.Replace($" {key} ", $" <color=#FFD166><b>{key}</b></color> ");
             interactionPrompt.SetActive(true);
+            // Le cadre épouse le texte ; sa taille doit être connue avant de le placer.
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)interactionPrompt.transform);
         }
     }
 

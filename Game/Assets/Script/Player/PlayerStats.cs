@@ -152,7 +152,7 @@ public class PlayerStats : MonoBehaviour
     public float CurrentStamina => currentStamina;
 
     public float AttackSpeedMultiplier => equippedWeapon != null ? equippedWeapon.attackSpeed : 1f;
-    public float SpeedMultiplier => 1f + (baseStats.movementSpeed - 1f) * 0.05f;
+    public float SpeedMultiplier => (1f + (baseStats.movementSpeed - 1f) * 0.05f) * Hero.Current.speed;
     public float DamageMultiplier => equippedWeapon != null ? equippedWeapon.damage : 1f;
     public const int CriticalMultiplier = 2;
 
@@ -227,7 +227,8 @@ public class PlayerStats : MonoBehaviour
         availableWeapons.Add(new WeaponStats("Arc", 30, 0.2f, 1.5f, 0.3f, 10f, 60, 0.4f, 2f, 0.6f));
         availableWeapons.Add(new WeaponStats("Épée", 40, 0.15f, 1f, 0.25f, 2f, 80, 0.35f, 1.5f, 0.5f));
         availableWeapons.Add(new WeaponStats("Dague", 25, 0.3f, 2f, 0.4f, 1.5f, 50, 0.5f, 2.5f, 0.7f));
-        equippedWeapon = availableWeapons[2];
+        availableWeapons.Add(new WeaponStats("Bâton", 30, 0.1f, 1f, 0.15f, 9f, 60, 0.35f, 1.6f, 0.4f));
+        equippedWeapon = GetWeaponByName(Hero.Current.weapons[0]);
         OnWeaponChanged?.Invoke();
     }
 
@@ -257,11 +258,13 @@ public class PlayerStats : MonoBehaviour
         UpdatePlayerStatsUI();
     }
 
+    private static float RestBonus => GameProgress.Data.rested ? 1.25f : 1f;
+
     private void RegenerateStamina()
     {
         if (Time.time - lastStaminaUseTime >= staminaRegenDelay)
         {
-            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Time.deltaTime);
+            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Hero.Current.staminaRegen * RestBonus * Time.deltaTime);
             OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
         }
     }
@@ -294,6 +297,16 @@ public class PlayerStats : MonoBehaviour
         OnWeaponChanged?.Invoke();
         UpdatePlayerStatsUI();
     }
+
+    /// <summary>Change de classe : les statistiques et les améliorations sont conservées.</summary>
+    public void ChooseHero(string id)
+    {
+        GameProgress.Data.heroClass = id;
+        EquipWeapon(Hero.Current.CanUse(equippedWeapon.weaponName)
+            ? equippedWeapon
+            : GetWeaponByName(Hero.Current.weapons[0]));
+    }
+
     public void UpdatePlayerStatsUI()
     {
         if (uiManager == null)
@@ -367,8 +380,10 @@ public class PlayerStats : MonoBehaviour
         if (!string.IsNullOrEmpty(saveData.equippedWeaponName))
         {
             equippedWeapon = availableWeapons.Find(w => w.weaponName == saveData.equippedWeaponName) ?? equippedWeapon;
-            OnWeaponChanged?.Invoke();
         }
+        if (!Hero.Current.CanUse(equippedWeapon.weaponName))
+            equippedWeapon = GetWeaponByName(Hero.Current.weapons[0]);
+        OnWeaponChanged?.Invoke();
         IsLoaded = true;
         UpdatePlayerStatsUI();
     }

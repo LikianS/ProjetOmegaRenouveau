@@ -3259,31 +3259,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4775097773756241373, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4775097773756241373, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4898113039070102331, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7900563091556577339, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7900563091556577339, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 8376757206938394568, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
         type: 3}
       propertyPath: m_Name
@@ -3292,11 +3267,6 @@ PrefabInstance:
     - target: {fileID: 8376757206938394568, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
         type: 3}
       propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8539405281270514986, guid: 72ed428f0926c0045bdca1e26c2fc7fa,
-        type: 3}
-      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -7694,6 +7664,59 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   achievementCost: 10
+--- !u!1 &1852899633
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1852899635}
+  - component: {fileID: 1852899634}
+  m_Layer: 0
+  m_Name: "Vie \xE0 la maison"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1852899634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852899633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac810f4e9ac427d44a2acd3ba6d24419, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  daylight: {fileID: 326216073}
+  gloomyLight: {r: 0.3, g: 0.34, b: 0.42, a: 1}
+  sunnyLight: {r: 1, g: 0.9, b: 0.72, a: 1}
+  gloomyAmbient: {r: 0.29, g: 0.29, b: 0.33, a: 1}
+  sunnyAmbient: {r: 0.55, g: 0.5, b: 0.44, a: 1}
+  doors:
+  - {fileID: 1890058235361389725}
+  - {fileID: 3528061673520662287}
+  - {fileID: 3640221890550971910}
+--- !u!4 &1852899635
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852899633}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1867259088
 GameObject:
   m_ObjectHideFlags: 0
@@ -8605,70 +8628,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1226213932842870368, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1226213932842870368, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1226213932842870368, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 130
-      objectReference: {fileID: 0}
-    - target: {fileID: 1226213932842870368, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -305.4232
-      objectReference: {fileID: 0}
     - target: {fileID: 1937329545221856761, guid: 563d3bdc381c46940a9d231fc90b74bc,
         type: 3}
       propertyPath: m_IsActive
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2544535678580650026, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2544535678580650026, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2544535678580650026, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 130
-      objectReference: {fileID: 0}
-    - target: {fileID: 2544535678580650026, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -45
-      objectReference: {fileID: 0}
-    - target: {fileID: 3828653742854667274, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3828653742854667274, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3828653742854667274, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 159.84167
-      objectReference: {fileID: 0}
-    - target: {fileID: 3828653742854667274, guid: 563d3bdc381c46940a9d231fc90b74bc,
-        type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -152.01721
       objectReference: {fileID: 0}
     - target: {fileID: 4350304561443909296, guid: 563d3bdc381c46940a9d231fc90b74bc,
         type: 3}
@@ -9070,6 +9033,7 @@ GameObject:
   - component: {fileID: 2060442557}
   - component: {fileID: 2060442556}
   - component: {fileID: 2060442555}
+  - component: {fileID: 2060442559}
   m_Layer: 0
   m_Name: Camera
   m_TagString: MainCamera
@@ -9195,6 +9159,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 61.52, y: 0, z: 0}
+--- !u!114 &2060442559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2060442554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c065a26140c23e14c97af494727bcd61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 685363844}
+  focus: {x: -3.76, y: 0, z: -3.4}
+  minimum: {x: -3.76, y: -3.4}
+  maximum: {x: 3.6, y: 3}
 --- !u!114 &2068944290 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2385057099955432972, guid: e5a6054d319f76a41a688f05c0d0e136,
@@ -10408,6 +10388,7 @@ GameObject:
   - component: {fileID: 6808631816105236170}
   - component: {fileID: 717750744427422254}
   - component: {fileID: 9013931646215088234}
+  - component: {fileID: 9013931646215088235}
   m_Layer: 0
   m_Name: Arcade
   m_TagString: Untagged
@@ -10552,6 +10533,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6929659723263845663}
+  - component: {fileID: 6929659723263845664}
   m_Layer: 0
   m_Name: Chess
   m_TagString: Untagged
@@ -10759,6 +10741,7 @@ GameObject:
   - component: {fileID: 7566697859876472685}
   - component: {fileID: 1845399351580793842}
   - component: {fileID: 7566697859876472686}
+  - component: {fileID: 7566697859876472687}
   m_Layer: 0
   m_Name: Cooker
   m_TagString: Untagged
@@ -11550,6 +11533,7 @@ GameObject:
   - component: {fileID: 6192900279598074697}
   - component: {fileID: 8997553215479974171}
   - component: {fileID: 8997553215479974172}
+  - component: {fileID: 8997553215479974173}
   m_Layer: 0
   m_Name: Wardrobe
   m_TagString: Untagged
@@ -12639,6 +12623,7 @@ GameObject:
   - component: {fileID: 1560868075029433668}
   - component: {fileID: 1279927991808311050}
   - component: {fileID: 3247754207279705683}
+  - component: {fileID: 3247754207279705684}
   m_Layer: 0
   m_Name: Door 003
   m_TagString: Untagged
@@ -12667,6 +12652,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.19778463, y: 2.689259, z: 1.3587608}
   m_Center: {x: -0.0000023841858, y: 0, z: -0.00000071525574}
+--- !u!114 &3247754207279705684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3247754207279705682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "ouvrir la porte d'entr\xE9e"
+  thoughts:
+  - "Pas encore. Mais bient\xF4t, j'irai voir dehors."
+  isBed: 0
 --- !u!1 &3264832965150538063
 GameObject:
   m_ObjectHideFlags: 0
@@ -13689,6 +13690,7 @@ GameObject:
   - component: {fileID: 2707470129100169490}
   - component: {fileID: 6457026956001525675}
   - component: {fileID: 6457026956001525676}
+  - component: {fileID: 6457026956001525677}
   m_Layer: 0
   m_Name: Books
   m_TagString: Untagged
@@ -15404,6 +15406,7 @@ GameObject:
   - component: {fileID: 3313374521675681590}
   - component: {fileID: 2575221471444341597}
   - component: {fileID: 5652247741901432801}
+  - component: {fileID: 5652247741901432802}
   m_Layer: 0
   m_Name: Fridge
   m_TagString: Untagged
@@ -15432,6 +15435,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.9455492, y: 2.2400641, z: 0.9929586}
   m_Center: {x: -0.0000019073486, y: 0, z: 0.00000035762787}
+--- !u!114 &5652247741901432802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5652247741901432800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: ouvrir le frigo
+  thoughts:
+  - "Un citron, de la moutarde, et un yaourt d'une autre \xE9poque."
+  - "Je devrais faire des courses. Demain, peut-\xEAtre."
+  isBed: 0
 --- !u!33 &5655431494957935390
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -15922,6 +15942,7 @@ GameObject:
   - component: {fileID: 2122756164528844852}
   - component: {fileID: 1396299253717913813}
   - component: {fileID: 7152676294182966511}
+  - component: {fileID: 7152676294182966512}
   m_Layer: 0
   m_Name: Tv Unit
   m_TagString: Untagged
@@ -16043,6 +16064,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.25608546, y: 0.09843383, z: 0.32059157}
   m_Center: {x: 0.0000019073486, y: 0, z: 0.0000009536743}
+--- !u!114 &6457026956001525677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4300868251209000738}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: feuilleter les livres
+  thoughts:
+  - "\xAB Le Chevalier, l'Archer et le Mage \xBB. Je le lisais en boucle, petit."
+  isBed: 0
 --- !u!33 &6469011929264405430
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -16083,6 +16120,7 @@ GameObject:
   - component: {fileID: 7491156906783894060}
   - component: {fileID: 731184822414651647}
   - component: {fileID: 6845801317876789995}
+  - component: {fileID: 7491156906783894061}
   m_Layer: 0
   m_Name: Bed
   m_TagString: Untagged
@@ -16662,6 +16700,22 @@ Transform:
   - {fileID: 194183674491068384}
   m_Father: {fileID: 543450653484868950}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6929659723263845664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977653354013251285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "examiner l'\xE9chiquier"
+  thoughts:
+  - "Une partie arr\xEAt\xE9e au milieu. C'\xE9tait \xE0 moi de jouer."
+  isBed: 0
 --- !u!4 &6962705066860395795
 Transform:
   m_ObjectHideFlags: 0
@@ -17059,6 +17113,22 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7152676294182966512
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6335136109953716667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "allumer la t\xE9l\xE9"
+  thoughts:
+  - "Rien que des rediffusions. L'autre monde est plus vivant que \xE7a."
+  isBed: 0
 --- !u!4 &7154769223905743671
 Transform:
   m_ObjectHideFlags: 0
@@ -17451,6 +17521,21 @@ Transform:
   - {fileID: 7634214493981983865}
   m_Father: {fileID: 543450653484868950}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7491156906783894061
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6479137908057868918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: se reposer
+  thoughts: []
+  isBed: 1
 --- !u!1 &7533889563956653841
 GameObject:
   m_ObjectHideFlags: 0
@@ -17515,6 +17600,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8198757, y: 0.31208616, z: 0.97563976}
   m_Center: {x: -0.0000019073486, y: 0, z: 0.0000019073486}
+--- !u!114 &7566697859876472687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241725023244161917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "regarder la cuisini\xE8re"
+  thoughts:
+  - "Un vrai repas chaud... \xC7a fait combien de temps ?"
+  isBed: 0
 --- !u!1 &7633078590863173186
 GameObject:
   m_ObjectHideFlags: 0
@@ -18282,6 +18383,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneName: Design world
+  destination: le Refuge
 --- !u!23 &8082251926172457685
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -18358,6 +18460,7 @@ GameObject:
   - component: {fileID: 501425617443892861}
   - component: {fileID: 1955296325839617240}
   - component: {fileID: 659244638720501014}
+  - component: {fileID: 8093904996169124534}
   m_Layer: 0
   m_Name: Mirror
   m_TagString: Untagged
@@ -18365,6 +18468,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &8093904996169124534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8093904996169124533}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: se regarder dans le miroir
+  thoughts:
+  - "Ces cernes... Le h\xE9ros de l\xE0-bas a meilleure mine que moi."
+  - Un sourire. Un petit. Mais un vrai.
+  isBed: 0
 --- !u!33 &8148801909261463046
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -18871,6 +18991,7 @@ GameObject:
   - component: {fileID: 1190164405931214025}
   - component: {fileID: 3941997717625774443}
   - component: {fileID: 8415774618516628031}
+  - component: {fileID: 8415774618516628032}
   m_Layer: 0
   m_Name: Sofa2
   m_TagString: Untagged
@@ -18899,6 +19020,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.2514457, y: 0.94772476, z: 3.4647646}
   m_Center: {x: 0.000002861023, y: -0.07808134, z: 0.0000009536743}
+--- !u!114 &8415774618516628032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8415774618516628030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "s'asseoir sur le canap\xE9"
+  thoughts:
+  - "On tenait \xE0 quatre l\xE0-dessus. Il faudrait que je les rappelle."
+  isBed: 0
 --- !u!23 &8467367709641908345
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -18980,6 +19117,7 @@ GameObject:
   - component: {fileID: 8889373788136668458}
   - component: {fileID: 1786211689371011540}
   - component: {fileID: 8889373788136668459}
+  - component: {fileID: 8889373788136668460}
   m_Layer: 0
   m_Name: Closet
   m_TagString: Untagged
@@ -19357,6 +19495,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneName: Design world
+  destination: le Refuge
 --- !u!23 &8715688886542651664
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -19587,6 +19726,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1108181, y: 1.2947872, z: 0.92609483}
   m_Center: {x: -0.0000011920929, y: 0, z: -0.0000023841858}
+--- !u!114 &8889373788136668460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8468767872854852697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: ouvrir le placard
+  thoughts:
+  - "Des serviettes pli\xE9es. Voil\xE0 au moins une pi\xE8ce en ordre."
+  isBed: 0
 --- !u!1 &8934777400652154204
 GameObject:
   m_ObjectHideFlags: 0
@@ -19729,6 +19884,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.5196903, y: 2.7188754, z: 0.85777754}
   m_Center: {x: 0.0000023841858, y: 0, z: -0.00000011920929}
+--- !u!114 &8997553215479974173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992755686622482315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: ouvrir l'armoire
+  thoughts:
+  - "Des v\xEAtements propres. J'avais oubli\xE9 que j'en avais."
+  isBed: 0
 --- !u!4 &9013931646215088233
 Transform:
   m_ObjectHideFlags: 0
@@ -19765,6 +19936,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1273988, y: 2.2392528, z: 1.1685605}
   m_Center: {x: -0.019436039, y: 0, z: 0.0000019073486}
+--- !u!114 &9013931646215088235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 763191375744185478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27e42a2a714fc448bcc70f72c197f9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  action: "jouer \xE0 la borne d'arcade"
+  thoughts:
+  - 'Meilleur score : MAMAN, 9 999 990. Imbattable.'
+  - Le bouton de saut colle toujours.
+  isBed: 0
 --- !u!23 &9035292989108767917
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20040,3 +20228,4 @@ SceneRoots:
   - {fileID: 755923781}
   - {fileID: 762572447}
   - {fileID: 1394022311}
+  - {fileID: 1852899635}

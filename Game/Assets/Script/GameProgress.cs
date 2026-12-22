@@ -9,12 +9,16 @@ public class ProgressData
     public List<string> completedRooms = new List<string>();
     public List<string> collectedPickups = new List<string>();
     public bool victoryShown;
+    public string heroClass;
+
+    /// <summary>A dormi : endurance récupérée plus vite jusqu'au retour à la maison.</summary>
+    public bool rested;
 }
 
 /// <summary>Progression globale de la partie, écrite avec chaque sauvegarde.</summary>
 public static class GameProgress
 {
-    public const int DungeonCount = 4;
+    public const int DungeonCount = 8;
 
     /// <summary>Or versé la première fois qu'un donjon est terminé.</summary>
     public const int DungeonGold = 400;
