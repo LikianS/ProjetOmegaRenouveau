@@ -35,9 +35,9 @@ MonoBehaviour:
     disableDialogueId: -1
     disableDialogueGroups: 
   - id: 1
-    speakerName: Lysa
+    speakerName: Bob
     dialogueText: "Oui, j\u2019ai vu tout le monde."
-    isPlayerSpeaking: 0
+    isPlayerSpeaking: 1
     nextDialogueId: -1
     choices: []
     opensShop: 0
@@ -73,9 +73,9 @@ MonoBehaviour:
     disableDialogueId: -1
     disableDialogueGroups: 
   - id: 3
-    speakerName: Lysa
+    speakerName: Bob
     dialogueText: "Non, je n\u2019ai pas encore vu tout le monde."
-    isPlayerSpeaking: 0
+    isPlayerSpeaking: 1
     nextDialogueId: -1
     choices: []
     opensShop: 0

@@ -56,34 +56,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Varek
-    dialogueText: "Les ennemis ? Deux grandes cat\xE9gories :   Les combattants au
-      corps \xE0 corps, brutaux, agressifs, ils te foncent dessus sans r\xE9fl\xE9chir.
-      Ils te laisseront pas une seconde de r\xE9pit. \u2620 Et les hybrides\u2026
-      plus malins. Ils attaquent \xE0 distance, te contournent, parfois m\xEAme se
-      soignent ou pi\xE8gent le terrain. Garde toujours un \u0153il sur eux\u2026
-      et le doigt sur ta parade."
-    isPlayerSpeaking: 0
-    nextDialogueId: 3
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 2
-    speakerName: Varek
-    dialogueText: "Les ennemis ? Deux grandes cat\xE9gories :   Les combattants au
-      corps \xE0 corps, brutaux, agressifs, ils te foncent dessus sans r\xE9fl\xE9chir.
-      Ils te laisseront pas une seconde de r\xE9pit. \u2620 Et les hybrides\u2026
-      plus malins. Ils attaquent \xE0 distance, te contournent, parfois m\xEAme se
-      soignent ou pi\xE8gent le terrain. Garde toujours un \u0153il sur eux\u2026
-      et le doigt sur ta parade."
+    dialogueText: "Les ennemis ? Deux grandes cat\u00e9gories. Les combattants au corps \u00e0 corps : brutaux, agressifs, ils te foncent dessus sans r\u00e9fl\u00e9chir et ne te laissent pas une seconde de r\u00e9pit. Et les hybrides\u2026 plus malins : ils attaquent aussi \u00e0 distance. Garde toujours un \u0153il sur eux\u2026 et le doigt sur ta parade."
     isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
@@ -103,9 +76,9 @@ MonoBehaviour:
     dialogueText: "Tu ne sais jamais sur quoi tu vas tomber en ouvrant une porte\u2026
       Mais une chose est s\xFBre : chaque \xE9tage est plus dangereux que le pr\xE9c\xE9dent."
     isPlayerSpeaking: 0
-    nextDialogueId: 4
+    nextDialogueId: -1
     choices:
-    - choiceText: "J\u2019entre dans le donjon."
+    - choiceText: "Compris, j\u2019y vais."
       nextDialogueId: -1
       opensShop: 0
       shopType: 

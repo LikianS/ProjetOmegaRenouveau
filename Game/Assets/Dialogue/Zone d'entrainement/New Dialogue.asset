@@ -16,12 +16,9 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Jarn
-    dialogueText: "H\xE9 ! Toi l\xE0 ! Pas question d\u2019aller te faire d\xE9vorer
-      dans le donjon sans avoir ma\xEEtris\xE9 les bases.  T\u2019as quatre armes
-      \xE0 ta disposition ici : \xE9p\xE9e, arc, dague, et longue \xE9p\xE9e. Chaque
-      arme a ses forces\u2026 et ses faiblesses. \xC0 toi de trouver ce qui te convient."
+    dialogueText: "H\u00e9 ! Toi l\u00e0 ! Pas question d\u2019aller te faire d\u00e9vorer dans le donjon sans avoir ma\u00eetris\u00e9 les bases. Il existe quatre armes : \u00e9p\u00e9e, arc, dague et grande hache. Chacune a ses forces\u2026 et ses faiblesses. \u00c0 toi de trouver celle qui te convient."
     isPlayerSpeaking: 0
-    nextDialogueId: 1
+    nextDialogueId: 2
     choices: []
     opensShop: 0
     shopType: 
@@ -34,30 +31,9 @@ MonoBehaviour:
     isActive: 1
     disableDialogueId: -1
     disableDialogueGroups: 
-  - id: 1
-    speakerName: Jarn
-    dialogueText: "H\xE9 ! Toi l\xE0 ! Pas question d\u2019aller te faire d\xE9vorer
-      dans le donjon sans avoir ma\xEEtris\xE9 les bases.  T\u2019as quatre armes
-      \xE0 ta disposition ici : \xE9p\xE9e, arc, dague, et longue \xE9p\xE9e. Chaque
-      arme a ses forces\u2026 et ses faiblesses. \xC0 toi de trouver ce qui te convient."
-    isPlayerSpeaking: 0
-    nextDialogueId: 2
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
   - id: 2
     speakerName: Jarn
-    dialogueText: 'Les commandes ? Simple :   [A] pour attaquer  [B] pour parer 
-      [X] pour faire un dash rapide'
+    dialogueText: "Les commandes ? Simple :\n[{attaque}] pour attaquer\n[{parade}] pour parer\n[{dash}] pour faire un dash rapide"
     isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
@@ -74,9 +50,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 3
     speakerName: Jarn
-    dialogueText: "[Y] pour afficher tes statistiques en combat  Maintiens le joystick
-      gauche pour courir  Appuie sur [RT] pour verrouiller un ennemi en combat rapproch\xE9 
-      Ma\xEEtrise ces mouvements\u2026 ou meurs en les apprenant"
+    dialogueText: "[{stats}] pour afficher tes statistiques\n[{course}] pour courir\n[{verrou}] pour verrouiller un ennemi\nMa\u00eetrise ces mouvements\u2026 ou meurs en les apprenant."
     isPlayerSpeaking: 0
     nextDialogueId: 4
     choices: []
@@ -93,11 +67,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Jarn
-    dialogueText: "Tu vois les quatre pi\xE9destaux au fond ? Chacun te permet de
-      t\u2019\xE9quiper d\u2019une arme diff\xE9rente. Approche-toi et interagis
-      pour choisir.  Et ces mannequins d'entra\xEEnement ? Ils sont l\xE0 pour encaisser
-      tes coups. Teste tes combos, ta parade, ta vitesse, ton dash\u2026 Tu peux
-      m\xEAme t\u2019exercer au lock d\u2019ennemi sur eux."
+    dialogueText: "Pour changer d\u2019arme, va voir les marchands : chacun te laisse \u00e9quiper la sienne gratuitement dans sa boutique. Et ces mannequins d\u2019entra\u00eenement ? Ils sont l\u00e0 pour encaisser tes coups. Teste ta vitesse, ta parade, ton dash\u2026"
     isPlayerSpeaking: 0
     nextDialogueId: 5
     choices: []
@@ -119,12 +89,12 @@ MonoBehaviour:
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: Je vais m'entrainer un peu.
+    - choiceText: "Je vais m\u2019entra\u00eener un peu."
       nextDialogueId: -1
       opensShop: 0
       shopType: 
     - choiceText: Rappelle-moi les commandes.
-      nextDialogueId: 0
+      nextDialogueId: 2
       opensShop: 0
       shopType: 
     opensShop: 0

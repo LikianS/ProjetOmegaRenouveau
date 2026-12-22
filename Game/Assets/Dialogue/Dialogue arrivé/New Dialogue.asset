@@ -52,11 +52,8 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Kael
-    dialogueText: "Tu vois cette grande all\xE9e l\xE0-bas ? C\u2019est la Zone d\u2019Entra\xEEnement.
-      Tu peux y tester tes armes, t\u2019exercer contre des mannequins, ou m\xEAme
-      affronter des illusions de monstres. C\u2019est le meilleur moyen de ma\xEEtriser
-      ton style de combat sans risquer ta peau."
-    isPlayerSpeaking: 1
+    dialogueText: "Tu vois cette grande all\u00e9e l\u00e0-bas ? C\u2019est la Zone d\u2019Entra\u00eenement. Tu peux y tester tes armes et t\u2019exercer contre des mannequins. C\u2019est le meilleur moyen de ma\u00eetriser ton style de combat sans risquer ta peau."
+    isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
     opensShop: 0
@@ -72,12 +69,8 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 3
     speakerName: Kael
-    dialogueText: "\xC0 gauche, tu trouveras le March\xE9. L\xE0-bas, des artisans
-      et ma\xEEtres d\u2019armes t\u2019aideront \xE0 am\xE9liorer tes \xE9quipements
-      et tes comp\xE9tences. \xC9p\xE9es, arcs, dagues, longues lames\u2026 et m\xEAme
-      tes propres capacit\xE9s. Chaque stand est sp\xE9cialis\xE9, alors choisis
-      bien o\xF9 investir tes ressources."
-    isPlayerSpeaking: 1
+    dialogueText: "\u00c0 gauche, tu trouveras le March\u00e9. L\u00e0-bas, des artisans et ma\u00eetres d\u2019armes t\u2019aideront \u00e0 am\u00e9liorer tes \u00e9quipements et tes comp\u00e9tences. \u00c9p\u00e9es, arcs, dagues, grandes haches\u2026 et m\u00eame tes propres capacit\u00e9s. Chaque stand est sp\u00e9cialis\u00e9, alors choisis bien o\u00f9 investir tes ressources."
+    isPlayerSpeaking: 0
     nextDialogueId: 4
     choices: []
     opensShop: 0
@@ -95,7 +88,7 @@ MonoBehaviour:
     speakerName: Kael
     dialogueText: "Et si tu penses \xEAtre pr\xEAt, dirige-toi vers la grande porte
       en pierre noire au fond\u2026 C\u2019est l\u2019entr\xE9e du Donjon."
-    isPlayerSpeaking: 1
+    isPlayerSpeaking: 0
     nextDialogueId: 5
     choices: []
     opensShop: 0
@@ -115,7 +108,7 @@ MonoBehaviour:
       aussi de tr\xE9sors, r\xE9compenses rares, et secrets anciens.  Chaque \xE9tage
       que tu franchiras t\u2019am\xE8nera un peu plus pr\xE8s de la v\xE9rit\xE9\u2026
       ou de ta fin."
-    isPlayerSpeaking: 1
+    isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
     - choiceText: "Je vais m\u2019entra\xEEner un peu d\u2019abord."
@@ -126,7 +119,7 @@ MonoBehaviour:
       nextDialogueId: -1
       opensShop: 0
       shopType: 
-    - choiceText: "J\u2019entre dans le donjon."
+    - choiceText: "Je suis pr\u00eat pour le donjon."
       nextDialogueId: -1
       opensShop: 0
       shopType: 

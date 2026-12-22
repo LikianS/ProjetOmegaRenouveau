@@ -16,8 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: 'Elen '
-    dialogueText: "Les armes, c\u2019est bien\u2026 mais sans un corps \xE0 la hauteur,
-      elles ne servent \xE0 rien.  Ici, tu peux am\xE9liorer tes statistiques personnelle"
+    dialogueText: "Les armes, c\u2019est bien\u2026 mais sans un corps \u00e0 la hauteur, elles ne servent \u00e0 rien. Ici, tu peux am\u00e9liorer tes statistiques personnelles : sant\u00e9, endurance et vitesse."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:

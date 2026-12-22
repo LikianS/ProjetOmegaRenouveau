@@ -17,11 +17,11 @@ public class DialogueZone : MonoBehaviour
     {
         if (triggered) return;
 
-        var player = other.GetComponent<DualAnimPlayerController>();
-        if (player != null && dialogueData != null)
+        bool isPlayer = other.GetComponent<PlayerController>() != null || other.GetComponent<DualAnimPlayerController>() != null;
+        if (isPlayer && dialogueData != null)
         {
             DialogueSystem dialogueSystem = FindAnyObjectByType<DialogueSystem>();
-            if (dialogueSystem != null)
+            if (dialogueSystem != null && !dialogueSystem.IsInDialogue)
             {
                 triggered = true;
                 dialogueSystem.StartDialogueFromData(dialogueData, OnDialogueEnd);

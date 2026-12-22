@@ -99,7 +99,7 @@ public class ShopManager : MonoBehaviour
     private Dictionary<GameObject, ShopItem> shopItemMapping = new Dictionary<GameObject, ShopItem>();
     private int currentItemIndex = 0;
     private float inputCooldown = 0.2f;
-    private float lastInputTime = 0f;
+    private float lastInputTime = float.NegativeInfinity;
 
     private PlayerInput playerInput;
 
@@ -227,10 +227,6 @@ public class ShopManager : MonoBehaviour
             shopItemMapping[equipObj] = equip;
         }
 
-        // Le cadre est dessiné pour trois lignes : on les resserre au-delà.
-        if (itemsContainer.TryGetComponent(out VerticalLayoutGroup layout))
-            layout.spacing = shopItemObjects.Count > 3 ? -10f : 0f;
-
         // Les positions ne sont connues qu'une fois la mise en page recalculée.
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)itemsContainer);
         currentItemIndex = 0;
@@ -277,8 +273,8 @@ public class ShopManager : MonoBehaviour
         }
 
         bool available = item.CanBePurchased() && !IsMaxed(item);
-        itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
-        itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = available ? $"{item.price} or" : "Maximum";
+        itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = available ? DescribeGain(item) : "Déjà au maximum";
+        itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = available ? $"{Cost(item)} or" : "Maximum";
         itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = available;
         itemObject.transform.Find("Overlay").gameObject.SetActive(!available);
     }
@@ -288,15 +284,42 @@ public class ShopManager : MonoBehaviour
         return playerStats.availableWeapons.Find(w => w.weaponName == shop.targetWeaponName);
     }
 
-    /// <summary>Vrai si l'achat n'apporterait plus rien (plafond atteint).</summary>
-    private bool IsMaxed(ShopItem item)
+    /// <summary>Ce que l'achat apporterait vraiment, plafond compris.</summary>
+    private float ActualGain(ShopItem item)
     {
         if (currentShop.targetType == ShopConfiguration.TargetType.PlayerStats)
-            return Mathf.Approximately(playerStats.GetStat(item.targetStatName), playerStats.GetStat(item.targetStatName, item.Gain));
+            return playerStats.GetStat(item.targetStatName, item.Gain) - playerStats.GetStat(item.targetStatName);
 
         WeaponStats weapon = FindTargetWeapon(currentShop);
         return weapon != null
-            && Mathf.Approximately(weapon.GetStat(item.targetStatName), weapon.GetStat(item.targetStatName, item.Gain));
+            ? weapon.GetStat(item.targetStatName, item.Gain) - weapon.GetStat(item.targetStatName)
+            : item.Gain;
+    }
+
+    /// <summary>Vrai si l'achat n'apporterait plus rien (plafond atteint).</summary>
+    private bool IsMaxed(ShopItem item) => ActualGain(item) < 0.001f;
+
+    /// <summary>Prix demandé : réduit d'autant si le plafond ampute le gain.</summary>
+    public int Cost(ShopItem item)
+    {
+        float share = Mathf.Clamp01(ActualGain(item) / item.Gain);
+        return share > 0.999f ? item.price : Mathf.Max(1, Mathf.CeilToInt(item.price * share));
+    }
+
+    private string DescribeGain(ShopItem item)
+    {
+        float gain = ActualGain(item);
+        switch (item.targetStatName.ToLower())
+        {
+            case "health": return $"+{gain:0.##} points de santé";
+            case "stamina": return $"+{gain:0.##} points d'endurance";
+            case "movementspeed": return $"+{gain:0.##} en vitesse";
+            case "damage": return $"+{gain:0.##} points de dégâts";
+            case "attackspeed": return $"+{gain:0.##} en vitesse d'attaque";
+            case "criticalhitrate": return $"+{gain * 100:0.#} % de chances de critique";
+            case "staminacostreduction": return $"-{gain * 100:0.#} % d'endurance par attaque";
+            default: return item.description;
+        }
     }
 
     private void HighlightShopItem(int index)
@@ -307,12 +330,8 @@ public class ShopManager : MonoBehaviour
             RectTransform itemRect = shopItemObjects[index].GetComponent<RectTransform>();
             RectTransform arrowRect = selectionArrow.GetComponent<RectTransform>();
 
-            Vector3 newPos = new Vector3(
-                itemRect.position.x - (itemRect.rect.width/2) - (arrowRect.rect.width/2) -1000,
-                itemRect.position.y,
-                itemRect.position.z
-            );
-            arrowRect.position = newPos;
+            float offset = InteractionManager.HalfSize(itemRect).x + InteractionManager.HalfSize(arrowRect).x;
+            arrowRect.position = itemRect.position + Vector3.left * offset;
 
             if (shopItemMapping.TryGetValue(shopItemObjects[index], out ShopItem selectedItem))
             {
@@ -391,13 +410,14 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
-        if (playerStats.baseStats.gold < item.price)
+        int cost = Cost(item);
+        if (playerStats.baseStats.gold < cost)
         {
             Refuse("Pas assez d'or !");
             return;
         }
 
-        playerStats.AddGold(-item.price);
+        playerStats.AddGold(-cost);
         if (targetWeapon != null)
             targetWeapon.IncreaseStat(item.targetStatName, item.Gain);
         else
@@ -461,6 +481,22 @@ public class ShopManager : MonoBehaviour
 
     private void UpdateStatsUI(ShopItem item)
     {
+        WriteStats(item);
+
+        // L'aperçu se place sous les statistiques, quelle que soit leur longueur.
+        const float left = 35f, top = 35f, gap = 25f;
+        PlaceFromTop(statsText.rectTransform, left, top);
+        PlaceFromTop(previewText.rectTransform, left, top + statsText.preferredHeight + gap);
+    }
+
+    private static void PlaceFromTop(RectTransform rect, float left, float top)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(left, -top);
+    }
+
+    private void WriteStats(ShopItem item)
+    {
         if (item == null)
         {
             statsText.text = "Aucune statistique disponible.";
@@ -485,11 +521,11 @@ public class ShopManager : MonoBehaviour
                 return;
             }
 
-            statsText.text = $"<b>Statistiques de l'arme : {weapon.weaponName}</b>\n" +
+            statsText.text = $"<b>{weapon.weaponName}</b>\n" +
                              $"Dégâts : {weapon.damage}\n" +
                              $"Réduction coût endurance : {weapon.staminaCostReduction * 100:0.#}%\n" +
                              $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +
-                             $"Taux de critique : {weapon.criticalHitRate * 100:0.#}%\n\n";
+                             $"Taux de critique : {weapon.criticalHitRate * 100:0.#}%";
 
             string statName = item.targetStatName.ToLower();
             float newValue = 0;
@@ -522,10 +558,10 @@ public class ShopManager : MonoBehaviour
         }
         else if (currentShop.targetType == ShopConfiguration.TargetType.PlayerStats)
         {
-            statsText.text = $"<b>Statistiques actuelles du joueur :</b>\n" +
+            statsText.text = $"<b>Tes statistiques</b>\n" +
                              $"Santé : {playerStats.baseStats.maxHealth}\n" +
                              $"Endurance : {playerStats.baseStats.maxStamina}\n" +
-                             $"Vitesse : {playerStats.baseStats.movementSpeed:0.##}\n\n";
+                             $"Vitesse : {playerStats.baseStats.movementSpeed:0.##}";
 
             string statName = item.targetStatName.ToLower();
             float newValue = 0;
@@ -588,8 +624,9 @@ public class ShopManager : MonoBehaviour
         {
             foreach (var item in shop.items)
             {
-                // Plusieurs boutiques vendent des articles du même nom.
-                ShopItemSaveData saved = saveData.shopItems.Find(s => s.shopType == shop.shopType && s.itemName == item.itemName);
+                // Plusieurs boutiques vendent des articles du même nom. « dégats » : orthographe des anciennes sauvegardes.
+                ShopItemSaveData saved = saveData.shopItems.Find(s => s.shopType == shop.shopType
+                    && s.itemName.Replace("dégats", "dégâts") == item.itemName);
                 item.SetPurchases(saved != null ? saved.currentPurchases : 0);
             }
         }
@@ -600,10 +637,13 @@ public class ShopManager : MonoBehaviour
         if (!shopPanel.activeSelf)
             return;
 
+        Vector2 input = context.ReadValue<Vector2>();
+        // Touche relâchée : l'appui suivant compte tout de suite.
+        if (Mathf.Abs(input.y) < 0.3f)
+            lastInputTime = float.NegativeInfinity;
         if (Time.time - lastInputTime < inputCooldown)
             return;
 
-        Vector2 input = context.ReadValue<Vector2>();
         if (input.y > 0.7f)
         {
             currentItemIndex = (currentItemIndex - 1 + shopItemObjects.Count) % shopItemObjects.Count;

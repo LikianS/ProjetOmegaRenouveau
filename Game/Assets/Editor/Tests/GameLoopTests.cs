@@ -230,6 +230,133 @@ public class GameLoopTests
         Assert.AreEqual(gold + quest.goldReward, Stats.baseStats.gold, "récompense versée une seule fois");
     }
 
+    [UnityTest, Timeout(180000)]
+    public IEnumerator Dialogue_StaysOnScreenAndCanBeCancelled() => Flatten(Dialogue_StaysOnScreenAndCanBeCancelledSteps());
+
+    private IEnumerator Dialogue_StaysOnScreenAndCanBeCancelledSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var dialogue = Object.FindAnyObjectByType<DialogueSystem>();
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var quest = Resources.LoadAll<QuestDataScriptable>("Quete").Single(q => q.questName == "Tour du monde");
+        NPC[] npcs = Object.FindObjectsByType<NPC>(FindObjectsSortMode.None);
+        NPC lysa = npcs.Single(n => n.dialogueGroups.Count == 2);
+        NPC bryn = npcs.Single(n => n.dialogueGroups[0].dialogueData.dialogueLines[0].speakerName.Trim() == "Bryn");
+        NPC kael = npcs.Single(n => n.dialogueGroups[0].dialogueData.dialogueLines[0].speakerName == "Kael");
+
+        yield return Talk(dialogue, player, bryn);
+        Assert.IsFalse(quest.isStarted);
+        yield return Talk(dialogue, player, lysa);
+        Assert.IsTrue(quest.isStarted);
+        Assert.IsTrue(quest.steps[0].isCompleted, "un PNJ vu avant la quête compte");
+        string text = QuestManager.Instance.questListContainer.GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+        StringAssert.Contains("(1/8)", text);
+        StringAssert.DoesNotContain("Bryn", text);
+
+        // Une caméra dos au PNJ ne doit pas envoyer la bulle hors de l'écran.
+        var view = new GameObject("vue").AddComponent<Camera>();
+        typeof(DialogueSystem).GetField("mainCamera", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dialogue, view);
+        dialogue.typingSpeed = 0.001f;
+        player.characterController.enabled = false;
+        player.transform.position = kael.transform.position + kael.transform.forward * 1.2f + Vector3.up * 0.2f;
+        Physics.SyncTransforms();
+        player.characterController.enabled = true;
+        yield return Until(() => Get<NPC>(dialogue, "currentNPC") == kael, "Kael à portée");
+        yield return Press(Key.E);
+        var corners = new Vector3[4];
+        while (dialogue.IsInDialogue && !dialogue.choicesPanel.activeSelf)
+        {
+            foreach (float angle in new[] { 0f, 90f, 180f, 270f })
+            {
+                view.transform.SetPositionAndRotation(kael.transform.position + Vector3.up * 2f, Quaternion.Euler(0f, angle, 0f));
+                yield return null;
+                yield return null;
+                AssertOnScreen(dialogue.dialoguePanel, corners);
+            }
+            yield return Press(Key.Space);
+            yield return Wait(0.1f);
+        }
+        yield return null;
+        AssertOnScreen(dialogue.choicesPanel, corners);
+        float choicesBottom = corners[0].y;
+        AssertOnScreen(dialogue.dialoguePanel, corners);
+        Assert.GreaterOrEqual(choicesBottom, corners[1].y - 1f, "les réponses ne cachent pas le texte");
+
+        yield return Press(Key.Escape);
+        Assert.IsFalse(dialogue.IsInDialogue, "Échap ferme le dialogue");
+        Assert.IsTrue(player.characterController.enabled);
+        Assert.IsFalse(SceneManager.GetSceneByName("PauseMenu").isLoaded, "Échap n'ouvre pas aussi la pause");
+
+        // Une zone de dialogue fige le joueur, répond aux touches et rend la main.
+        var zone = new GameObject("zone", typeof(BoxCollider)).AddComponent<DialogueZone>();
+        zone.GetComponent<Collider>().isTrigger = true;
+        zone.dialogueData = lysa.dialogueGroups[0].dialogueData;
+        zone.transform.position = player.transform.position;
+        yield return Until(() => dialogue.IsInDialogue, "zone déclenchée");
+        Assert.IsFalse(player.characterController.enabled);
+        for (int i = 0; i < 10 && dialogue.IsInDialogue; i++)
+        {
+            yield return Press(Key.Space);
+            yield return Wait(0.1f);
+        }
+        Assert.IsFalse(dialogue.IsInDialogue);
+        Assert.IsTrue(player.characterController.enabled);
+    }
+
+    private static void AssertOnScreen(GameObject panel, Vector3[] corners)
+    {
+        ((RectTransform)panel.transform).GetWorldCorners(corners);
+        Assert.IsTrue(corners.All(c => c.x >= -1f && c.y >= -1f && c.x <= Screen.width + 1f && c.y <= Screen.height + 1f),
+            $"{panel.name} hors de l'écran : {corners[0]} {corners[2]} sur {Screen.width}x{Screen.height}");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator QuestRules_AndShopPricesAreFair() => Flatten(QuestRules_AndShopPricesAreFairSteps());
+
+    private IEnumerator QuestRules_AndShopPricesAreFairSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+
+        var quest = ScriptableObject.CreateInstance<QuestDataScriptable>();
+        quest.questName = "Chasse";
+        quest.goldReward = 7;
+        for (int i = 0; i < 2; i++)
+            quest.steps.Add(new QuestStep { stepId = i, stepDescription = "Chasser", stepType = QuestStep.QuestStepType.KillMonsters, targetKillCount = 1 });
+        QuestManager.Instance.AddQuest(quest);
+        QuestManager.Instance.RegisterKill(quest.steps[0].targetEnemyType);
+        Assert.IsTrue(quest.steps[0].isCompleted);
+        Assert.AreEqual(0, quest.steps[1].currentKillCount, "un ennemi ne compte que pour une étape");
+        int gold = Stats.baseStats.gold;
+        QuestManager.Instance.RegisterKill(quest.steps[0].targetEnemyType);
+        QuestManager.Instance.CompleteQuest(quest);
+        Assert.AreEqual(gold + 7, Stats.baseStats.gold, "récompense versée une seule fois");
+
+        // Près du plafond, on ne paie que ce qu'on obtient.
+        ShopManager shop = ShopManager.Instance;
+        var sword = shop.shopConfigurations.Single(c => c.shopType == "Sword");
+        ShopItem speed = sword.items.Single(i => i.targetStatName == "attackspeed");
+        WeaponStats weapon = Stats.GetWeaponByName(sword.targetWeaponName);
+        weapon.attackSpeed = weapon.maxAttackSpeed - speed.Gain / 2f;
+        shop.OpenShop("Sword");
+        Assert.That(shop.Cost(speed), Is.InRange(speed.price / 2, speed.price / 2 + 1));
+        Stats.baseStats.gold = speed.price;
+        int left = speed.price - shop.Cost(speed);
+        shop.BuyItem(speed);
+        Assert.AreEqual(left, Stats.baseStats.gold);
+        Assert.AreEqual(weapon.maxAttackSpeed, weapon.attackSpeed, 0.001f);
+
+        // Des appuis brefs et rapprochés comptent tous.
+        int index = Get<int>(shop, "currentItemIndex");
+        for (int i = 1; i <= 7; i++)
+        {
+            yield return Press(Key.DownArrow);
+            Assert.AreEqual((index + i) % 4, Get<int>(shop, "currentItemIndex"), $"appui {i}");
+        }
+        shop.CloseShop();
+    }
+
     private IEnumerator Talk(DialogueSystem dialogue, PlayerController player, NPC npc)
     {
         yield return Until(() => !ShopManager.IsOpen && Get<bool>(dialogue, "isInDialogue") == false, "dialogue précédent terminé");

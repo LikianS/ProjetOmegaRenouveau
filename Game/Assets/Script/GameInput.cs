@@ -42,6 +42,22 @@ public static class GameInput
     public static string PuzzlePrimaryLabel => Gamepad.current != null ? "LT" : KeyLabel(Key.Q);
     public static string PuzzleSecondaryLabel => Gamepad.current != null ? "RT" : KeyLabel(Key.R);
 
+    /// <summary>Remplace les repères comme {attaque} par la touche du clavier ou de la manette.</summary>
+    public static string InsertControls(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0)
+            return text;
+
+        bool pad = Gamepad.current != null;
+        return text
+            .Replace("{attaque}", pad ? "A" : "Clic gauche")
+            .Replace("{parade}", pad ? "B" : "Clic droit")
+            .Replace("{dash}", pad ? "X" : "Espace")
+            .Replace("{stats}", pad ? "Y" : "Tab")
+            .Replace("{verrou}", pad ? "RT" : "F")
+            .Replace("{course}", pad ? "Clic du joystick gauche" : "Maj gauche");
+    }
+
     /// <summary>Lettre gravée sur la touche, selon la disposition du clavier (A en AZERTY pour Key.Q).</summary>
     private static string KeyLabel(Key key)
     {

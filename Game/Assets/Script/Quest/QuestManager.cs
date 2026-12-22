@@ -17,6 +17,7 @@ public class QuestManager : MonoBehaviour
 
     private PlayerStats playerStats;
     private AudioSource audioSource;
+    private Coroutine rewardRoutine;
     public Animator notificationAnimator;
     public static QuestManager Instance { get; private set; }
 
@@ -62,18 +63,14 @@ public class QuestManager : MonoBehaviour
             return;
         }
 
+        // Les PNJ rencontrés avant de prendre la quête restent validés.
         foreach (var step in quest.steps)
         {
             step.isStarted = false;
-            step.isCompleted = false;
             step.currentKillCount = 0;
         }
 
-        if (quest.steps.Count > 0)
-        {
-            quest.steps[0].isStarted = true;
-        }
-
+        StartNextStep(quest);
         quest.isStarted = true;
         activeQuests.Add(quest);
 
@@ -84,20 +81,27 @@ public class QuestManager : MonoBehaviour
 
     public void UpdateQuestStep(QuestDataScriptable quest, int stepId)
     {
-        // Un dialogue peut mentionner une étape avant que la quête soit prise, ou après sa fin.
-        if (!quest.isStarted || quest.isCompleted)
+        if (quest.isCompleted)
             return;
 
         QuestStep step = quest.steps.Find(s => s.stepId == stepId);
+
+        // Rencontre faite avant de prendre la quête : on la retient sans rien annoncer.
+        if (!quest.isStarted)
+        {
+            if (step != null && !step.isCompleted && step.stepType == QuestStep.QuestStepType.TalkToNPC)
+            {
+                step.isCompleted = true;
+                Save();
+            }
+            return;
+        }
+
         if (step != null && !step.isCompleted)
         {
             step.isCompleted = true;
 
-            int nextStepIndex = quest.steps.IndexOf(step) + 1;
-            if (nextStepIndex < quest.steps.Count)
-            {
-                quest.steps[nextStepIndex].isStarted = true;
-            }
+            StartNextStep(quest);
             if (quest.steps.TrueForAll(s => s.isCompleted))
             {
                 CompleteQuest(quest);
@@ -111,8 +115,18 @@ public class QuestManager : MonoBehaviour
     }
 
 
+    private static void StartNextStep(QuestDataScriptable quest)
+    {
+        QuestStep next = quest.steps.Find(s => !s.isCompleted);
+        if (next != null)
+            next.isStarted = true;
+    }
+
     public void CompleteQuest(QuestDataScriptable quest)
     {
+        if (quest.isCompleted)
+            return;
+
         activeQuests.Remove(quest);
         quest.isCompleted = true;
 
@@ -132,7 +146,9 @@ public class QuestManager : MonoBehaviour
 
         ShowQuestNotification($"Quête terminée : {quest.questName}");
 
-        StartCoroutine(HideRewardUIAfterDelay(5f)); 
+        if (rewardRoutine != null)
+            StopCoroutine(rewardRoutine);
+        rewardRoutine = StartCoroutine(HideRewardUIAfterDelay(5f));
 
         UpdateQuestUI();
         Save();
@@ -176,31 +192,35 @@ public class QuestManager : MonoBehaviour
             GameObject questItem = Instantiate(questItemPrefab, questListContainer);
             TextMeshProUGUI questText = questItem.GetComponentInChildren<TextMeshProUGUI>();
 
-            string stepDescription = GetCurrentStepDescription(quest);
-
             if (questText != null)
-                questText.text = $"{quest.questName} - {stepDescription}";
+                questText.text = Describe(quest);
         }
     }
 
 
-    private string GetCurrentStepDescription(QuestDataScriptable quest)
+    /// <summary>Titre, avancement et ce qu'il reste à faire.</summary>
+    private static string Describe(QuestDataScriptable quest)
     {
-        foreach (var step in quest.steps)
+        List<QuestStep> remaining = quest.steps.FindAll(s => !s.isCompleted);
+        string title = $"<b>{quest.questName}</b> ({quest.steps.Count - remaining.Count}/{quest.steps.Count})\n";
+        if (remaining.Count == 0)
+            return title + "Terminé";
+
+        QuestStep step = remaining[0];
+        if (step.stepType == QuestStep.QuestStepType.KillMonsters)
+            return title + $"{step.stepDescription} ({step.currentKillCount}/{step.targetKillCount})";
+        if (remaining.Count == 1)
+            return title + step.stepDescription;
+
+        // Les PNJ se rencontrent dans n'importe quel ordre : on les nomme tous, sans leur titre.
+        List<string> names = new List<string>();
+        foreach (QuestStep s in remaining)
         {
-            if (!step.isCompleted)
-            {
-                if (step.stepType == QuestStep.QuestStepType.KillMonsters)
-                {
-                    return $"{step.stepDescription} ({step.currentKillCount}/{step.targetKillCount})";
-                }
-                else
-                {
-                    return step.stepDescription;
-                }
-            }
+            if (s.stepType != QuestStep.QuestStepType.TalkToNPC)
+                break;
+            names.Add(s.stepDescription.Split(',')[0]);
         }
-        return "Terminé";
+        return title + "Reste : " + string.Join(", ", names);
     }
 
     public void ShowQuestNotification(string message)
@@ -309,25 +329,17 @@ public class QuestManager : MonoBehaviour
         // Copie : terminer une quête la retire de activeQuests.
         foreach (var quest in activeQuests.ToArray())
         {
-            foreach (var step in quest.steps)
-            {
-                if (step.stepType == QuestStep.QuestStepType.KillMonsters && step.isStarted && !step.isCompleted)
-                {
-                    if (step.targetEnemyType == enemyType)
-                    {
-                        step.currentKillCount++;
+            // Une seule étape par ennemi : la valider démarre la suivante, qui ne doit pas compter le même.
+            QuestStep step = quest.steps.Find(s => s.stepType == QuestStep.QuestStepType.KillMonsters
+                && s.isStarted && !s.isCompleted && s.targetEnemyType == enemyType);
+            if (step == null)
+                continue;
 
-                        if (step.currentKillCount >= step.targetKillCount)
-                        {
-                            UpdateQuestStep(quest, step.stepId);
-                        }
-                        else
-                        {
-                            UpdateQuestUI();
-                        }
-                    }
-                }
-            }
+            step.currentKillCount++;
+            if (step.currentKillCount >= step.targetKillCount)
+                UpdateQuestStep(quest, step.stepId);
+            else
+                UpdateQuestUI();
         }
     }
 

@@ -16,15 +16,11 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Toren
-    dialogueText: "Hmm\u2026 Tu portes le poids d\u2019un vrai guerrier. Ici, c\u2019est
-      pas pour les demi-portions.  Je forge et am\xE9liore les longues \xE9p\xE9es.
-      D\xE9g\xE2ts massifs, allonge augment\xE9e, stabilit\xE9 contre les contres,
-      et m\xEAme ondes de choc si tu pousses assez loin.  Pr\xEAt \xE0 balayer des
-      ennemis par douzaines ?"
+    dialogueText: "Hmm\u2026 Tu portes le poids d\u2019un vrai guerrier. Ici, c\u2019est pas pour les demi-portions. Je forge et am\u00e9liore les grandes haches : d\u00e9g\u00e2ts massifs, vitesse, coups critiques. Pr\u00eat \u00e0 balayer tes ennemis ?"
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: "Ouvrir la boutique de la longue \xE9p\xE9e"
+    - choiceText: "Ouvrir la boutique de la grande hache"
       nextDialogueId: 0
       opensShop: 1
       shopType: Longsword

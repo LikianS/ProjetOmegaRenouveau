@@ -109,6 +109,21 @@ public class GameDataTests
     }
 
     [Test]
+    public void Dialogues_LeadOnlyToExistingLines()
+    {
+        foreach (DialogueData data in LoadAll<DialogueData>("Assets/Dialogue"))
+        {
+            string name = AssetDatabase.GetAssetPath(data);
+            List<int> ids = data.dialogueLines.Select(l => l.id).ToList();
+            CollectionAssert.AllItemsAreUnique(ids, name);
+            CollectionAssert.Contains(ids, data.startDialogueId, name);
+            foreach (int next in data.dialogueLines.SelectMany(l => l.choices.Select(c => c.nextDialogueId)
+                         .Append(l.nextDialogueId).Append(l.fallbackDialogueId)).Where(id => id >= 0))
+                CollectionAssert.Contains(ids, next, name);
+        }
+    }
+
+    [Test]
     public void EveryAction_HasKeyboardOrMouseBinding()
     {
         var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/New Controls.inputactions");

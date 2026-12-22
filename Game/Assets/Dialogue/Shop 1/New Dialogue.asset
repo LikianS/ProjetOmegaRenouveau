@@ -16,11 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: 'Maela '
-    dialogueText: "Oh ? Un tireur en qu\xEAte de pr\xE9cision ? Tu es au bon endroit. 
-      Ici, on am\xE9liore la port\xE9e, la cadence de tir, la stabilit\xE9, et m\xEAme
-      le zoom si tu veux viser entre les yeux d\u2019un gobelin \xE0 cent pas.  Dis-moi,
-      t\u2019as l\u2019\u0153il d\u2019un chasseur\u2026 ou juste l\u2019attitude
-      ?"
+    dialogueText: "Oh ? Un tireur en qu\u00eate de pr\u00e9cision ? Tu es au bon endroit. Ici, on am\u00e9liore les d\u00e9g\u00e2ts, la cadence de tir et les coups critiques, pour viser entre les yeux d\u2019un gobelin. Dis-moi, t\u2019as l\u2019\u0153il d\u2019un chasseur\u2026 ou juste l\u2019attitude ?"
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:

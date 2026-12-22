@@ -82,7 +82,7 @@ MonoBehaviour:
   statsPanel: {fileID: 0}
   shopConfigurations:
   - shopType: Shop des Stastitiques
-    shopTitle: Shop des Stastitiques
+    shopTitle: "Pavillon des H\u00e9ros"
     targetType: 0
     targetWeaponName: 
     items:
@@ -120,12 +120,12 @@ MonoBehaviour:
       purchaseLimit: 0
       currentPurchases: 0
   - shopType: Bow
-    shopTitle: Bow
+    shopTitle: "Boutique de l'arc"
     targetType: 1
     targetWeaponName: Arc
     items:
-    - itemName: "Augmenter les d\xE9gats"
-      description: "Augmente les d\xE9gats de l'arc de 5"
+    - itemName: "Augmenter les d\xE9g\xE2ts"
+      description: "Augmente les d\xE9g\xE2ts de l'arc de 5"
       price: 120
       itemType: 1
       value: 5
@@ -158,12 +158,12 @@ MonoBehaviour:
       purchaseLimit: 0
       currentPurchases: 0
   - shopType: Sword
-    shopTitle: Sword
+    shopTitle: "Boutique de l'\u00e9p\u00e9e"
     targetType: 1
     targetWeaponName: "\xC9p\xE9e"
     items:
-    - itemName: "Augmenter les d\xE9gats"
-      description: "Augmente les d\xE9gats de l'\xE9p\xE9e de 5"
+    - itemName: "Augmenter les d\xE9g\xE2ts"
+      description: "Augmente les d\xE9g\xE2ts de l'\xE9p\xE9e de 5"
       price: 120
       itemType: 1
       value: 5
@@ -196,12 +196,12 @@ MonoBehaviour:
       purchaseLimit: 0
       currentPurchases: 0
   - shopType: Longsword
-    shopTitle: Longsword
+    shopTitle: "Boutique de la grande hache"
     targetType: 1
     targetWeaponName: Grande Hache
     items:
-    - itemName: "Augmenter les d\xE9gats"
-      description: "Augmente les d\xE9gats de la grande hache de 5"
+    - itemName: "Augmenter les d\xE9g\xE2ts"
+      description: "Augmente les d\xE9g\xE2ts de la grande hache de 5"
       price: 120
       itemType: 1
       value: 5
@@ -234,12 +234,12 @@ MonoBehaviour:
       purchaseLimit: 0
       currentPurchases: 0
   - shopType: Dagger
-    shopTitle: Dagger
+    shopTitle: "Boutique de la dague"
     targetType: 1
     targetWeaponName: Dague
     items:
-    - itemName: "Augmenter les d\xE9gats"
-      description: "Augmente les d\xE9gats de la dague de 5"
+    - itemName: "Augmenter les d\xE9g\xE2ts"
+      description: "Augmente les d\xE9g\xE2ts de la dague de 5"
       price: 120
       itemType: 1
       value: 5

@@ -33,11 +33,17 @@ public class DialogueSystem : MonoBehaviour
     private List<GameObject> choiceObjects = new List<GameObject>();
     private PlayerInput playerInput;
     private Coroutine typingRoutine;
+    private Vector3 bubbleTarget;
+
+    public bool IsInDialogue => isInDialogue;
+
+    private string CurrentText => GameInput.InsertControls(currentLine.dialogueText);
 
     [Header("Selection Indicator")]
     public GameObject selectionArrow;
+    private const float ChoicesBorder = 60f;
     private float inputCooldown = 0.2f;
-    private float lastInputTime = 0f;
+    private float lastInputTime = float.NegativeInfinity;
 
     public Color normalColor = Color.white;
 
@@ -74,7 +80,7 @@ public class DialogueSystem : MonoBehaviour
                 if (isTyping)
                 {
                     StopTyping();
-                    dialogueText.text = currentLine.dialogueText;
+                    dialogueText.text = CurrentText;
 
                     if (currentLine.choices.Count > 0)
                     {
@@ -136,6 +142,52 @@ public class DialogueSystem : MonoBehaviour
         {
             CheckForNearbyNPC();
         }
+        else if (isInDialogue && currentLine != null && GameInput.CancelPressed && !ScreenFader.IsFading)
+        {
+            // La réplique a été vue : elle compte pour les quêtes même si le joueur abrège.
+            ApplyQuestEffects(currentLine);
+            EndDialogue();
+        }
+    }
+
+    // La caméra peut bouger pendant le dialogue.
+    private void LateUpdate()
+    {
+        if (isInDialogue && dialoguePanel.activeSelf)
+            PlacePanels();
+    }
+
+    /// <summary>Bulle au-dessus de celui qui parle, réponses juste au-dessus, le tout dans l'écran.</summary>
+    private void PlacePanels()
+    {
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+
+        var bubble = (RectTransform)dialoguePanel.transform;
+        var choices = (RectTransform)choicesPanel.transform;
+        Vector2 bubbleHalf = InteractionManager.HalfSize(bubble);
+        Vector2 choicesHalf = choicesPanel.activeSelf ? InteractionManager.HalfSize(choices) : Vector2.zero;
+
+        Vector2 center = InteractionManager.ScreenPoint(mainCamera, bubbleTarget) + Vector2.up * bubbleHalf.y;
+        center = InteractionManager.ClampToScreen(center, bubbleHalf, bubbleHalf + Vector2.up * choicesHalf.y * 2f);
+        bubble.position = center;
+
+        if (choicesPanel.activeSelf)
+        {
+            choices.position = center + Vector2.up * (bubbleHalf.y + choicesHalf.y);
+            PlaceArrow();
+        }
+    }
+
+    private void PlaceArrow()
+    {
+        if (selectionArrow == null || currentChoiceIndex < 0 || currentChoiceIndex >= choiceObjects.Count)
+            return;
+
+        var option = (RectTransform)choiceObjects[currentChoiceIndex].transform;
+        var arrow = (RectTransform)selectionArrow.transform;
+        float offset = InteractionManager.HalfSize(option).x + InteractionManager.HalfSize(arrow).x;
+        arrow.position = option.position + Vector3.left * offset;
     }
 
     private void CheckForNearbyNPC()
@@ -193,19 +245,24 @@ public class DialogueSystem : MonoBehaviour
         }
 
         // Seulement une fois le dialogue trouvé : sinon le joueur resterait bloqué.
+        BeginDialogue(validDialogue);
+        ShowDialogueLine(currentDialogue.startDialogueId);
+    }
+
+    private void BeginDialogue(DialogueData data)
+    {
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("Dialogue");
 
-        currentDialogue = validDialogue;
+        currentDialogue = data;
         isInDialogue = true;
 
         if (playerController != null)
-            playerController.SetDialogueMode(isInDialogue);
+            playerController.SetDialogueMode(true);
         if (dualAnimPlayerController != null)
-            dualAnimPlayerController.SetDialogueMode(isInDialogue);
+            dualAnimPlayerController.SetDialogueMode(true);
 
         InteractionManager.Instance.HideInteraction();
-        ShowDialogueLine(currentDialogue.startDialogueId);
     }
 
     private void ShowDialogueLine(int dialogueId)
@@ -257,19 +314,14 @@ public class DialogueSystem : MonoBehaviour
             return;
         }
 
-        if (currentLine.isPlayerSpeaking || currentNPC == null)
-        {
-            PositionUIElement(dialoguePanel, playerTransform.position + Vector3.up * 2.2f);
-        }
-        else
-        {
-            PositionUIElement(dialoguePanel, currentNPC.transform.position + Vector3.up * 2.2f);
-        }
+        Transform speaker = currentLine.isPlayerSpeaking || currentNPC == null ? playerTransform : currentNPC.transform;
+        bubbleTarget = speaker.position + Vector3.up * 1.6f;
 
         dialoguePanel.SetActive(true);
+        PlacePanels();
         speakerNameText.text = currentLine.speakerName;
 
-        typingRoutine = StartCoroutine(TypeDialogue(currentLine.dialogueText));
+        typingRoutine = StartCoroutine(TypeDialogue(CurrentText));
     }
     public void SetDialogueActive(int dialogueId, bool isActive)
     {
@@ -322,25 +374,26 @@ public class DialogueSystem : MonoBehaviour
             choiceObjects.Add(choiceObj);
         }
 
+        // Le cadre s'adapte au nombre de réponses.
+        var container = (RectTransform)choicesContainer;
+        float height = currentLine.choices.Count * ((RectTransform)choicePrefab.transform).rect.height;
+        container.anchorMin = container.anchorMax = container.pivot = new Vector2(0.5f, 0.5f);
+        container.anchoredPosition = Vector2.zero;
+        container.sizeDelta = new Vector2(container.sizeDelta.x, height);
+        var panel = (RectTransform)choicesPanel.transform;
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, height + ChoicesBorder);
+
         choicesPanel.SetActive(true);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
         currentChoiceIndex = 0;
         HighlightChoice(currentChoiceIndex);
-
-        StartCoroutine(HighlightChoiceNextFrame(currentChoiceIndex));
-
-        PositionUIElement(choicesPanel, playerTransform.position + Vector3.up * 2.5f);
+        PlacePanels();
 
         choiceAppearTime = Time.unscaledTime;
         justDisplayedChoices = true;
 
     }
 
-
-    private IEnumerator HighlightChoiceNextFrame(int index)
-    {
-        yield return null;
-        HighlightChoice(index);
-    }
 
     private void HighlightChoice(int index)
     {
@@ -352,14 +405,7 @@ public class DialogueSystem : MonoBehaviour
         if (selectionArrow != null && index >= 0 && index < choiceObjects.Count)
         {
             selectionArrow.SetActive(true);
-            RectTransform optionRect = choiceObjects[index].GetComponent<RectTransform>();
-            RectTransform arrowRect = selectionArrow.GetComponent<RectTransform>();
-
-            arrowRect.position = new Vector3(
-                optionRect.position.x - (optionRect.sizeDelta.x / 2) - (arrowRect.sizeDelta.x / 2),
-                optionRect.position.y,
-                optionRect.position.z
-            );
+            PlaceArrow();
         }
     }
 
@@ -415,17 +461,6 @@ public class DialogueSystem : MonoBehaviour
         if (dualAnimPlayerController != null)
             dualAnimPlayerController.SetDialogueMode(false);
 
-    }
-
-    private void PositionUIElement(GameObject uiElement, Vector3 worldPosition)
-    {
-        Vector3 screenPos = mainCamera.WorldToScreenPoint(worldPosition);
-        RectTransform rectTransform = uiElement.GetComponent<RectTransform>();
-
-        if (rectTransform != null)
-        {
-            rectTransform.position = screenPos;
-        }
     }
 
     private bool AreConditionsMet(DialogueLine line)
@@ -577,12 +612,11 @@ public class DialogueSystem : MonoBehaviour
 
     public void StartDialogueFromData(DialogueData data, System.Action onEnd = null)
     {
-        if (data == null) return;
+        if (data == null || isInDialogue) return;
 
-        currentDialogue = data;
+        currentNPC = null;
         currentLine = null;
-        isInDialogue = true;
-        InteractionManager.Instance.HideInteraction();
+        BeginDialogue(data);
 
         DialogueLine startLine = currentDialogue.dialogueLines.Find(line => line.id == currentDialogue.startDialogueId);
         if (startLine == null)
@@ -617,7 +651,7 @@ public class DialogueSystem : MonoBehaviour
             if (isTyping)
             {
                 StopTyping();
-                dialogueText.text = currentLine.dialogueText;
+                dialogueText.text = CurrentText;
 
                 if (currentLine.choices.Count > 0)
                 {
@@ -637,10 +671,13 @@ public class DialogueSystem : MonoBehaviour
         if (!isInDialogue || !choicesPanel.activeSelf)
             return;
 
+        Vector2 input = context.ReadValue<Vector2>();
+        // Touche relâchée : l'appui suivant compte tout de suite.
+        if (Mathf.Abs(input.y) < 0.3f)
+            lastInputTime = float.NegativeInfinity;
         if (Time.time - lastInputTime < inputCooldown)
             return;
 
-        Vector2 input = context.ReadValue<Vector2>();
         if (input.y > 0.7f)
         {
             currentChoiceIndex = (currentChoiceIndex - 1 + choiceObjects.Count) % choiceObjects.Count;

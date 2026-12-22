@@ -9,6 +9,10 @@ public class InteractionManager : MonoBehaviour
     public GameObject interactionPrompt;
     public TextMeshProUGUI interactionText;
 
+    private RectTransform promptRect;
+    private Vector3 promptTarget;
+    private bool hasTarget;
+
     private void Awake()
     {
         if (Instance == null)
@@ -41,18 +45,48 @@ public class InteractionManager : MonoBehaviour
 
     public void PositionInteractionUI(Vector3 worldPosition)
     {
-        Camera mainCamera = Camera.main;
-        Vector2 viewportPosition = mainCamera.WorldToViewportPoint(worldPosition);
-        RectTransform canvasRect = interactionPrompt.transform.parent.GetComponent<RectTransform>();
+        promptTarget = worldPosition;
+        hasTarget = true;
+        FollowTarget();
+    }
 
-        if (canvasRect != null)
-        {
-            Vector2 screenPosition = new Vector2(
-                (viewportPosition.x * canvasRect.sizeDelta.x) - (canvasRect.sizeDelta.x * 0.5f),
-                (viewportPosition.y * canvasRect.sizeDelta.y) - (canvasRect.sizeDelta.y * 0.5f)
-            );
+    // La caméra continue de bouger après l'affichage de l'invite.
+    private void LateUpdate()
+    {
+        if (hasTarget && IsInteractionPromptActive())
+            FollowTarget();
+    }
 
-            interactionPrompt.GetComponent<RectTransform>().anchoredPosition = screenPosition;
-        }
+    private void FollowTarget()
+    {
+        if (interactionPrompt == null || Camera.main == null)
+            return;
+        if (promptRect == null)
+            promptRect = interactionPrompt.GetComponent<RectTransform>();
+
+        Vector2 half = HalfSize(promptRect);
+        promptRect.position = ClampToScreen(ScreenPoint(Camera.main, promptTarget), half, half);
+    }
+
+    /// <summary>Position à l'écran d'un point du monde ; en bas au centre s'il est derrière la caméra.</summary>
+    public static Vector2 ScreenPoint(Camera camera, Vector3 worldPosition)
+    {
+        Vector3 point = camera.WorldToScreenPoint(worldPosition);
+        return point.z > 0f ? (Vector2)point : new Vector2(Screen.width * 0.5f, 0f);
+    }
+
+    /// <summary>Demi-taille d'un panneau, en pixels de l'écran.</summary>
+    public static Vector2 HalfSize(RectTransform rect)
+    {
+        return Vector2.Scale(rect.rect.size, rect.lossyScale) * 0.5f;
+    }
+
+    /// <summary>Ramène un centre dans l'écran, en gardant la place demandée de chaque côté.</summary>
+    public static Vector2 ClampToScreen(Vector2 center, Vector2 marginMin, Vector2 marginMax)
+    {
+        const float border = 10f;
+        center.x = Mathf.Clamp(center.x, marginMin.x + border, Mathf.Max(marginMin.x + border, Screen.width - marginMax.x - border));
+        center.y = Mathf.Clamp(center.y, marginMin.y + border, Mathf.Max(marginMin.y + border, Screen.height - marginMax.y - border));
+        return center;
     }
 }

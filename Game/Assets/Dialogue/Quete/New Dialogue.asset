@@ -39,7 +39,7 @@ MonoBehaviour:
       Ce village, c\u2019est plus qu\u2019un point de passage. C\u2019est un abri,
       une forge, une famille pour ceux qui osent affronter l\u2019obscurit\xE9."
     isPlayerSpeaking: 0
-    nextDialogueId: 2
+    nextDialogueId: -1
     choices: []
     opensShop: 0
     shopType: 
