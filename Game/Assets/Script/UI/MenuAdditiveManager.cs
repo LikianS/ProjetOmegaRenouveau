@@ -95,7 +95,7 @@ public class MenuAdditiveManager : MonoBehaviour
     private void Update()
     {
         GameInput.ReleaseSelectedButton();
-        if (closing || HeroSelect.IsOpen)
+        if (closing || HeroSelect.IsOpen || Prologue.IsOpen)
             return;
 
         // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
@@ -186,6 +186,11 @@ public class MenuAdditiveManager : MonoBehaviour
         if (!Hero.IsChosen && FindAnyObjectByType<PlayerController>() != null)
         {
             HeroSelect.Open(true, OnPlayButton);
+            return;
+        }
+        if (!GameProgress.Data.prologueRead && GameProgress.Data.completedDungeons.Count == 0 && FindAnyObjectByType<PlayerController>() != null)
+        {
+            Prologue.Open(OnPlayButton);
             return;
         }
         closing = true;

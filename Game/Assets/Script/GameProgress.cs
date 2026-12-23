@@ -9,6 +9,16 @@ public class ProgressData
     public List<string> collectedPickups = new List<string>();
     public bool victoryShown;
     public string heroClass;
+    public bool prologueRead;
+
+    /// <summary>A écouté Kael, qui explique l'aventure.</summary>
+    public bool welcomed;
+
+    /// <summary>Sceau de la dernière terre visitée : le repère y mène.</summary>
+    public string guidedLand;
+
+    /// <summary>La maison est entièrement rangée.</summary>
+    public bool homeTidied;
 
     /// <summary>A dormi : endurance récupérée plus vite jusqu'au retour à la maison.</summary>
     public bool rested;

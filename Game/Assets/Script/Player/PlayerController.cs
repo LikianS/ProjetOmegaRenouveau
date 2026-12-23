@@ -342,7 +342,9 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>Attente restante avant la prochaine compétence, de 1 (vient de servir) à 0 (prête).</summary>
-    public float SkillWait => Mathf.Clamp01((skillReadyTime - Time.time) / Hero.Current.skillCooldown);
+    public float SkillWait => Mathf.Clamp01((skillReadyTime - Time.time) / SkillCooldown);
+
+    private static float SkillCooldown => Hero.Current.skillCooldown * (Story.HasGift(Emotion.Stress) ? 0.75f : 1f);
 
     /// <summary>Lance la compétence de la classe si elle est prête et que l'endurance suffit.</summary>
     public bool UseSkill()
@@ -352,7 +354,7 @@ public class PlayerController : MonoBehaviour
             return false;
 
         isAttacking = true;
-        skillReadyTime = Time.time + hero.skillCooldown;
+        skillReadyTime = Time.time + SkillCooldown;
         playerStats.UseStamina(hero.skillCost);
         SoundManager.Instance.PlayPlayerAttack();
         animator.SetTrigger("Skill");

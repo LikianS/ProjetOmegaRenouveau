@@ -90,6 +90,8 @@ public class GameDataTests
         }
         Assert.IsTrue(GameProgress.AllDungeonsCompleted);
         Assert.AreEqual(4, Story.HeartsAwake);
+        Assert.IsNull(Story.Guided);
+        Assert.IsTrue(Story.Lands.All(l => Story.HasGift(l.emotion) && !string.IsNullOrEmpty(l.gift) && !string.IsNullOrEmpty(l.thought)));
     }
 
     [Test]

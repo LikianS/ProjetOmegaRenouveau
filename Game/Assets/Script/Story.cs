@@ -18,6 +18,12 @@ public static class Story
         public string title;
         public Color color;
 
+        /// <summary>Force que le Cœur ranimé laisse au héros, pour toute la partie.</summary>
+        public string gift;
+
+        /// <summary>Ce que le héros en retient, une fois rentré chez lui.</summary>
+        public string thought;
+
         // Identifiants des deux donjons ; ils figurent dans les sauvegardes.
         public string seal, heart;
         public string sealRoom, heartRoom;
@@ -33,24 +39,32 @@ public static class Story
         new Land
         {
             biome = BiomeProfile.BiomeType.Fire, emotion = Emotion.Colere, of = "de la Colère", title = "La terre de feu",
+            gift = "Ardeur : 15 % de dégâts en plus",
+            thought = "Cette colère, je la gardais pour moi. Là-bas, je l'ai regardée en face. Elle me donne de la force, maintenant.",
             color = new Color(1f, 0.35f, 0.1f),
             seal = "DeepFire", sealRoom = "DonjonPieges", heart = "Fire", heartRoom = "DonjonArene"
         },
         new Land
         {
             biome = BiomeProfile.BiomeType.Water, emotion = Emotion.Tristesse, of = "de la Tristesse", title = "La terre d'eau",
+            gift = "Apaisement : la santé revient deux fois plus vite",
+            thought = "J'ai le droit d'être triste. Ça passe mieux quand je ne fais pas semblant.",
             color = new Color(0.25f, 0.55f, 1f),
             seal = "DeepWater", sealRoom = "DonjonCristaux", heart = "Water", heartRoom = "DonjonRunes"
         },
         new Land
         {
             biome = BiomeProfile.BiomeType.Earth, emotion = Emotion.Joie, of = "de la Joie", title = "La terre des forêts",
+            gift = "Élan : endurance récupérée 25 % plus vite",
+            thought = "J'ai souri tout seul en rentrant. Ça faisait longtemps.",
             color = new Color(1f, 0.85f, 0.25f),
             seal = "DeepEarth", sealRoom = "DonjonMob", heart = "Earth", heartRoom = "Armure enigme"
         },
         new Land
         {
             biome = BiomeProfile.BiomeType.Air, emotion = Emotion.Stress, of = "du Stress", title = "La terre d'air",
+            gift = "Sang-froid : compétence prête 25 % plus tôt",
+            thought = "Une chose à la fois. C'est tout ce que j'avais à faire : une chose à la fois.",
             color = new Color(0.75f, 0.6f, 1f),
             seal = "DeepAir", sealRoom = "MirrorScene 1", heart = "Air", heartRoom = "MirrorScene 2"
         }
@@ -67,6 +81,27 @@ public static class Story
         { "MirrorScene 1", "Salle des Reflets : Guide la lumière jusqu'au récepteur" },
         { "MirrorScene 2", "Salle des Reflets : Guide la lumière jusqu'au récepteur" }
     };
+
+    /// <summary>Habitant qui raconte l'aventure au nouveau venu.</summary>
+    public const string Welcomer = "Kael";
+
+    public static bool IsWelcomer(NPC npc) => npc.dialogueGroups.Any(g => g.dialogueData != null
+        && g.dialogueData.dialogueLines.Count > 0 && g.dialogueData.dialogueLines[0].speakerName == Welcomer);
+
+    public static bool Welcomed => GameProgress.Data.welcomed || GameProgress.Data.completedDungeons.Count > 0;
+
+    /// <summary>Terre vers laquelle guider le héros : la dernière visitée, sinon la première qui reste. Null à la fin.</summary>
+    public static Land Guided
+    {
+        get
+        {
+            Land last = Lands.FirstOrDefault(l => l.seal == GameProgress.Data.guidedLand);
+            return last != null && !last.HeartAwake ? last : Lands.FirstOrDefault(l => !l.HeartAwake);
+        }
+    }
+
+    /// <summary>Vrai si le héros a reçu le don de cette émotion.</summary>
+    public static bool HasGift(Emotion emotion) => Lands.Any(l => l.emotion == emotion && l.HeartAwake);
 
     public static int HeartsAwake => Lands.Count(l => l.HeartAwake);
     public static int SealsBroken => Lands.Count(l => l.SealBroken);
@@ -96,7 +131,7 @@ public static class Story
         Land land = LandOf(dungeon);
         if (land == null)
             return "Donjon terminé";
-        return land.heart == dungeon ? $"Cœur {land.of} ranimé : {HeartsAwake}/{Lands.Length}" : $"Sceau {land.of} brisé\nLe donjon du Cœur est ouvert";
+        return land.heart == dungeon ? $"Cœur {land.of} ranimé : {HeartsAwake}/{Lands.Length}\n{land.gift}" : $"Sceau {land.of} brisé\nLe donjon du Cœur est ouvert";
     }
 
     /// <summary>Avancement de l'aventure, pour la liste des quêtes.</summary>
@@ -105,7 +140,15 @@ public static class Story
         string title = $"<color=#FFD166><b>Les quatre Cœurs</b></color> ({HeartsAwake}/{Lands.Length})\n";
         if (HeartsAwake == Lands.Length)
             return title + "L'équilibre est rétabli";
-        return title + string.Join("\n", Lands.Where(l => !l.HeartAwake)
-            .Select(l => (l.SealBroken ? "Ranime le Cœur " : "Brise le Sceau ") + l.of));
+        if (!Welcomed)
+            return title + $"Parle à {Welcomer}";
+
+        // Le but suivi par le repère est en doré.
+        Land guided = Guided;
+        return title + string.Join("\n", Lands.Where(l => !l.HeartAwake).Select(l =>
+        {
+            string goal = (l.SealBroken ? "Ranime le Cœur " : "Brise le Sceau ") + l.of;
+            return l == guided ? $"<color=#FFD166>{goal}</color>" : goal;
+        }));
     }
 }

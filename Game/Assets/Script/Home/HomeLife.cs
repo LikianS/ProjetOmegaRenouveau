@@ -61,7 +61,14 @@ public class HomeLife : MonoBehaviour
         milestone = CurrentMilestone;
         brightness = Progress;
         OpenDoors(false);
-        Think(milestone == 4 ? "Quel calme... Un dernier coup d'œil, et je retourne au Refuge." : Milestones[milestone], 7f);
+        GameProgress.Data.homeTidied = milestone == 4;
+        Story.Land heart = GameFlow.ReturningFrom != null ? Story.LandOf(GameFlow.ReturningFrom) : null;
+        if (heart != null)
+            Think(heart.heart == GameFlow.ReturningFrom ? heart.thought : "Un Sceau a cédé là-bas. Ici aussi, quelque chose se desserre.", 9f);
+        else if (milestone == 4)
+            Think("Quel calme... Un dernier coup d'œil, et je retourne au Refuge.", 7f);
+        else
+            Think(GameProgress.AllDungeonsCompleted ? "Là-bas, l'équilibre est revenu. À mon tour de finir de ranger." : Milestones[milestone], 7f);
     }
 
     private void BuildInterface()
@@ -127,6 +134,7 @@ public class HomeLife : MonoBehaviour
         string message = Milestones[milestone];
         if (milestone == 4)
         {
+            GameProgress.Data.homeTidied = true;
             stats.AddGold(TidyGold);
             message += $" <color=#FFD166>(+{TidyGold} or)</color>";
         }

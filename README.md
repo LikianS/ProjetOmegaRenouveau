@@ -15,6 +15,14 @@ Une fois la salle résolue, le Cœur ne se ranime que si le héros porte l'aura 
 | Forêts | Joie | Salle des Gardiens | Salle des Blasons |
 | Air | Stress | Salle des Reflets | Salle des Reflets |
 
+Le Refuge est le monde intérieur de quelqu'un qui n'arrive plus à ranger sa chambre : chaque retour à la maison y fait écho.
+Un repère mène au prochain but ; entrer dans une autre terre le change. Chaque Cœur ranimé laisse une force permanente :
+
+- Colère : 15 % de dégâts en plus
+- Tristesse : la santé revient deux fois plus vite
+- Joie : endurance récupérée 25 % plus vite
+- Stress : compétence prête 25 % plus tôt
+
 Ces règles et ces textes sont dans `Game/Assets/Script/Story.cs`.
 
 ## Ouvrir le projet

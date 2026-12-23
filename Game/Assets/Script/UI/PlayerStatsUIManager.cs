@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using TMPro;
 using UnityEngine.InputSystem;
@@ -55,7 +56,8 @@ public class PlayerStatsUIManager : MonoBehaviour
                                $"Endurance : {stats.maxStamina}\n" +
                                $"Vitesse : {stats.movementSpeed:0.##}\n" +
                                $"Succès : {stats.achievement}\n" +
-                               $"Or : {stats.gold}";
+                               $"Or : {stats.gold}" +
+                               string.Concat(Story.Lands.Where(l => l.HeartAwake).Select(l => $"\n<size=75%><color=#FFD166>{l.gift}</color></size>"));
 
         WeaponStats weapon = playerStats.equippedWeapon;
         weaponStatsText.text = weapon == null

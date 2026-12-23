@@ -18,6 +18,9 @@ public class GameFlow : MonoBehaviour
     /// <summary>Vrai si le retour dans la prochaine scène doit annoncer un donjon terminé.</summary>
     public static bool AnnounceDungeon { get; set; }
 
+    /// <summary>Donjon que le héros vient de terminer, le temps de la scène où il rentre. Null sinon.</summary>
+    public static string ReturningFrom { get; private set; }
+
     public static bool VictoryOpen { get; private set; }
 
     private PlayerInput playerInput;
@@ -83,6 +86,7 @@ public class GameFlow : MonoBehaviour
 
         if (mode != LoadSceneMode.Single)
             return;
+        ReturningFrom = AnnounceDungeon ? GameProgress.Data.completedDungeons.Last() : null;
         if (AnnounceDungeon)
         {
             AnnounceDungeon = false;
@@ -107,9 +111,33 @@ public class GameFlow : MonoBehaviour
             yield break;
 
         Vector3 target = player.transform.position + Vector3.up;
-        Vector3 eye = target - player.transform.forward * 4f + Vector3.up;
+        Vector3 eye = target - ClearestView(target, player.transform.forward) * 4f + Vector3.up;
         foreach (CinemachineFreeLook camera in FindObjectsByType<CinemachineFreeLook>(FindObjectsSortMode.None))
             camera.ForceCameraPosition(eye, Quaternion.LookRotation(target - eye));
+    }
+
+    /// <summary>Droit devant si la caméra a du recul derrière le héros, sinon le côté le plus dégagé.</summary>
+    private static Vector3 ClearestView(Vector3 target, Vector3 forward)
+    {
+        Vector3 best = forward;
+        float most = 0f;
+        foreach (float turn in new[] { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f })
+        {
+            Vector3 way = Quaternion.Euler(0f, turn, 0f) * forward;
+            float room = 4f;
+            foreach (RaycastHit hit in Physics.SphereCastAll(target, 0.3f, Vector3.up - way * 4f, 4f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.collider.CompareTag("Player") && hit.collider.GetComponentInParent<PlayerController>() == null)
+                    room = Mathf.Min(room, hit.distance);
+            }
+            // Un angle plus grand doit valoir nettement mieux.
+            if (room > most + 0.5f)
+            {
+                most = room;
+                best = way;
+            }
+        }
+        return best;
     }
 
     /// <summary>Dans les donjons, rapproche la caméra du joueur au lieu de la laisser dans un mur.</summary>
@@ -204,7 +232,9 @@ public class GameFlow : MonoBehaviour
             new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
         AddText(panel, "L'équilibre est rétabli", 72f, UITheme.Gold, 80f);
-        AddText(panel, "Les quatre Cœurs battent à nouveau.\nMerci d'avoir joué !", 44f, UITheme.Cream, -70f);
+        AddText(panel, "Les quatre Cœurs battent à nouveau.\n" + (GameProgress.Data.homeTidied
+            ? "Et chez toi aussi, la lumière est revenue."
+            : "Chez toi, il reste encore un peu à ranger.") + "\nMerci d'avoir joué !", 38f, UITheme.Cream, -80f);
         AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 26f, UITheme.Muted, -270f);
         return root.gameObject;
     }

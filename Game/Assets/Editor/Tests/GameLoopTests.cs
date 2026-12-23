@@ -129,8 +129,16 @@ public class GameLoopTests
         yield return Press(Key.Enter);
         if (HeroSelect.IsOpen)
             yield return Press(Key.Enter); // première partie : valide le chevalier
+        yield return ReadPrologue();
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
+    }
+
+    private IEnumerator ReadPrologue()
+    {
+        for (int page = 0; page < 5 && Prologue.IsOpen; page++)
+            yield return Press(Key.Enter);
+        Assert.IsFalse(Prologue.IsOpen, "le prologue se termine");
     }
 
     /// <summary>Change de scène comme en jeu, puis referme le menu que GameStartup rouvre éventuellement.</summary>
@@ -715,6 +723,8 @@ public class GameLoopTests
             Assert.AreEqual(gold + GameProgress.DungeonGold, Stats.baseStats.gold, "prime du donjon");
             Assert.AreEqual(i + 1, GameProgress.Data.completedDungeons.Count, Rooms[i]);
             Assert.IsNull(GameProgress.CurrentDungeon);
+            Assert.AreEqual(Dungeons[i], GameFlow.ReturningFrom, "la maison sait d'où rentre le héros");
+            Assert.AreEqual(Dungeons[i] == land.heart, Story.HasGift(land.emotion), "seul le Cœur donne sa force");
         }
 
         Assert.IsFalse(GameFlow.VictoryOpen, "la victoire se fête au Refuge");
@@ -727,6 +737,46 @@ public class GameLoopTests
         Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
         Assert.AreEqual(13 * 100 + Rooms.Length * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
     }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_MarkerLeadsFromKaelToEachGoal() => Flatten(MarkerSteps());
+
+    private IEnumerator MarkerSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var marker = Object.FindAnyObjectByType<GoalMarker>();
+        var world = Object.FindAnyObjectByType<ChunkManager>();
+        NPC kael = Object.FindObjectsByType<NPC>(FindObjectsSortMode.None).Single(Story.IsWelcomer);
+        yield return null;
+        Assert.Less(Vector3.Distance(marker.Target.Value, kael.transform.position), 4f, "Kael d'abord");
+
+        var dialogue = Object.FindAnyObjectByType<DialogueSystem>();
+        typeof(DialogueSystem).GetField("currentNPC", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dialogue, kael);
+        typeof(DialogueSystem).GetMethod("StartDialogue", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(dialogue, null);
+        dialogue.EndDialogue();
+        yield return null;
+        Assert.IsTrue(Story.Welcomed);
+        Assert.Less(Flat(marker.Target.Value - world.dungeonDeepFire), 1f, "puis un premier Sceau");
+
+        // Entrer dans une autre terre change de but ; briser son Sceau mène à son Cœur.
+        MovePlayer(world.dungeonDeepWater * 0.7f + Vector3.up * 15f);
+        yield return Until(() => Story.Guided.seal == "DeepWater", "terre suivie");
+        yield return null;
+        Assert.Less(Flat(marker.Target.Value - world.dungeonDeepWater), 1f);
+        GameProgress.Data.completedDungeons.Add("DeepWater");
+        yield return null;
+        yield return null;
+        Assert.Less(Flat(marker.Target.Value - world.dungeonWater), 1f);
+
+        foreach (Story.Land land in Story.Lands)
+            GameProgress.Data.completedDungeons.Add(land.heart);
+        yield return null;
+        yield return null;
+        Assert.IsNull(marker.Target, "plus de repère à la fin");
+    }
+
+    private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
     private static void KillAll()
     {
@@ -813,6 +863,8 @@ public class GameLoopTests
         Assert.IsTrue(HeroSelect.IsOpen, "le choix du héros précède la première partie");
         yield return Press(Key.RightArrow);
         yield return Press(Key.Enter);
+        Assert.IsTrue(Prologue.IsOpen, "le prologue ouvre une nouvelle partie");
+        yield return ReadPrologue();
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual(Hero.Archer, Hero.Current.id);
         Assert.AreEqual("Arc", Stats.equippedWeapon.weaponName);

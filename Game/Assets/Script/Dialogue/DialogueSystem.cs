@@ -244,6 +244,12 @@ public class DialogueSystem : MonoBehaviour
             return;
         }
 
+        if (!GameProgress.Data.welcomed && Story.IsWelcomer(currentNPC))
+        {
+            GameProgress.Data.welcomed = true;
+            QuestManager.Instance.UpdateQuestUI();
+        }
+
         // Seulement une fois le dialogue trouvé : sinon le joueur resterait bloqué.
         BeginDialogue(validDialogue);
         ShowDialogueLine(currentDialogue.startDialogueId);

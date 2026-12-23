@@ -98,6 +98,9 @@ public class ChunkManager : MonoBehaviour
         horizon = new GameObject("Horizon").AddComponent<WorldHorizon>();
         horizon.transform.SetParent(transform, false);
         horizon.Build(Map, biomes, chunkSize, terrainMaterial);
+        // Un Cœur ranimé se voit de partout.
+        foreach (Story.Land land in Story.Lands.Where(l => l.HeartAwake))
+            Effects.Beam(horizon.transform, Sites().First(s => s.id == land.heart).position, land.color);
 
         lastPlayerChunk = CoordOf(player.position);
         RefreshChunks();

@@ -163,7 +163,8 @@ public class PlayerStats : MonoBehaviour
     public int RollDamage()
     {
         bool critical = UnityEngine.Random.value < equippedWeapon.criticalHitRate;
-        return critical ? equippedWeapon.damage * CriticalMultiplier : equippedWeapon.damage;
+        int damage = Mathf.RoundToInt(equippedWeapon.damage * (Story.HasGift(Emotion.Colere) ? 1.15f : 1f));
+        return critical ? damage * CriticalMultiplier : damage;
     }
 
     private void Start()
@@ -260,11 +261,14 @@ public class PlayerStats : MonoBehaviour
 
     private static float RestBonus => GameProgress.Data.rested ? 1.25f : 1f;
 
+    private static float JoyBonus => Story.HasGift(Emotion.Joie) ? 1.25f : 1f;
+    private static float CalmBonus => Story.HasGift(Emotion.Tristesse) ? 2f : 1f;
+
     private void RegenerateStamina()
     {
         if (Time.time - lastStaminaUseTime >= staminaRegenDelay)
         {
-            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Hero.Current.staminaRegen * RestBonus * Time.deltaTime);
+            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Hero.Current.staminaRegen * RestBonus * JoyBonus * Time.deltaTime);
             OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
         }
     }
@@ -279,7 +283,7 @@ public class PlayerStats : MonoBehaviour
     {
         if (Time.time - lastDamageTime >= healthRegenDelay)
         {
-            currentHealth = Mathf.Min(baseStats.maxHealth, currentHealth + healthRegenRate * Time.deltaTime);
+            currentHealth = Mathf.Min(baseStats.maxHealth, currentHealth + healthRegenRate * CalmBonus * Time.deltaTime);
             OnHealthChanged?.Invoke(Mathf.RoundToInt(currentHealth), baseStats.maxHealth);
         }
     }

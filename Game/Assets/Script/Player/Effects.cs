@@ -69,6 +69,27 @@ public static class Effects
         return system;
     }
 
+    /// <summary>Colonne de lumière visible de loin.</summary>
+    public static void Beam(Transform parent, Vector3 foot, Color color)
+    {
+        // Un halo large et un cœur clair, assez vifs pour se détacher du ciel.
+        BeamLayer(parent, foot, color, 26f);
+        BeamLayer(parent, foot, color, 16f);
+        BeamLayer(parent, foot, Color.Lerp(color, Color.white, 0.5f), 7f);
+    }
+
+    private static void BeamLayer(Transform parent, Vector3 foot, Color color, float width)
+    {
+        var line = new GameObject("Beam").AddComponent<LineRenderer>();
+        line.transform.SetParent(parent, false);
+        line.sharedMaterial = Glow;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        line.widthMultiplier = width;
+        line.startColor = line.endColor = color;
+        // La texture est la plus vive en son milieu : la moitié basse reste sous le sol.
+        line.SetPositions(new[] { foot + Vector3.down * 300f, foot + Vector3.up * 300f });
+    }
+
     private static ParticleSystem Create(string name, Vector3 position, Color color, bool brief = true)
     {
         var host = new GameObject(name);

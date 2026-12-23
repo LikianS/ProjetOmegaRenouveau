@@ -53,7 +53,10 @@ public class GameHud : MonoBehaviour
 
         world = FindAnyObjectByType<ChunkManager>();
         if (world != null)
+        {
+            gameObject.AddComponent<GoalMarker>().Watch(world, player.transform);
             StartCoroutine(AnnounceLands());
+        }
         if (InDungeon())
             BuildObjective();
     }
@@ -129,6 +132,11 @@ public class GameHud : MonoBehaviour
             if (land == current || here.border < 8f)
                 continue;
             current = land;
+            if (!land.HeartAwake && Story.Guided != land)
+            {
+                GameProgress.Data.guidedLand = land.seal;
+                QuestManager.Instance.UpdateQuestUI();
+            }
             string state = land.HeartAwake ? "Son Cœur bat à nouveau" : land.SealBroken ? "Son Cœur attend, au loin" : "Son Cœur est scellé";
             QuestManager.Instance.ShowQuestNotification($"{land.title}\n{state}");
         }
