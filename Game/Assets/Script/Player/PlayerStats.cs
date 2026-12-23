@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using System;
+using System.Linq;
 
 [Serializable]
 public class StatsData
@@ -119,6 +120,9 @@ public class PlayerStats : MonoBehaviour
     public List<WeaponStats> availableWeapons = new List<WeaponStats>();
     public WeaponStats equippedWeapon;
 
+    [Tooltip("Armes achetées, en plus de celles du départ")]
+    public List<string> ownedWeapons = new List<string>();
+
     [Header("Stamina Settings")]
     public float staminaRegenRate = 10f;
     public float staminaRegenDelay = 1f;
@@ -206,6 +210,11 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
+    public bool Owns(string weapon) => WeaponKind.Of(weapon).price == 0 || ownedWeapons.Contains(weapon);
+
+    /// <summary>Armes que le héros actuel possède et sait manier.</summary>
+    public List<string> UsableWeapons => Hero.Current.weapons.Where(Owns).ToList();
+
     public WeaponStats GetWeaponByName(string weaponName)
     {
         return availableWeapons.Find(w => w.weaponName == weaponName);
@@ -224,11 +233,13 @@ public class PlayerStats : MonoBehaviour
     private void InitializeWeapons()
     {
         availableWeapons.Clear();
-        availableWeapons.Add(new WeaponStats("Grande Hache", 50, 0.1f, 0.8f, 0.2f, 3f, 100, 0.3f, 1.2f, 0.5f));
-        availableWeapons.Add(new WeaponStats("Arc", 30, 0.2f, 1.5f, 0.3f, 10f, 60, 0.4f, 2f, 0.6f));
-        availableWeapons.Add(new WeaponStats("Épée", 40, 0.15f, 1f, 0.25f, 2f, 80, 0.35f, 1.5f, 0.5f));
-        availableWeapons.Add(new WeaponStats("Dague", 25, 0.3f, 2f, 0.4f, 1.5f, 50, 0.5f, 2.5f, 0.7f));
-        availableWeapons.Add(new WeaponStats("Bâton", 30, 0.1f, 1f, 0.15f, 9f, 60, 0.35f, 1.6f, 0.4f));
+        ownedWeapons.Clear();
+        foreach (WeaponKind weapon in WeaponKind.All)
+        {
+            var stats = new WeaponStats(weapon.name, 0, 0f, 0f, 0f, 0f, 0, 0f, 0f, 0f);
+            stats.LoadWeaponStats(weapon.stats.SaveWeaponStats());
+            availableWeapons.Add(stats);
+        }
         equippedWeapon = GetWeaponByName(Hero.Current.weapons[0]);
         OnWeaponChanged?.Invoke();
     }
@@ -280,6 +291,15 @@ public class PlayerStats : MonoBehaviour
         lastStaminaUseTime = Time.time;
         OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
     }
+    /// <summary>Rend de l'endurance sans attendre le repos.</summary>
+    public void RestoreStamina(float amount)
+    {
+        if (amount <= 0f)
+            return;
+        currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + amount);
+        OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
+    }
+
     private void RegenerateHealth()
     {
         if (Time.time - lastDamageTime >= healthRegenDelay)
@@ -344,6 +364,7 @@ public class PlayerStats : MonoBehaviour
         {
             saveData.weapons.Add(weapon.SaveWeaponStats());
         }
+        saveData.ownedWeapons = new List<string>(ownedWeapons);
         saveData.equippedWeaponName = equippedWeapon != null ? equippedWeapon.weaponName : null;
     }
 
@@ -382,11 +403,12 @@ public class PlayerStats : MonoBehaviour
             }
         }
 
+        ownedWeapons = new List<string>(saveData.ownedWeapons ?? new List<string>());
         if (!string.IsNullOrEmpty(saveData.equippedWeaponName))
         {
             equippedWeapon = availableWeapons.Find(w => w.weaponName == saveData.equippedWeaponName) ?? equippedWeapon;
         }
-        if (!Hero.Current.CanUse(equippedWeapon.weaponName))
+        if (!Hero.Current.CanUse(equippedWeapon.weaponName) || !Owns(equippedWeapon.weaponName))
             equippedWeapon = GetWeaponByName(Hero.Current.weapons[0]);
         OnWeaponChanged?.Invoke();
         IsLoaded = true;

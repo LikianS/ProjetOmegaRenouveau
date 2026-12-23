@@ -16,18 +16,24 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: 'Syra '
-    dialogueText: "Chhh\u2026 Ici, on parle bas. Les dagues, c\u2019est pour ceux qui frappent vite, dans l\u2019ombre, et qui ne ratent jamais. Am\u00e9liorations disponibles ? D\u00e9g\u00e2ts, vitesse, chance de critique. L\u2019art du meurtre \u00e9l\u00e9gant. Tu veux trancher avant m\u00eame qu\u2019ils aient entendu ton pas ?"
+    dialogueText: "Chhh\u2026 Ici, on parle bas. Les dagues, c\u2019est pour ceux
+      qui frappent vite, dans l\u2019ombre, et qui ne ratent jamais. Am\xE9liorations
+      disponibles ? D\xE9g\xE2ts, vitesse, chance de critique. L\u2019art du meurtre
+      \xE9l\xE9gant. Tu veux trancher avant m\xEAme qu\u2019ils aient entendu ton
+      pas ?"
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: Ouvrir la boutique de la dague
+    - choiceText: "Voir les lames de l\u2019ombre"
       nextDialogueId: -1
       opensShop: 1
       shopType: Dagger
+      storyEvent: 0
     - choiceText: "Plus tard, peut-\xEAtre"
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0

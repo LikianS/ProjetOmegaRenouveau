@@ -22,7 +22,7 @@ public class HeroAnimationTests
         TearDown();
         rig = Object.Instantiate(Resources.Load<HeroRig>("Heroes/" + hero));
         rig.animator.Rebind();
-        rig.Hold(weapon, true);
+        rig.Hold(weapon);
         rig.animator.Update(0.2f);
     }
 
@@ -43,20 +43,48 @@ public class HeroAnimationTests
     [Test]
     public void EveryWeapon_HasItsOwnGuardAndParry()
     {
-        var guards = new Dictionary<string, (string guard, string parry)>
+        var guards = new Dictionary<WeaponKind.Guard, (string guard, string parry)>
         {
-            { "Épée", ("Blocking", "Block_Attack") },
-            { "Grande Hache", ("Garde_Hache", "Parade_Hache") },
-            { "Arc", ("Garde_Arc", "Parade_Arc") },
-            { "Dague", ("Garde_Dague", "Parade_Dague") },
-            { "Bâton", ("Garde_Baton", "Parade_Baton") }
+            { WeaponKind.Guard.Shield, ("Blocking", "Block_Attack") },
+            { WeaponKind.Guard.TwoHanded, ("Garde_Hache", "Parade_Hache") },
+            { WeaponKind.Guard.Bow, ("Garde_Arc", "Parade_Arc") },
+            { WeaponKind.Guard.Blade, ("Garde_Dague", "Parade_Dague") },
+            { WeaponKind.Guard.Staff, ("Garde_Baton", "Parade_Baton") },
+            { WeaponKind.Guard.Crossbow, ("2H_Ranged_Aiming", "2H_Ranged_Reload") }
         };
         foreach (Hero hero in Hero.All)
             foreach (string weapon in hero.weapons)
             {
                 Take(hero.id, weapon);
-                CollectionAssert.Contains(Seen(a => a.SetBool("IsBlocking", true)), guards[weapon].guard, $"{hero.id}, {weapon}");
-                CollectionAssert.Contains(Seen(a => a.SetTrigger("Parry")), guards[weapon].parry, $"{hero.id}, {weapon}");
+                CollectionAssert.Contains(Seen(a => a.SetBool("IsBlocking", true)), guards[WeaponKind.Of(weapon).guard].guard, $"{hero.id}, {weapon}");
+                CollectionAssert.Contains(Seen(a => a.SetTrigger("Parry")), guards[WeaponKind.Of(weapon).guard].parry, $"{hero.id}, {weapon}");
+            }
+    }
+
+    [Test]
+    public void EveryWeapon_HasItsModelAndEveryGestureMoves()
+    {
+        var states = new Dictionary<int, string>
+        {
+            { 1, "Attaque1" }, { 2, "Attaque2" }, { 3, "Attaque3" }, { 4, "Tir" }, { 5, "Lourde1" }, { 6, "Lourde2" },
+            { 7, "Estoc" }, { 8, "Jumelles1" }, { 9, "Jumelles2" }, { 10, "Arbalete" }
+        };
+        foreach (Hero hero in Hero.All)
+            foreach (string weapon in hero.weapons)
+            {
+                WeaponKind kind = WeaponKind.Of(weapon);
+                Assert.AreEqual(weapon, kind.name);
+                foreach (int attack in kind.attacks)
+                {
+                    Take(hero.id, weapon);
+                    Assert.IsNotNull((kind.IsBow ? rig.leftHand : rig.rightHand).Find(weapon + "(Clone)"), weapon);
+                    Assert.AreEqual(kind.hits > 1, rig.leftHand.Find(weapon + "(Clone)") != null && !kind.IsBow, "seconde lame");
+                    rig.animator.SetInteger("AttackIndex", attack);
+                    rig.animator.SetTrigger("Attack");
+                    rig.animator.Update(0.02f);
+                    rig.animator.Update(0.15f);
+                    Assert.IsTrue(rig.animator.GetCurrentAnimatorStateInfo(1).IsName(states[attack]), $"{hero.id}, {weapon}, geste {attack}");
+                }
             }
     }
 

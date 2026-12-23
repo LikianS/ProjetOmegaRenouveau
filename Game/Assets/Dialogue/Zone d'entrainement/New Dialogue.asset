@@ -17,9 +17,10 @@ MonoBehaviour:
   - id: 0
     speakerName: Jarn
     dialogueText: "H\xE9 ! Toi l\xE0 ! Pas question d\u2019aller te faire d\xE9vorer
-      dans le donjon sans avoir ma\xEEtris\xE9 les bases. Le chevalier manie l'\xE9p\xE9e
-      et la grande hache, l'archer l'arc, le mage le b\xE2ton, et la dague sert aux
-      deux derniers. Garde aussi ta comp\xE9tence pour les moments difficiles : {competence}."
+      dans le donjon sans avoir ma\xEEtris\xE9 les bases. Chaque classe sait manier
+      cinq armes, et les marchands en vendent de nouvelles : [{arme}] pour passer
+      de l'une \xE0 l'autre. Garde aussi ta comp\xE9tence pour les moments difficiles
+      : {competence}."
     isPlayerSpeaking: 0
     nextDialogueId: 2
     choices: []
@@ -108,10 +109,12 @@ MonoBehaviour:
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     - choiceText: Rappelle-moi les commandes.
       nextDialogueId: 2
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0

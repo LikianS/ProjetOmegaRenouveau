@@ -242,9 +242,12 @@ public class GameHud : MonoBehaviour
         ShowWhatMatters();
         health.fillAmount = bars.healthSlider.normalizedValue;
         stamina.fillAmount = bars.staminaSlider.normalizedValue;
-        if (weapon.text != stats.equippedWeapon.weaponName)
+        string held = stats.equippedWeapon.weaponName;
+        if (stats.UsableWeapons.Count > 1)
+            held += $"  <color=#F5C451>[{GameInput.SwapLabel}]</color>";
+        if (weapon.text != held)
         {
-            weapon.text = stats.equippedWeapon.weaponName;
+            weapon.text = held;
             armsName.Show(4f);
             arms.Show(4f);
         }

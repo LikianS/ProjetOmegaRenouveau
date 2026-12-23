@@ -6,6 +6,7 @@ public static class Effects
     public static readonly Color Fire = new Color(1f, 0.45f, 0.1f);
     public static readonly Color Frost = new Color(0.45f, 0.85f, 1f);
     public static readonly Color Steel = new Color(1f, 0.9f, 0.6f);
+    public static readonly Color Soul = new Color(0.7f, 0.45f, 1f);
     public static readonly Color Gold = new Color(1f, 0.8f, 0.25f);
 
     private static Material glow;

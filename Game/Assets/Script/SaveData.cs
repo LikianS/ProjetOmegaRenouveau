@@ -12,6 +12,9 @@ public class SaveData
 
     public string equippedWeaponName;
 
+    /// <summary>Armes achetées ; vide dans les anciennes sauvegardes.</summary>
+    public List<string> ownedWeapons = new List<string>();
+
     public string currentSceneName;
 }
 

@@ -61,13 +61,14 @@ public class PlayerController : MonoBehaviour
     private const float HurtInvulnerability = 0.6f;
     private float lastHurtTime = float.NegativeInfinity;
 
-    private const float StrikeDelay = 0.2f;
-    private const float BowStrikeDelay = 0.3f; // le temps de tendre la corde
+    private const float NextHitDelay = 0.15f;
+    private const float ThrustRadius = 0.7f;
     private const float MaxGestureSpeed = 2f;
     private const float WhirlwindRadius = 3f;
     private const float FrostRadius = 5f;
     private const float FrostStun = 2.5f;
     private float skillReadyTime;
+    private float stunReadyTime;
     private LockMarker lockMarker;
 
     private bool isAttacking = false;
@@ -132,6 +133,9 @@ public class PlayerController : MonoBehaviour
         HandleCooldowns();
         UpdateLock();
         HandleMovement();
+        if (GameInput.SwapPressed && Time.timeScale > 0f)
+            SwapWeapon();
+
         if (GameInput.SkillPressed && Time.timeScale > 0f)
             UseSkill();
     }
@@ -289,42 +293,74 @@ public class PlayerController : MonoBehaviour
         SoundManager.Instance.PlayPlayerAttack();
 
         attackCooldownTimer = attackCooldown / playerStats.AttackSpeedMultiplier;
-        animator.SetInteger("AttackIndex", AttackAnimation(weapon));
+        WeaponKind kind = WeaponKind.Of(weapon.weaponName);
+        animator.SetInteger("AttackIndex", kind.attacks[UnityEngine.Random.Range(0, kind.attacks.Length)]);
         animator.SetFloat("AttackSpeed", GestureSpeed);
         animator.SetTrigger("Attack");
-        StartCoroutine(Strike(weapon));
+        StartCoroutine(Strike(weapon, kind));
     }
 
     /// <summary>Une arme plus rapide accélère le geste ; une arme lente garde un geste normal et fait seulement attendre plus.</summary>
     private float GestureSpeed => Mathf.Clamp(playerStats.AttackSpeedMultiplier, 1f, MaxGestureSpeed);
 
-    /// <summary>Animations 1 à 3 : arme à une main, 4 : tir ou sort, 5 et 6 : arme à deux mains.</summary>
-    private static int AttackAnimation(WeaponStats weapon)
+    /// <summary>Étourdissement que l'arme inflige maintenant : il faut ensuite attendre pour recommencer.</summary>
+    private float TakeStun(WeaponKind weapon)
     {
-        if (weapon.IsRanged)
-            return 4;
-        return weapon.weaponName == "Grande Hache" ? UnityEngine.Random.Range(5, 7) : UnityEngine.Random.Range(1, 4);
+        if (weapon.stun <= 0f || Time.time < stunReadyTime)
+            return 0f;
+        stunReadyTime = Time.time + WeaponKind.StunDelay;
+        return weapon.stun;
     }
 
     /// <summary>Le coup porte quand l'animation atteint l'ennemi, pas dès l'appui.</summary>
-    private IEnumerator Strike(WeaponStats weapon)
+    private IEnumerator Strike(WeaponStats weapon, WeaponKind kind)
     {
         float speed = GestureSpeed;
-        float delay = weapon.weaponName == "Arc" ? BowStrikeDelay : StrikeDelay;
-        yield return new WaitForSeconds(delay / speed);
+        float spent = kind.delay;
+        yield return new WaitForSeconds(kind.delay / speed);
         if (weapon.IsRanged)
         {
             Shoot(AimDirection());
         }
         else
         {
-            Vector3 center = transform.position + transform.forward * (weapon.range * 0.5f);
-            int hits = Combat.HurtArea(center, weapon.range * 0.6f + 0.3f, playerStats.RollDamage, transform.position, 2f);
-            if (hits > 0)
-                Effects.Burst(transform.position + transform.forward * (weapon.range * 0.7f), Effects.Steel, 0.8f, 10);
+            for (int i = 0; i < kind.hits; i++)
+            {
+                if (i > 0)
+                {
+                    spent += NextHitDelay;
+                    yield return new WaitForSeconds(NextHitDelay / speed);
+                }
+                Swing(weapon, kind);
+            }
         }
-        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - delay) / speed);
+        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - spent) / speed);
         isAttacking = false;
+    }
+
+    private void Swing(WeaponStats weapon, WeaponKind kind)
+    {
+        // L'étourdissement n'est consommé que si le coup porte.
+        float stun = Time.time >= stunReadyTime ? kind.stun : 0f;
+        int hits;
+        if (kind.thrust)
+        {
+            hits = Combat.HurtLine(transform.position + transform.forward * 0.5f, transform.position + transform.forward * weapon.range,
+                ThrustRadius, playerStats.RollDamage, transform.position, kind.push, stun);
+        }
+        else
+        {
+            Vector3 center = transform.position + transform.forward * (weapon.range * 0.5f);
+            hits = Combat.HurtArea(center, weapon.range * 0.6f + 0.3f, playerStats.RollDamage, transform.position, kind.push, stun);
+        }
+        if (hits == 0)
+            return;
+
+        if (stun > 0f)
+            stunReadyTime = Time.time + WeaponKind.StunDelay;
+        playerStats.RestoreStamina(kind.energy * hits);
+        Color color = stun > 0f ? Effects.Gold : kind.energy > 0f ? Effects.Soul : Effects.Steel;
+        Effects.Burst(transform.position + transform.forward * (weapon.range * 0.7f), color, 0.8f, 10);
     }
 
     private Vector3 ShotOrigin => transform.position + Vector3.up * 0.3f + transform.forward * 0.6f;
@@ -336,9 +372,23 @@ public class PlayerController : MonoBehaviour
             : transform.forward;
     }
 
-    private void Shoot(Vector3 direction)
+    private void Shoot(Vector3 direction, float share = 1f)
     {
-        Arrow.Shoot(ShotOrigin, direction, playerStats.equippedWeapon, playerStats, transform.position);
+        float stun = TakeStun(WeaponKind.Of(playerStats.equippedWeapon.weaponName));
+        Arrow.Shoot(ShotOrigin, direction, playerStats.equippedWeapon, playerStats, transform.position, stun, share);
+    }
+
+    /// <summary>Prend en main l'arme suivante parmi celles que le héros possède.</summary>
+    public void SwapWeapon()
+    {
+        if (isAttacking || inDialogueMode || isParrying)
+            return;
+        List<string> mine = playerStats.UsableWeapons;
+        if (mine.Count < 2)
+            return;
+        int next = (mine.IndexOf(playerStats.equippedWeapon.weaponName) + 1) % mine.Count;
+        playerStats.EquipWeapon(playerStats.GetWeaponByName(mine[next]));
+        SoundManager.Instance.PlayUIMove();
     }
 
     /// <summary>Attente restante avant la prochaine compétence, de 1 (vient de servir) à 0 (prête).</summary>
@@ -380,7 +430,7 @@ public class PlayerController : MonoBehaviour
             case Hero.Skill.Volley:
                 Vector3 aim = AimDirection();
                 for (int i = -2; i <= 2; i++)
-                    Shoot(Quaternion.Euler(0f, i * 9f, 0f) * aim);
+                    Shoot(Quaternion.Euler(0f, i * 9f, 0f) * aim, WeaponKind.Of(playerStats.equippedWeapon.weaponName).volleyShare);
                 break;
 
             case Hero.Skill.FrostNova:

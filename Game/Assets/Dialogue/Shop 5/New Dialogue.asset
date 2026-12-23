@@ -22,14 +22,16 @@ MonoBehaviour:
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: "Ouvrir la boutique du b\xE2ton"
+    - choiceText: "Voir les b\xE2tons et les sceptres"
       nextDialogueId: -1
       opensShop: 1
       shopType: Staff
+      storyEvent: 0
     - choiceText: Je reviendrai plus tard
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0

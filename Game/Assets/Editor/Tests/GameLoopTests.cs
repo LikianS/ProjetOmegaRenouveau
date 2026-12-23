@@ -431,6 +431,15 @@ public class GameLoopTests
             shop.OpenShop(config.shopType);
             yield return null;
             Assert.IsTrue(ShopManager.IsOpen);
+            // Une arme en vente s'achète avant de s'améliorer.
+            if (config.targetType == ShopManager.ShopConfiguration.TargetType.WeaponStats && !Stats.Owns(config.targetWeaponName))
+            {
+                Stats.ChooseHero(Hero.All.First(h => h.CanUse(config.targetWeaponName)).id);
+                Stats.baseStats.gold = WeaponKind.Of(config.targetWeaponName).price;
+                yield return Press(Key.E);
+                Assert.IsTrue(Stats.Owns(config.targetWeaponName), config.targetWeaponName);
+                Assert.AreEqual(0, Stats.baseStats.gold);
+            }
             foreach (ShopItem item in config.items)
             {
                 string before = JsonUtility.ToJson(Stats.baseStats) + string.Concat(Stats.availableWeapons.Select(w => JsonUtility.ToJson(w)));
@@ -1367,6 +1376,20 @@ public class GameLoopTests
                 yield return Until(() => (int)health.GetValue(target) < before, $"{hero.id} touche (compétence : {skill})", 3f);
                 yield return Wait(1.2f);
             }
+            foreach (string name in hero.weapons.Skip(1))
+            {
+                Stats.EquipWeapon(Stats.GetWeaponByName(name));
+                Assert.AreEqual(name, Stats.equippedWeapon.weaponName);
+                Stats.currentStamina = Stats.baseStats.maxStamina;
+                target.transform.position = player.transform.position + ahead * 1.8f - Vector3.up;
+                player.transform.rotation = Quaternion.LookRotation(ahead);
+                Physics.SyncTransforms();
+                yield return Wait(0.3f);
+                int before = (int)health.GetValue(target);
+                typeof(PlayerController).GetMethod("HandleAttack", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(player, null);
+                yield return Until(() => (int)health.GetValue(target) < before, $"{name} touche", 3f);
+                yield return Wait(1.2f);
+            }
         }
     }
 
@@ -1575,9 +1598,13 @@ public class GameLoopTests
         {
             string user = Hero.All.First(h => h.CanUse(config.targetWeaponName)).id;
             Stats.ChooseHero(Hero.All.First(h => !h.CanUse(config.targetWeaponName)).id);
+            Stats.baseStats.gold = 0;
+            bool sold = WeaponKind.Of(config.targetWeaponName).price > 0;
+            Assert.AreEqual(!sold, Stats.Owns(config.targetWeaponName));
             shop.OpenShop(config.shopType);
             yield return null;
-            yield return Press(Key.UpArrow); // dernière ligne : équiper
+            if (!sold)
+                yield return Press(Key.UpArrow); // dernière ligne : équiper ; une arme à acheter y est déjà
             yield return Press(Key.E);
             Assert.AreNotEqual(config.targetWeaponName, Stats.equippedWeapon.weaponName, "arme d'une autre classe refusée");
             yield return Press(Key.Escape);
@@ -1587,13 +1614,52 @@ public class GameLoopTests
             Stats.EquipWeapon(Stats.GetWeaponByName(Hero.Current.weapons.First(w => w != config.targetWeaponName)));
             shop.OpenShop(config.shopType);
             yield return null;
-            yield return Press(Key.UpArrow);
+            if (sold)
+            {
+                yield return Press(Key.E);
+                Assert.IsFalse(Stats.Owns(config.targetWeaponName), "pas d'arme sans or");
+                int damage = Stats.GetWeaponByName(config.targetWeaponName).damage;
+                Stats.baseStats.gold = 1000;
+                shop.BuyItem(config.items[0]);
+                Assert.AreEqual(damage, Stats.GetWeaponByName(config.targetWeaponName).damage, "rien à améliorer avant l'achat");
+                Assert.AreEqual(1000, Stats.baseStats.gold);
+            }
+            else
+            {
+                yield return Press(Key.UpArrow);
+            }
             yield return Press(Key.E);
             Assert.AreEqual(config.targetWeaponName, Stats.equippedWeapon.weaponName);
+            Assert.AreEqual(sold ? 1000 - WeaponKind.Of(config.targetWeaponName).price : 0, Stats.baseStats.gold);
             Assert.IsNotNull(Get<GameObject>(visual, "model"), $"modèle de {config.targetWeaponName}");
             yield return Press(Key.Escape);
             yield return Wait(0.25f);
         }
+
+        // Le marchand présente ses armes rayon par rayon, et une touche passe de l'une à l'autre en jeu.
+        shop.OpenShop("Bow");
+        yield return null;
+        yield return Press(Key.RightArrow);
+        StringAssert.Contains("Arc long", shop.shopTitleText.text);
+        yield return Press(Key.Escape);
+        yield return Wait(0.25f);
+        Stats.ChooseHero(Hero.Archer);
+        Assert.AreEqual(5, Stats.UsableWeapons.Count);
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 5; i++)
+        {
+            yield return Press(Key.X);
+            seen.Add(Stats.equippedWeapon.weaponName);
+        }
+        CollectionAssert.AreEquivalent(Hero.Current.weapons, seen);
+
+        // Les achats survivent à la sauvegarde.
+        var saved = new SaveData();
+        Stats.SavePlayerStats(saved);
+        Stats.ResetToDefaults();
+        Assert.AreEqual(2, Stats.UsableWeapons.Count);
+        Stats.LoadPlayerStats(saved);
+        Assert.AreEqual(5, Stats.UsableWeapons.Count);
 
         Stats.ChooseHero(Hero.Archer);
         WeaponStats bow = Stats.GetWeaponByName("Arc");

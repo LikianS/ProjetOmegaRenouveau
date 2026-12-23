@@ -39,8 +39,17 @@ public static class Combat
     public static int HurtArea(Vector3 center, float radius, Func<int> damage, Vector3 from, float push,
         float stun = 0f, Transform except = null)
     {
+        return HurtAll(Physics.OverlapSphere(center, radius, ~0, QueryTriggerInteraction.Ignore), damage, from, push, stun, except);
+    }
+
+    /// <summary>Blesse une fois chaque ennemi sur le trajet d'un coup d'estoc.</summary>
+    public static int HurtLine(Vector3 start, Vector3 end, float radius, Func<int> damage, Vector3 from, float push, float stun = 0f) =>
+        HurtAll(Physics.OverlapCapsule(start, end, radius, ~0, QueryTriggerInteraction.Ignore), damage, from, push, stun, null);
+
+    private static int HurtAll(Collider[] parts, Func<int> damage, Vector3 from, float push, float stun, Transform except)
+    {
         var touched = new HashSet<Transform>();
-        foreach (Collider part in Physics.OverlapSphere(center, radius, ~0, QueryTriggerInteraction.Ignore))
+        foreach (Collider part in parts)
         {
             Transform enemy = LivingEnemy(part);
             if (enemy != null && enemy != except && touched.Add(enemy))

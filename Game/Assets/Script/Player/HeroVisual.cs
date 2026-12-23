@@ -53,7 +53,7 @@ public class HeroVisual : MonoBehaviour
         if (weapon == shownWeapon || string.IsNullOrEmpty(weapon))
             return;
         shownWeapon = weapon;
-        model = rig.Hold(weapon, weapon == hero.weapons[0]);
+        model = rig.Hold(weapon);
     }
 
     private void LateUpdate()

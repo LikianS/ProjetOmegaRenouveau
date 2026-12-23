@@ -23,14 +23,16 @@ MonoBehaviour:
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
-    - choiceText: "Ouvrir la boutique de l\u2019\xE9p\xE9e"
+    - choiceText: "Voir les \xE9p\xE9es et les masses"
       nextDialogueId: -1
       opensShop: 1
       shopType: Sword
+      storyEvent: 0
     - choiceText: Je repasserai plus tard
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0

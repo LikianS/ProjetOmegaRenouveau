@@ -19,6 +19,10 @@ public static class GameInput
 
     /// <summary>Compétence de la classe : gâchette haute gauche, ou C.</summary>
     public static bool SkillPressed => Pad(p => p.leftShoulder) || Pressed(Key.C);
+    /// <summary>Changer d'arme.</summary>
+    public static bool SwapPressed => Pad(p => p.rightShoulder) || Pressed(Key.X);
+    public static string SwapLabel => Gamepad.current != null ? "RB" : "X";
+
     public static string SkillLabel => Gamepad.current != null ? "LB" : "C";
 
     /// <summary>Rentrer chez soi, à maintenir : Select, ou H.</summary>
@@ -78,6 +82,7 @@ public static class GameInput
             .Replace("{dash}", pad ? "X" : "Espace")
             .Replace("{stats}", pad ? "Y" : "Tab")
             .Replace("{competence}", SkillLabel)
+            .Replace("{arme}", SwapLabel)
             .Replace("{verrou}", pad ? "RT" : "F")
             .Replace("{course}", pad ? "Clic du joystick gauche" : "Maj gauche");
     }

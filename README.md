@@ -43,6 +43,20 @@ Chaque terre a son sol (`WorldGround.shader`), ses plantes (`WorldFlora`), ses o
 
 **Souvenirs** : douze objets de la vraie maison, trois par terre, attendent près des sentiers sous une lueur. S'en approcher rend un peu d'énergie mentale, et davantage quand une terre est complète (`Souvenir`). Tab en donne le compte.
 
+### Héros, armes et habitants
+
+Chaque classe manie cinq armes : deux au départ, trois à acheter. Chacune a son effet (`WeaponKind.cs`).
+
+| Classe | Au départ | À acheter |
+|---|---|---|
+| Chevalier | Épée, Grande Hache | Masse (étourdit), Lance (transperce en ligne), Espadon (balaie et repousse) |
+| Archer | Arc, Dague | Arc long (flèches traversantes), Arbalète (un carreau dévastateur), Lames jumelles (deux coups) |
+| Mage | Bâton, Dague | Baguette (éclats rapides), Sceptre de givre (fige), Faux (rend de l'endurance) |
+
+Au marché, Gauche et Droite passent d'une arme à l'autre chez un même marchand.
+
+Les trois héros, les douze habitants et les nouvelles armes ont été retravaillés dans Blender à partir des modèles KayKit (CC0). Le fichier source est `Blender/Personnages.blend` ; le jeu lit les FBX de `Game/Assets/Personnages`, qui partagent le squelette KayKit et une seule texture-palette.
+
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 
 ## Ouvrir le projet
@@ -61,6 +75,8 @@ Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, d
 | Esquiver | Espace | X |
 | Attaquer | Clic gauche | A |
 | Parer | Clic droit | B |
+| Compétence de classe | C | LB |
+| Changer d'arme | X | RB |
 | Verrouiller une cible | F ou clic molette | RT |
 | Interagir, parler | E | A |
 | Statistiques | Tab | Y |

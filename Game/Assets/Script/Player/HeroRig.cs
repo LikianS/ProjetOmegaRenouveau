@@ -7,7 +7,7 @@ public class HeroRig : MonoBehaviour
     public Transform rightHand;
     public Transform leftHand;
 
-    [Tooltip("Objet de la main gauche (bouclier, grimoire), montré seulement avec l'arme principale")]
+    [Tooltip("Objet de la main gauche (bouclier, grimoire), montré avec les armes à une main qui le demandent")]
     public GameObject offhand;
 
     private static readonly int Stance = Animator.StringToHash("Stance");
@@ -16,6 +16,7 @@ public class HeroRig : MonoBehaviour
     private const float Nock = 0.1f, ShotRelease = 0.5f, VolleyRelease = 0.385f;
 
     private GameObject weaponModel;
+    private GameObject secondModel;
 
     /// <summary>Vrai tant que la main droite tient la corde de l'arc.</summary>
     public bool IsDrawingBow => IsPlaying(1, "Tir", Nock, ShotRelease) || IsPlaying(0, "Skill", Nock, VolleyRelease);
@@ -28,30 +29,21 @@ public class HeroRig : MonoBehaviour
         return info.IsName(state) && info.normalizedTime >= from && info.normalizedTime < to;
     }
 
-    /// <summary>Garde propre à chaque arme, dans l'ordre des poses du contrôleur d'animation.</summary>
-    private static float GuardOf(string weapon)
-    {
-        switch (weapon)
-        {
-            case "Bâton": return 1f;
-            case "Grande Hache": return 2f;
-            case "Dague": return 3f;
-            case "Arc": return 4f;
-            default: return 0f; // bouclier
-        }
-    }
-
     /// <summary>Place dans la bonne main le modèle de l'arme (Resources/Weapons, au nom de l'arme).</summary>
-    public GameObject Hold(string weapon, bool isMainWeapon)
+    public GameObject Hold(string name)
     {
         if (weaponModel != null)
             Destroy(weaponModel);
+        if (secondModel != null)
+            Destroy(secondModel);
 
-        var prefab = Resources.Load<GameObject>("Weapons/" + weapon);
-        weaponModel = prefab != null ? Instantiate(prefab, weapon == "Arc" ? leftHand : rightHand, false) : null;
+        WeaponKind weapon = WeaponKind.Of(name);
+        var prefab = Resources.Load<GameObject>("Weapons/" + name);
+        weaponModel = prefab != null ? Instantiate(prefab, weapon.IsBow ? leftHand : rightHand, false) : null;
+        secondModel = prefab != null && weapon.hits > 1 ? Instantiate(prefab, leftHand, false) : null;
         if (offhand != null)
-            offhand.SetActive(isMainWeapon);
-        animator.SetFloat(Stance, GuardOf(weapon));
+            offhand.SetActive(weapon.withOffhand);
+        animator.SetFloat(Stance, (float)weapon.guard);
         return weaponModel;
     }
 }

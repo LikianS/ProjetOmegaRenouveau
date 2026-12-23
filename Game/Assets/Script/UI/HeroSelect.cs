@@ -89,7 +89,7 @@ public class HeroSelect : MonoBehaviour
         AddText(card, hero.perk, 23f, new Color(0.2f, 0.36f, 0.1f), -577f, 60f);
         AddText(card, $"<color=#8F330F>{hero.skillName}</color> ({GameInput.SkillLabel})\n<size=22>{hero.skillDescription}</size>",
             28f, UITheme.Ink, -655f, 90f);
-        AddText(card, "Armes : " + string.Join(", ", hero.weapons), 23f, UITheme.PaleInk, -735f, 40f);
+        AddText(card, "Armes : " + string.Join(", ", hero.weapons), 21f, UITheme.PaleInk, -728f, 60f);
     }
 
     private static void AddText(Image card, string text, float size, Color color, float y, float height)
@@ -103,7 +103,7 @@ public class HeroSelect : MonoBehaviour
         Vector3 spot = Stage + Vector3.right * index * 20f;
         HeroRig model = models[index] = Instantiate(Resources.Load<HeroRig>("Heroes/" + Hero.All[index].id), stage.transform);
         model.transform.SetPositionAndRotation(spot, Quaternion.Euler(0f, 160f, 0f));
-        model.Hold(Hero.All[index].weapons[0], true);
+        model.Hold(Hero.All[index].weapons[0]);
 
         var eye = new GameObject("Camera").AddComponent<Camera>();
         eye.transform.SetParent(stage.transform);

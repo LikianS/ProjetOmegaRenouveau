@@ -138,9 +138,55 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
+        AddMissingWeapons();
         foreach (var shop in shopConfigurations)
             foreach (var item in shop.items)
                 item.CaptureBaseValues();
+    }
+
+    /// <summary>Chaque marchand vend plusieurs armes : les suivantes reprennent les améliorations de la première.</summary>
+    private void AddMissingWeapons()
+    {
+        foreach (WeaponKind weapon in WeaponKind.All)
+        {
+            if (shopConfigurations.Exists(s => s.targetWeaponName == weapon.name))
+                continue;
+            ShopConfiguration first = shopConfigurations.Find(s => s.shopType == weapon.shop);
+            if (first == null)
+                continue;
+            ShopConfiguration copy = JsonUtility.FromJson<ShopConfiguration>(JsonUtility.ToJson(first));
+            copy.shopType = weapon.name;
+            copy.targetWeaponName = weapon.name;
+            shopConfigurations.Add(copy);
+        }
+    }
+
+    /// <summary>Rayons du marchand à qui appartient cette boutique.</summary>
+    private List<ShopConfiguration> Shelves(ShopConfiguration shop)
+    {
+        if (shop.targetType != ShopConfiguration.TargetType.WeaponStats)
+            return new List<ShopConfiguration> { shop };
+        string keeper = WeaponKind.Of(shop.targetWeaponName).shop;
+        return shopConfigurations.FindAll(s => s.targetType == ShopConfiguration.TargetType.WeaponStats
+            && WeaponKind.Of(s.targetWeaponName).shop == keeper);
+    }
+
+    /// <summary>Passe à une autre arme du même marchand.</summary>
+    private void TurnShelf(int step)
+    {
+        List<ShopConfiguration> shelves = Shelves(currentShop);
+        if (shelves.Count < 2)
+            return;
+        currentShop = shelves[(shelves.IndexOf(currentShop) + step + shelves.Count) % shelves.Count];
+        feedbackText.text = "";
+        ShowShelf();
+        SoundManager.Instance.PlayUIMove();
+    }
+
+    private void ShowShelf()
+    {
+        shopTitleText.text = Shelves(currentShop).Count > 1 ? $"<  {currentShop.targetWeaponName}  >" : currentShop.shopTitle;
+        DisplayShopItems(currentShop.items);
     }
     private void Start()
     {
@@ -172,11 +218,10 @@ public class ShopManager : MonoBehaviour
             playerInput.SwitchCurrentActionMap("Shop");
         SetPlayerFrozen(true);
 
-        shopTitleText.text = shopConfig.shopTitle;
         feedbackText.text = "";
         shopPanel.SetActive(true);
         statsPanel.SetActive(true);
-        DisplayShopItems(shopConfig.items);
+        ShowShelf();
         UpdateMoneyDisplay();
 
         SoundManager.Instance.PlayUIOpen();
@@ -216,20 +261,21 @@ public class ShopManager : MonoBehaviour
         {
             var equip = new ShopItem
             {
-                itemName = $"Équiper : {currentShop.targetWeaponName}",
-                description = "Combattre avec cette arme",
+                itemName = $"{(Owned ? "Équiper" : "Acheter")} : {currentShop.targetWeaponName}",
+                description = WeaponKind.Of(currentShop.targetWeaponName).note,
                 targetStatName = EquipAction
             };
             GameObject equipObj = Instantiate(shopItemPrefab, itemsContainer);
             ConfigureShopItemUI(equipObj, equip);
-            equipObj.transform.Find("BuyButton").GetComponentInChildren<TextMeshProUGUI>().text = "Équiper";
+            equipObj.transform.Find("BuyButton").GetComponentInChildren<TextMeshProUGUI>().text = Owned ? "Équiper" : "Acheter";
             shopItemObjects.Add(equipObj);
             shopItemMapping[equipObj] = equip;
         }
 
         // Les positions ne sont connues qu'une fois la mise en page recalculée.
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)itemsContainer);
-        currentItemIndex = 0;
+        // Une arme qui n'est pas encore à toi : l'achat d'abord.
+        currentItemIndex = currentShop.targetType == ShopConfiguration.TargetType.WeaponStats && !Owned ? shopItemObjects.Count - 1 : 0;
         HighlightShopItem(currentItemIndex);
     }
 
@@ -261,6 +307,11 @@ public class ShopManager : MonoBehaviour
 
     private bool CanEquip => Hero.Current.CanUse(currentShop.targetWeaponName);
 
+    private bool Owned => playerStats.Owns(currentShop.targetWeaponName);
+
+    /// <summary>Vrai tant que l'arme de ce rayon n'est pas achetée : rien à améliorer.</summary>
+    private bool Locked => currentShop.targetType == ShopConfiguration.TargetType.WeaponStats && !Owned;
+
     private bool IsEquipped => playerStats.equippedWeapon == FindTargetWeapon(currentShop);
 
     private void RefreshShopItemUI(GameObject itemObject, ShopItem item)
@@ -268,15 +319,16 @@ public class ShopManager : MonoBehaviour
         if (item.targetStatName == EquipAction)
         {
             itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
-            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : CanEquip ? "Gratuit" : "Autre classe";
+            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : !CanEquip ? "Autre classe" : Owned ? "Gratuit" : $"{WeaponKind.Of(currentShop.targetWeaponName).price} or";
             itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = !IsEquipped && CanEquip;
             itemObject.transform.Find("Overlay").gameObject.SetActive(IsEquipped || !CanEquip);
             return;
         }
 
-        bool available = item.CanBePurchased() && !IsMaxed(item);
-        itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = available ? DescribeGain(item) : "Déjà au maximum";
-        itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = available ? $"{Cost(item)} or" : "Maximum";
+        bool maxed = !item.CanBePurchased() || IsMaxed(item);
+        bool available = !maxed && !Locked;
+        itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = maxed ? "Déjà au maximum" : DescribeGain(item);
+        itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = Locked ? "À acheter" : maxed ? "Maximum" : $"{Cost(item)} or";
         itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = available;
         itemObject.transform.Find("Overlay").gameObject.SetActive(!available);
     }
@@ -400,6 +452,12 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
+        if (Locked)
+        {
+            Refuse("Achète d'abord cette arme !");
+            return;
+        }
+
         if (!item.CanBePurchased())
         {
             Refuse("Limite d'achat atteinte pour cet item !");
@@ -451,12 +509,26 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
+        if (!Owned)
+        {
+            int price = WeaponKind.Of(weapon.weaponName).price;
+            if (playerStats.baseStats.gold < price)
+            {
+                Refuse("Pas assez d'or !");
+                return;
+            }
+            playerStats.AddGold(-price);
+            playerStats.ownedWeapons.Add(weapon.weaponName);
+            UpdateMoneyDisplay();
+        }
+
         playerStats.EquipWeapon(weapon);
         SoundManager.Instance.PlayShopBuy();
         ShowFeedback($"Arme équipée : {weapon.weaponName} !");
-        foreach (var entry in shopItemMapping)
-            RefreshShopItemUI(entry.Key, entry.Value);
-        UpdateStatsUI(item);
+        int line = currentItemIndex;
+        DisplayShopItems(currentShop.items);
+        currentItemIndex = line;
+        HighlightShopItem(line);
 
         if (GameManager.Instance != null)
             GameManager.Instance.SaveGame();
@@ -530,6 +602,7 @@ public class ShopManager : MonoBehaviour
             }
 
             statsText.text = $"<b>{weapon.weaponName}</b>\n" +
+                             $"<size=80%><i>{WeaponKind.Of(weapon.weaponName).note}</i></size>\n" +
                              $"Dégâts : {weapon.damage}\n" +
                              $"Réduction coût endurance : {weapon.staminaCostReduction * 100:0.#}%\n" +
                              $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +
@@ -648,7 +721,7 @@ public class ShopManager : MonoBehaviour
 
         Vector2 input = context.ReadValue<Vector2>();
         // Touche relâchée : l'appui suivant compte tout de suite.
-        if (Mathf.Abs(input.y) < 0.3f)
+        if (Mathf.Abs(input.y) < 0.3f && Mathf.Abs(input.x) < 0.3f)
             lastInputTime = float.NegativeInfinity;
         if (Time.time - lastInputTime < inputCooldown)
             return;
@@ -666,6 +739,11 @@ public class ShopManager : MonoBehaviour
             HighlightShopItem(currentItemIndex);
             lastInputTime = Time.time;
             SoundManager.Instance.PlayUIMove();
+        }
+        else if (Mathf.Abs(input.x) > 0.7f)
+        {
+            lastInputTime = Time.time;
+            TurnShelf(input.x > 0f ? 1 : -1);
         }
     }
 
