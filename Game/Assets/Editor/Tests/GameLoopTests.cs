@@ -1687,6 +1687,46 @@ public class GameLoopTests
     }
 
     [UnityTest, Timeout(120000)]
+    public IEnumerator Camera_KeepsHeroInSight_AgainstWalls() => Flatten(CameraWallSteps());
+
+    private IEnumerator CameraWallSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        foreach (string room in new[] { Story.Arena, "DonjonCristaux" })
+        {
+            yield return Travel(room);
+            WaveArena arena = Object.FindAnyObjectByType<WaveArena>();
+            if (arena != null)
+                arena.StopAllCoroutines();
+            foreach (var enemy in Object.FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None))
+                enemy.gameObject.SetActive(false);
+            yield return null;
+            Transform hero = Object.FindAnyObjectByType<PlayerController>().transform;
+            Vector3 start = hero.position;
+            Assert.AreEqual(CameraClearFlags.SolidColor, Camera.main.clearFlags, $"{room} : pas de ciel derrière les murs");
+            for (int angle = 0; angle < 360; angle += 90)
+            {
+                // Dos au mur, la caméra derrière lui.
+                Vector3 back = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                Assert.IsTrue(Physics.Raycast(start, back, out RaycastHit wall, 80f, 1, QueryTriggerInteraction.Ignore), $"{room} : mur à {angle}°");
+                Vector3 spot = wall.point - back * 0.8f;
+                spot.y = start.y;
+                MovePlayer(spot);
+                var lens = Object.FindAnyObjectByType<Cinemachine.CinemachineFreeLook>();
+                lens.ForceCameraPosition(spot + back * 5f + Vector3.up * 2.5f, Quaternion.LookRotation(-back));
+                yield return Wait(1.2f);
+                Assert.IsTrue(hero != null, $"{room}, {angle}° : toujours dans la salle, pas dans {SceneManager.GetActiveScene().name}");
+                Vector3 eye = Camera.main.transform.position, toHero = hero.position + Vector3.up * 0.3f - eye;
+                Assert.Greater(toHero.magnitude, 2.2f, $"{room}, {angle}° : la caméra ne se colle pas au héros");
+                bool hidden = Physics.Raycast(eye, toHero, out RaycastHit cover, toHero.magnitude - 0.6f, 1, QueryTriggerInteraction.Ignore)
+                    && !cover.collider.CompareTag("Player");
+                Assert.IsFalse(hidden, $"{room}, {angle}° : {(hidden ? cover.collider.name : "")} cache le héros");
+            }
+        }
+    }
+
+    [UnityTest, Timeout(120000)]
     public IEnumerator Guardian_PouncesOnWhoStaysFar() => Flatten(PounceSteps());
 
     private IEnumerator PounceSteps()

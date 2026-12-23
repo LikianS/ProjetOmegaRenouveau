@@ -90,7 +90,7 @@ public class GameFlow : MonoBehaviour
         PairDevices();
         if (scene.name != "Design world")
         {
-            KeepCameraInsideRoom();
+            KeepCameraInsideRoom(scene);
             StartCoroutine(LookAhead());
         }
 
@@ -155,21 +155,22 @@ public class GameFlow : MonoBehaviour
         return best;
     }
 
-    /// <summary>Dans les donjons, rapproche la caméra du joueur au lieu de la laisser dans un mur.</summary>
-    private static void KeepCameraInsideRoom()
+    /// <summary>Dans les donjons, garde le héros visible malgré les murs.</summary>
+    private static void KeepCameraInsideRoom(Scene scene)
     {
         foreach (CinemachineFreeLook camera in FindObjectsByType<CinemachineFreeLook>(FindObjectsSortMode.None))
         {
-            if (camera.GetComponent<CinemachineCollider>() != null)
-                continue;
+            if (camera.GetComponent<RoomCamera>() == null)
+                camera.gameObject.AddComponent<RoomCamera>();
 
-            var walls = camera.gameObject.AddComponent<CinemachineCollider>();
-            walls.m_IgnoreTag = "Player";
-            walls.m_Strategy = CinemachineCollider.ResolutionStrategy.PullCameraForward;
-            walls.m_MinimumDistanceFromTarget = 0.5f;
-            walls.m_CameraRadius = 0.2f;
-            walls.m_Damping = 0.3f;
-            camera.AddExtension(walls);
+            // Derrière les murs d'un donjon, l'ombre plutôt que le ciel du monde.
+            if (scene.name == "MenuScene" || camera.gameObject.scene != scene)
+                continue;
+            Camera lens = camera.transform.root.GetComponentInChildren<Camera>();
+            if (lens == null)
+                continue;
+            lens.clearFlags = CameraClearFlags.SolidColor;
+            lens.backgroundColor = RenderSettings.fogColor * 0.12f;
         }
     }
 
