@@ -278,9 +278,6 @@ public class GameLoopTests
         StringAssert.Contains("(1/8)", text);
         StringAssert.DoesNotContain("Bryn", text);
 
-        // Une caméra dos au PNJ ne doit pas envoyer la bulle hors de l'écran.
-        var view = new GameObject("vue").AddComponent<Camera>();
-        typeof(DialogueSystem).GetField("mainCamera", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dialogue, view);
         dialogue.typingSpeed = 0.001f;
         player.characterController.enabled = false;
         player.transform.position = kael.transform.position + kael.transform.forward * 1.2f + Vector3.up * 0.2f;
@@ -291,13 +288,8 @@ public class GameLoopTests
         var corners = new Vector3[4];
         while (dialogue.IsInDialogue && !dialogue.choicesPanel.activeSelf)
         {
-            foreach (float angle in new[] { 0f, 90f, 180f, 270f })
-            {
-                view.transform.SetPositionAndRotation(kael.transform.position + Vector3.up * 2f, Quaternion.Euler(0f, angle, 0f));
-                yield return null;
-                yield return null;
-                AssertOnScreen(dialogue.dialoguePanel, corners);
-            }
+            yield return null;
+            AssertOnScreen(dialogue.dialoguePanel, corners);
             yield return Press(Key.Space);
             yield return Wait(0.1f);
         }
@@ -1205,7 +1197,14 @@ public class GameLoopTests
         string[] all = { "HP", "Stamina", "Purse", "Skill", "Activequest" };
         yield return Until(() => all.All(n => Alpha(n) == 0f), "au calme, tout s'efface", 20f);
 
+        // Un nom pend à l'enseigne ; une pensée s'écrit sur le parchemin.
+        var notice = QuestManager.Instance.questNotificationPanel.GetComponent<UnityEngine.UI.Image>();
+        QuestManager.Instance.ShowQuestNotification("« Une chose à la fois. C'est tout ce que j'avais à faire : une chose à la fois. »");
+        Assert.AreEqual(UITheme.Get.panel, notice.sprite);
         QuestManager.Instance.ShowQuestNotification("Annonce");
+        Assert.AreEqual(UITheme.Get.sign, notice.sprite);
+        StringAssert.StartsWith("Parle à " + Story.Welcomer, GameObject.Find("GoalBar").GetComponentInChildren<TMPro.TMP_Text>().text,
+            "une seule ligne dit quoi faire");
         yield return Wait(3f);
         Assert.AreEqual(1f, Alpha("Notification"), "une annonce reste nette le temps d'être lue");
         yield return Wait(2.5f);

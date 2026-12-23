@@ -62,7 +62,7 @@ public class PlayerStatsUIManager : MonoBehaviour
             return;
 
         StatsData stats = playerStats.baseStats;
-        playerStatsText.text = $"<color=#FFD166><b>{Hero.Current.id}</b></color>\n" +
+        playerStatsText.text = $"<color=#8F330F><b>{Hero.Current.id}</b></color>\n" +
                                $"Santé : {playerStats.CurrentHealth} / {stats.maxHealth}\n" +
                                $"Endurance : {Mathf.RoundToInt(playerStats.CurrentStamina)} / {stats.maxStamina}\n" +
                                $"Vitesse : {stats.movementSpeed:0.##}\n" +
@@ -70,12 +70,12 @@ public class PlayerStatsUIManager : MonoBehaviour
                                $"Or : {stats.gold}\n" +
                                $"Énergie mentale : {Mind.Energy}{(Mind.Tired ? " (fatigué)" : "")}\n" +
                                $"Souvenirs : {GameProgress.Data.souvenirs.Count} / {Souvenir.Count}" +
-                               string.Concat(Story.Lands.Where(l => l.HeartAwake).Select(l => $"\n<size=75%><color=#FFD166>{l.gift}</color></size>"));
+                               string.Concat(Story.Lands.Where(l => l.HeartAwake).Select(l => $"\n<size=75%><color=#8F330F>{l.gift}</color></size>"));
 
         WeaponStats weapon = playerStats.equippedWeapon;
         weaponStatsText.text = weapon == null
             ? "<b>Arme</b>\nAucune arme équipée."
-            : $"<color=#FFD166><b>{weapon.weaponName}</b></color>\n" +
+            : $"<color=#8F330F><b>{weapon.weaponName}</b></color>\n" +
               $"Dégâts : {weapon.damage}\n" +
               $"Réduction d'endurance : {weapon.staminaCostReduction * 100:0.#} %\n" +
               $"Vitesse d'attaque : {weapon.attackSpeed:0.##}\n" +

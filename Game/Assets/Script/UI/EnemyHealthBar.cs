@@ -38,7 +38,7 @@ public class EnemyHealthBar : MonoBehaviour
         var body = enemy.GetComponent<Collider>();
         bar.height = body != null ? body.bounds.max.y - enemy.position.y + 0.35f : 2f;
 
-        UIKit.Stretch(UIKit.Image(host.transform, "Back", null, new Color(0.05f, 0.04f, 0.04f, 0.85f)));
+        UIKit.Stretch(UIKit.Image(host.transform, "Back", null, new Color(0.24f, 0.13f, 0.06f, 0.95f)));
         bar.fill = UIKit.Image(host.transform, "Fill", UITheme.Get.disc, new Color(0.85f, 0.2f, 0.16f));
         bar.fill.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f);
         UIKit.Stretch(bar.fill, 2f);

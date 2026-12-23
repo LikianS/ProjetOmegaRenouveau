@@ -34,7 +34,7 @@ public class SoundPanelUI : MonoBehaviour
 
     private static void ShowPercentage(Slider slider)
     {
-        TextMeshProUGUI label = UIKit.Text(slider.transform, "Percentage", "", 14f, UITheme.Gold, TextAlignmentOptions.Left);
+        TextMeshProUGUI label = UIKit.Text(slider.transform, "Percentage", "", 14f, UITheme.RedInk, TextAlignmentOptions.Left);
         UIKit.Place(label, new Vector2(1f, 0.5f), new Vector2(45f, 0f), new Vector2(70f, 24f));
         if (RealStyle.Active)
         {

@@ -21,7 +21,6 @@ public class DialogueSystem : MonoBehaviour
     public float typingSpeed = 0.03f;
     public float minDistance = 2.0f;
 
-    private Camera mainCamera;
     private PlayerController playerController;
     private DualAnimPlayerController dualAnimPlayerController;
     private NPC currentNPC;
@@ -33,7 +32,6 @@ public class DialogueSystem : MonoBehaviour
     private List<GameObject> choiceObjects = new List<GameObject>();
     private PlayerInput playerInput;
     private Coroutine typingRoutine;
-    private Vector3 bubbleTarget;
 
     public bool IsInDialogue => isInDialogue;
 
@@ -41,7 +39,7 @@ public class DialogueSystem : MonoBehaviour
 
     [Header("Selection Indicator")]
     public GameObject selectionArrow;
-    private const float ChoicesBorder = 60f;
+    private const float ChoicesGap = 12f;
     private float inputCooldown = 0.2f;
     private float lastInputTime = float.NegativeInfinity;
 
@@ -54,7 +52,6 @@ public class DialogueSystem : MonoBehaviour
 
     private void Start()
     {
-        mainCamera = Camera.main;
         playerController = FindAnyObjectByType<PlayerController>();
         dualAnimPlayerController = FindAnyObjectByType<DualAnimPlayerController>();
         playerInput = GameInput.FindPlayerInput();
@@ -150,33 +147,11 @@ public class DialogueSystem : MonoBehaviour
         }
     }
 
-    // La caméra peut bouger pendant le dialogue.
+    // La mise en page des réponses se termine en fin d'image.
     private void LateUpdate()
     {
-        if (isInDialogue && dialoguePanel.activeSelf)
-            PlacePanels();
-    }
-
-    /// <summary>Bulle au-dessus de celui qui parle, réponses juste au-dessus, le tout dans l'écran.</summary>
-    private void PlacePanels()
-    {
-        if (mainCamera == null)
-            mainCamera = Camera.main;
-
-        var bubble = (RectTransform)dialoguePanel.transform;
-        var choices = (RectTransform)choicesPanel.transform;
-        Vector2 bubbleHalf = InteractionManager.HalfSize(bubble);
-        Vector2 choicesHalf = choicesPanel.activeSelf ? InteractionManager.HalfSize(choices) : Vector2.zero;
-
-        Vector2 center = InteractionManager.ScreenPoint(mainCamera, bubbleTarget) + Vector2.up * bubbleHalf.y;
-        center = InteractionManager.ClampToScreen(center, bubbleHalf, bubbleHalf + Vector2.up * choicesHalf.y * 2f);
-        bubble.position = center;
-
         if (choicesPanel.activeSelf)
-        {
-            choices.position = center + Vector2.up * (bubbleHalf.y + choicesHalf.y);
             PlaceArrow();
-        }
     }
 
     private void PlaceArrow()
@@ -322,11 +297,7 @@ public class DialogueSystem : MonoBehaviour
             return;
         }
 
-        Transform speaker = currentLine.isPlayerSpeaking || currentNPC == null ? playerTransform : currentNPC.transform;
-        bubbleTarget = speaker.position + Vector3.up * 1.6f;
-
         dialoguePanel.SetActive(true);
-        PlacePanels();
         speakerNameText.text = currentLine.speakerName;
 
         StopTyping();
@@ -383,20 +354,15 @@ public class DialogueSystem : MonoBehaviour
             choiceObjects.Add(choiceObj);
         }
 
-        // Le cadre s'adapte au nombre de réponses.
-        var container = (RectTransform)choicesContainer;
-        float height = currentLine.choices.Count * ((RectTransform)choicePrefab.transform).rect.height;
-        container.anchorMin = container.anchorMax = container.pivot = new Vector2(0.5f, 0.5f);
-        container.anchoredPosition = Vector2.zero;
-        container.sizeDelta = new Vector2(container.sizeDelta.x, height);
+        // Une planche par réponse, au-dessus du parchemin.
         var panel = (RectTransform)choicesPanel.transform;
-        panel.sizeDelta = new Vector2(panel.sizeDelta.x, height + ChoicesBorder);
+        float height = currentLine.choices.Count * (((RectTransform)choicePrefab.transform).rect.height + ChoicesGap) - ChoicesGap;
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, height);
 
         choicesPanel.SetActive(true);
         LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
         currentChoiceIndex = 0;
         HighlightChoice(currentChoiceIndex);
-        PlacePanels();
 
         choiceAppearTime = Time.unscaledTime;
         justDisplayedChoices = true;

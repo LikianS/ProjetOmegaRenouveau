@@ -51,7 +51,7 @@ public class HeroSelect : MonoBehaviour
         UIKit.Stretch(shade);
         shade.raycastTarget = true;
 
-        UIKit.Place(UIKit.Text(transform, "Title", "Choisis ton héros", 64f, UITheme.Gold),
+        UIKit.Place(UIKit.Outlined(transform, "Title", "Choisis ton héros", 64f, UITheme.Gold),
             new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(1200f, 90f));
         string help = "Flèches : choisir     Entrée / A : valider" + (canCancel ? "     Échap / B : retour" : "");
         UIKit.Place(UIKit.Text(transform, "Help", help, 28f, UITheme.Muted),
@@ -84,18 +84,18 @@ public class HeroSelect : MonoBehaviour
         UIKit.Place(view, new Vector2(0.5f, 1f), new Vector2(0f, -210f), new Vector2(390f, 390f));
         PoseModel(index);
 
-        AddText(card, hero.id, 46f, UITheme.Gold, -430f, 60f);
-        AddText(card, hero.description, 24f, UITheme.Cream, -505f, 80f);
-        AddText(card, hero.perk, 23f, new Color(0.65f, 0.9f, 0.6f), -577f, 60f);
-        AddText(card, $"<color=#FFD166>{hero.skillName}</color> ({GameInput.SkillLabel})\n<size=22>{hero.skillDescription}</size>",
-            28f, UITheme.Cream, -655f, 90f);
-        AddText(card, "Armes : " + string.Join(", ", hero.weapons), 23f, UITheme.Muted, -735f, 40f);
+        AddText(card, hero.id, 46f, UITheme.RedInk, -430f, 60f);
+        AddText(card, hero.description, 24f, UITheme.Ink, -505f, 80f);
+        AddText(card, hero.perk, 23f, new Color(0.2f, 0.36f, 0.1f), -577f, 60f);
+        AddText(card, $"<color=#8F330F>{hero.skillName}</color> ({GameInput.SkillLabel})\n<size=22>{hero.skillDescription}</size>",
+            28f, UITheme.Ink, -655f, 90f);
+        AddText(card, "Armes : " + string.Join(", ", hero.weapons), 23f, UITheme.PaleInk, -735f, 40f);
     }
 
     private static void AddText(Image card, string text, float size, Color color, float y, float height)
     {
         UIKit.Place(UIKit.Text(card.transform, "Text", text, size, color),
-            new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(CardWidth - 70f, height));
+            new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(CardWidth - 110f, height));
     }
 
     private void PoseModel(int index)
@@ -112,7 +112,7 @@ public class HeroSelect : MonoBehaviour
         eye.fieldOfView = 28f;
         eye.farClipPlane = 15f;
         eye.clearFlags = CameraClearFlags.SolidColor;
-        eye.backgroundColor = new Color(0.1f, 0.12f, 0.16f);
+        eye.backgroundColor = new Color(0.3f, 0.19f, 0.1f);
         eye.targetTexture = views[index];
 
         var lamp = new GameObject("Lamp").AddComponent<Light>();
@@ -151,7 +151,7 @@ public class HeroSelect : MonoBehaviour
         {
             bool on = i == current;
             cards[i].transform.localScale = Vector3.one * (on ? 1.05f : 0.94f);
-            cards[i].color = on ? Color.white : new Color(0.55f, 0.55f, 0.6f);
+            cards[i].color = on ? Color.white : new Color(0.74f, 0.7f, 0.68f);
         }
         models[current].animator.SetInteger("AttackIndex", current == 0 ? 2 : 4);
         models[current].animator.SetTrigger("Attack");

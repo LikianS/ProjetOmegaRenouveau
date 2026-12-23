@@ -266,18 +266,18 @@ public class GameFlow : MonoBehaviour
         UIKit.Place(UIKit.Image(panel.transform, "Icon", UITheme.Get.gate, Color.white),
             new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
-        AddText(panel, "Le Refuge a tenu bon", 72f, UITheme.Gold, 80f);
+        AddText(panel, "Le Refuge a tenu bon", 66f, UITheme.RedInk, 80f);
         AddText(panel, (Story.Allies > 0
             ? "Les habitants sont restés à tes côtés."
-            : "Tu as tenu seul. La prochaine fois, tu n'y es pas obligé.") + "\nMaintenant, il reste une porte à ouvrir.", 38f, UITheme.Cream, -80f);
-        AddText(panel, "Entrée / A : rentrer à la maison", 26f, UITheme.Muted, -270f);
+            : "Tu as tenu seul. La prochaine fois, tu n'y es pas obligé.") + "\nMaintenant, il reste une porte à ouvrir.", 34f, UITheme.Ink, -80f);
+        AddText(panel, "Entrée / A : rentrer à la maison", 26f, UITheme.PaleInk, -270f);
         return root.gameObject;
     }
 
     private static void AddText(Image panel, string text, float size, Color color, float y)
     {
         UIKit.Place(UIKit.Text(panel.transform, "Text", text, size, color),
-            Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(770f, 150f));
+            Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(680f, 170f));
     }
 
 

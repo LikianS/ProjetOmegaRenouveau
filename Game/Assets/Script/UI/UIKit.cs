@@ -7,9 +7,6 @@ using UnityEngine.UI;
 /// <summary>Briques d'interface partagées, dans le style du jeu.</summary>
 public static class UIKit
 {
-    /// <summary>Fond discret des informations de jeu, sans cadre.</summary>
-    public static readonly Color Shade = new Color(0.05f, 0.04f, 0.03f, 0.7f);
-
     private const int RoundSize = 48, RoundRadius = 16;
     private static Sprite round;
 
@@ -93,7 +90,7 @@ public static class UIKit
         image.color = color;
         image.raycastTarget = false;
         // Les icônes rondes ont aussi une bordure définie : seuls les cadres s'étirent.
-        if (sprite != null && (sprite == UITheme.Get.panel || sprite == UITheme.Get.plank || sprite == round))
+        if (sprite != null && (sprite == UITheme.Get.panel || sprite == UITheme.Get.plank || sprite == UITheme.Get.gemBar || sprite == round))
             image.type = UnityEngine.UI.Image.Type.Sliced;
         return image;
     }
@@ -110,6 +107,32 @@ public static class UIKit
         label.alignment = alignment;
         label.raycastTarget = false;
         return label;
+    }
+
+    /// <summary>Texte posé sur le décor, à contour brun comme le titre du jeu.</summary>
+    public static TextMeshProUGUI Outlined(Transform parent, string name, string text, float size, Color color,
+        TextAlignmentOptions alignment = TextAlignmentOptions.Center)
+    {
+        TextMeshProUGUI label = Text(parent, name, text, size, color, alignment);
+        label.fontSharedMaterial = UITheme.Get.outlined;
+        return label;
+    }
+
+    /// <summary>Barre de bois et sa jauge ; la valeur se règle par <c>fillAmount</c>.</summary>
+    public static Image Gauge(Transform parent, Sprite icon, Sprite fill, float width)
+    {
+        UITheme theme = UITheme.Get;
+        float height = width * theme.barFrame.rect.height / theme.barFrame.rect.width;
+        Image frame = Image(parent, "Frame", theme.barFrame, Color.white);
+        Place(frame, new Vector2(0f, 0.5f), new Vector2(height * 0.8f + width * 0.5f, 0f), new Vector2(width, height));
+        Image gauge = Image(frame.transform, "Gauge", fill, Color.white);
+        RectTransform inside = Stretch(gauge);
+        inside.anchorMin = new Vector2(0.066f, 0.21f);
+        inside.anchorMax = new Vector2(0.936f, 0.72f);
+        gauge.type = UnityEngine.UI.Image.Type.Filled;
+        gauge.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+        Place(Image(parent, "Icon", icon, Color.white), new Vector2(0f, 0.5f), new Vector2(height * 0.5f, 0f), Vector2.one * height * 1.05f);
+        return gauge;
     }
 
     public static Button Clickable(Image image, UnityAction action)

@@ -80,7 +80,7 @@ public class QuestManager : MonoBehaviour
 
         Save();
         UpdateQuestUI();
-        ShowQuestNotification($"Nouvelle quête : {quest.questName}");
+        ShowQuestNotification($"Nouvelle quête\n{quest.questName}");
     }
 
     public void UpdateQuestStep(QuestDataScriptable quest, int stepId)
@@ -152,7 +152,7 @@ public class QuestManager : MonoBehaviour
         }
         rewardUI.SetActive(true);
 
-        ShowQuestNotification($"Quête terminée : {quest.questName}");
+        ShowQuestNotification($"Quête terminée\n{quest.questName}");
 
         if (rewardRoutine != null)
             StopCoroutine(rewardRoutine);
@@ -176,7 +176,7 @@ public class QuestManager : MonoBehaviour
 
     /// <summary>Moment du dernier changement du journal : il ne s'affiche qu'à cette occasion.</summary>
     public float JournalChangedAt { get; private set; } = float.NegativeInfinity;
-    private string journal;
+    private string journal = "";
 
     public void UpdateQuestUI()
     {
@@ -214,7 +214,8 @@ public class QuestManager : MonoBehaviour
                 questText.text = Describe(quest);
         }
 
-        string now = (inWorld ? Story.Journal() : "") + string.Concat(activeQuests.ConvertAll(Describe));
+        // Le but de l'aventure a déjà sa barre à l'écran : seules les quêtes du village rouvrent le journal.
+        string now = string.Concat(activeQuests.ConvertAll(Describe));
         if (now == journal)
             return;
         journal = now;
@@ -226,7 +227,7 @@ public class QuestManager : MonoBehaviour
     private static string Describe(QuestDataScriptable quest)
     {
         List<QuestStep> remaining = quest.steps.FindAll(s => !s.isCompleted);
-        string title = $"<color=#FFD166><b>{quest.questName}</b></color> ({quest.steps.Count - remaining.Count}/{quest.steps.Count})\n";
+        string title = $"<color=#8F330F><b>{quest.questName}</b></color> ({quest.steps.Count - remaining.Count}/{quest.steps.Count})\n";
         if (remaining.Count == 0)
             return title + "Terminé";
 
@@ -249,9 +250,12 @@ public class QuestManager : MonoBehaviour
 
     public void ShowQuestNotification(string message, float seconds = NoticeTime)
     {
-        notificationText.text = message;
-        SoundManager.Instance.PlayDialogueSound();
+        // Un texte caché ne sait pas encore mesurer sa place.
         questNotificationPanel.SetActive(true);
+        notificationText.text = message;
+        if (questNotificationPanel.TryGetComponent(out HangingSign sign))
+            sign.Write(message);
+        SoundManager.Instance.PlayDialogueSound();
         notice.Show(seconds);
     }
 

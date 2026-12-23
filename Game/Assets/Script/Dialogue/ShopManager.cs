@@ -492,7 +492,7 @@ public class ShopManager : MonoBehaviour
         WriteStats(item);
 
         // L'aperçu se place sous les statistiques, quelle que soit leur longueur.
-        const float left = 35f, top = 35f, gap = 25f;
+        const float left = 62f, top = 62f, gap = 25f;
         PlaceFromTop(statsText.rectTransform, left, top);
         PlaceFromTop(previewText.rectTransform, left, top + statsText.preferredHeight + gap);
     }

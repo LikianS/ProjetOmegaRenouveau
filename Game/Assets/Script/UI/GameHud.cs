@@ -11,12 +11,14 @@ using UnityEngine.UI;
 /// </summary>
 public class GameHud : MonoBehaviour
 {
-    private const float IntroTime = 5f, DangerDistance = 16f, BarsScale = 0.6f;
+    private const float IntroTime = 5f, DangerDistance = 16f;
 
     private PlayerStats stats;
     private PlayerController player;
     private Canvas canvas;
     private Canvas questCanvas;
+    private HealthStaminaUI bars;
+    private Image health, stamina;
     private TextMeshProUGUI gold, points, weapon, skill;
     private Image skillIcon, skillWait, objectivePanel;
     private TextMeshProUGUI objective;
@@ -37,40 +39,40 @@ public class GameHud : MonoBehaviour
             questCanvas = QuestManager.Instance.questNotificationPanel.GetComponentInParent<Canvas>(true);
 
         UITheme theme = UITheme.Get;
-        var bars = GetComponent<HealthStaminaUI>();
-        healthBar = Shrink(bars.healthSlider.gameObject, new Vector2(150f, -30f));
-        staminaBar = Shrink(bars.staminaSlider.gameObject, new Vector2(150f, -66f));
+        bars = GetComponent<HealthStaminaUI>();
+        // Sous la barre d'objectif, qui reste seule à l'écran quand tout va bien.
+        healthBar = Carve(bars.healthSlider, new Vector2(26f, -142f), theme.heart, theme.healthFill, 290f, out health);
+        staminaBar = Carve(bars.staminaSlider, new Vector2(26f, -210f), theme.bolt, theme.staminaFill, 220f, out stamina);
 
-        Image coins = UIKit.Image(transform, "Purse", UIKit.Round, UIKit.Shade);
-        UIKit.Place(coins, new Vector2(0f, 1f), new Vector2(134f, -108f), new Vector2(228f, 38f));
+        Image coins = UIKit.Image(transform, "Purse", theme.plank, Color.white);
+        UIKit.Place(coins, new Vector2(0f, 1f), new Vector2(156f, -274f), new Vector2(256f, 48f));
         purse = Reveal.On(coins.gameObject);
-        gold = AddCounter(coins, theme.chest, 26f);
-        points = AddCounter(coins, theme.scales, 138f);
+        gold = AddCounter(coins, theme.coin, 34f);
+        points = AddCounter(coins, theme.scales, 154f);
 
         // Compétence et son temps d'attente, en bas à droite ; le nom de l'arme seulement quand elle change.
-        skillIcon = UIKit.Image(transform, "Skill", theme.sword, Color.white);
-        UIKit.Place(skillIcon, new Vector2(1f, 0f), new Vector2(-62f, 82f), new Vector2(62f, 62f));
-        arms = Reveal.On(skillIcon.gameObject);
-        skillWait = UIKit.Image(skillIcon.transform, "Wait", theme.disc, new Color(0f, 0f, 0f, 0.72f));
-        UIKit.Stretch(skillWait);
+        Image badge = UIKit.Image(transform, "Skill", theme.round, Color.white);
+        UIKit.Place(badge, new Vector2(1f, 0f), new Vector2(-86f, 98f), new Vector2(112f, 112f));
+        arms = Reveal.On(badge.gameObject);
+        skillIcon = UIKit.Image(badge.transform, "Icon", theme.sword, Color.white);
+        UIKit.Place(skillIcon, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 58f);
+        skillWait = UIKit.Image(badge.transform, "Wait", theme.disc, new Color(0.08f, 0.04f, 0.02f, 0.72f));
+        UIKit.Place(skillWait, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 82f);
         skillWait.type = Image.Type.Filled;
         skillWait.fillMethod = Image.FillMethod.Radial360;
         skillWait.fillOrigin = (int)Image.Origin360.Top;
-        Image key = UIKit.Image(skillIcon.transform, "Key", UIKit.Round, UIKit.Shade);
-        UIKit.Place(key, new Vector2(0.5f, 0f), new Vector2(0f, -12f), Vector2.zero);
-        skill = UIKit.Text(key.transform, "Text", "", 17f, UITheme.Gold);
-        UIKit.Fit(key, 9, 2);
-        Image name = UIKit.Image(transform, "WeaponName", UIKit.Round, UIKit.Shade);
-        UIKit.Place(name, new Vector2(1f, 0f), new Vector2(-108f, 82f), Vector2.zero).pivot = new Vector2(1f, 0.5f);
+        Image key = UIKit.Image(badge.transform, "Key", theme.plank, Color.white);
+        key.pixelsPerUnitMultiplier = 1.8f;
+        UIKit.Place(key, new Vector2(0.5f, 0f), new Vector2(0f, -2f), Vector2.zero);
+        skill = UIKit.Text(key.transform, "Text", "", 19f, UITheme.Cream);
+        UIKit.Fit(key, 14, 5);
+        Image name = UIKit.Image(transform, "WeaponName", theme.plank, Color.white);
+        UIKit.Place(name, new Vector2(1f, 0f), new Vector2(-150f, 98f), Vector2.zero).pivot = new Vector2(1f, 0.5f);
         armsName = Reveal.On(name.gameObject);
-        weapon = UIKit.Text(name.transform, "Text", "", 19f, UITheme.Cream, TextAlignmentOptions.Right);
-        UIKit.Fit(name, 14, 7);
+        weapon = UIKit.Text(name.transform, "Text", "", 23f, UITheme.Cream, TextAlignmentOptions.Right);
+        UIKit.Fit(name, 24, 11);
 
-        // Minicarte plus petite.
-        var map = (RectTransform)GetComponentInChildren<RawImage>(true).transform.parent;
-        map.localScale = Vector3.one * 0.4f;
-        map.anchoredPosition = new Vector2(-124f, -90f);
-        map.gameObject.AddComponent<CanvasGroup>().alpha = 0.85f;
+        FrameMap();
 
         if (QuestManager.Instance != null)
             LightenQuests(QuestManager.Instance);
@@ -93,54 +95,68 @@ public class GameHud : MonoBehaviour
         return end != null && end.nextSceneNames != null && end.nextSceneNames.Any();
     }
 
-    private static Reveal Shrink(GameObject bar, Vector2 position)
+    /// <summary>Remplace l'habillage d'une jauge par une barre de bois et son médaillon.</summary>
+    private static Reveal Carve(Slider slider, Vector2 position, Sprite icon, Sprite fill, float width, out Image gauge)
     {
-        var rect = (RectTransform)bar.transform;
-        rect.localScale *= BarsScale;
+        foreach (Transform child in slider.transform)
+            child.gameObject.SetActive(false);
+        var rect = (RectTransform)slider.transform;
+        rect.localScale = Vector3.one;
+        UIKit.Place(slider, new Vector2(0f, 1f), position, new Vector2(width, 60f)).pivot = new Vector2(0f, 0.5f);
         rect.anchoredPosition = position;
-        return Reveal.On(bar);
+        gauge = UIKit.Gauge(rect, icon, fill, width);
+        return Reveal.On(slider.gameObject);
+    }
+
+    /// <summary>La minicarte, ronde, dans son anneau de bois.</summary>
+    private void FrameMap()
+    {
+        const float size = 178f;
+        var map = GetComponentInChildren<RawImage>(true);
+        GameObject old = map.transform.parent.gameObject;
+        Image hole = UIKit.Image(transform, "Map", UITheme.Get.disc, Color.white);
+        UIKit.Place(hole, Vector2.one, new Vector2(-114f, -108f), Vector2.one * size * 0.8f);
+        hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        float ratio = map.rectTransform.rect.width / map.rectTransform.rect.height;
+        map.transform.SetParent(hole.transform, false);
+        map.transform.localScale = Vector3.one;
+        UIKit.Place(map, Vector2.one * 0.5f, Vector2.zero, new Vector2(size * 0.8f * ratio, size * 0.8f));
+        old.SetActive(false);
+        UIKit.Place(UIKit.Image(transform, "MapRing", UITheme.Get.ring, Color.white), Vector2.one, new Vector2(-114f, -108f), Vector2.one * size);
     }
 
     private static TextMeshProUGUI AddCounter(Image plate, Sprite icon, float x)
     {
         Image image = UIKit.Image(plate.transform, "Icon", icon, Color.white);
-        UIKit.Place(image, new Vector2(0f, 0.5f), new Vector2(x, 0f), new Vector2(28f, 28f));
-        TextMeshProUGUI label = UIKit.Text(plate.transform, "Counter", "", 20f, UITheme.Gold, TextAlignmentOptions.Left);
-        UIKit.Place(label, new Vector2(0f, 0.5f), new Vector2(x + 54f, 0f), new Vector2(72f, 30f));
+        UIKit.Place(image, new Vector2(0f, 0.5f), new Vector2(x, 0f), new Vector2(40f, 40f));
+        TextMeshProUGUI label = UIKit.Text(plate.transform, "Counter", "", 23f, UITheme.Cream, TextAlignmentOptions.Left);
+        UIKit.Place(label, new Vector2(0f, 0.5f), new Vector2(x + 62f, 0f), new Vector2(72f, 30f));
         return label;
     }
 
-    /// <summary>Journal, annonces et récompenses : plus petits, sans cadre pour ceux qui ne font que passer.</summary>
+    /// <summary>Le journal se range sous la minicarte ; les annonces pendent à leurs cordes.</summary>
     private void LightenQuests(QuestManager quests)
     {
         var list = (RectTransform)quests.questListContainer;
-        list.pivot = new Vector2(0f, 1f);
-        list.anchoredPosition = new Vector2(20f, -140f);
-        list.localScale = Vector3.one * 0.75f;
-        Soften(list.gameObject);
+        list.pivot = Vector2.one;
+        list.anchorMin = list.anchorMax = Vector2.one;
+        list.anchoredPosition = new Vector2(-22f, -220f);
+        list.localScale = Vector3.one * 0.85f;
         journal = Reveal.On(list.gameObject);
 
-        var notice = (RectTransform)quests.questNotificationPanel.transform;
-        notice.localScale = Vector3.one * 0.7f;
-        notice.anchoredPosition = new Vector2(0f, -120f);
-        Soften(notice.gameObject);
-        quests.rewardUI.transform.localScale = Vector3.one * 0.75f;
-    }
-
-    private static void Soften(GameObject panel)
-    {
-        var image = panel.GetComponent<Image>();
-        image.sprite = UIKit.Round;
-        image.type = Image.Type.Sliced;
-        image.color = UIKit.Shade;
+        HangingSign.On(quests.questNotificationPanel);
+        quests.rewardUI.transform.localScale = Vector3.one * 0.85f;
+        UIKit.Stretch(quests.rewardText, 50f);
+        quests.rewardText.margin = Vector4.zero;
+        quests.rewardText.alignment = TextAlignmentOptions.Center;
     }
 
     private void BuildObjective()
     {
-        objectivePanel = UIKit.Image(transform, "Objective", UIKit.Round, UIKit.Shade);
-        UIKit.Place(objectivePanel, new Vector2(0.5f, 1f), new Vector2(0f, -34f), Vector2.zero);
-        objective = UIKit.Text(objectivePanel.transform, "Text", "", 21f, UITheme.Cream);
-        UIKit.Fit(objectivePanel, 20, 8);
+        objectivePanel = UIKit.Image(transform, "Objective", UITheme.Get.plank, Color.white);
+        UIKit.Place(objectivePanel, new Vector2(0.5f, 1f), new Vector2(0f, -46f), Vector2.zero);
+        objective = UIKit.Text(objectivePanel.transform, "Text", "", 25f, UITheme.Cream);
+        UIKit.Fit(objectivePanel, 32, 14);
         StartCoroutine(WatchObjective());
     }
 
@@ -224,6 +240,8 @@ public class GameHud : MonoBehaviour
 
         Hero hero = Hero.Current;
         ShowWhatMatters();
+        health.fillAmount = bars.healthSlider.normalizedValue;
+        stamina.fillAmount = bars.staminaSlider.normalizedValue;
         if (weapon.text != stats.equippedWeapon.weaponName)
         {
             weapon.text = stats.equippedWeapon.weaponName;

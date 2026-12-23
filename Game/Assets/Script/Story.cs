@@ -185,20 +185,20 @@ public static class Story
     /// <summary>Avancement de l'aventure, pour la liste des quêtes.</summary>
     public static string Journal()
     {
-        string title = $"<color=#FFD166><b>Les quatre Cœurs</b></color> ({HeartsAwake}/{Lands.Length})\n";
+        string title = $"<color=#8F330F><b>Les quatre Cœurs</b></color> ({HeartsAwake}/{Lands.Length})\n";
         if (HeartsAwake == Lands.Length)
-            return title + (FinalWave.Running != null ? "La vague est là\n<color=#FFD166>Défends le centre du Refuge</color>"
-                : WaveReady ? $"La vague finale approche\n<color=#FFD166>Préviens {Welcomer} quand tu seras prêt</color>"
-                : DoorReady ? $"Le Refuge a tenu\n<color=#FFD166>Demande à {Welcomer} de te ramener chez toi</color>" : "Le Refuge est en paix");
+            return title + (FinalWave.Running != null ? "La vague est là\n<color=#8F330F>Défends le centre du Refuge</color>"
+                : WaveReady ? $"La vague finale approche\n<color=#8F330F>Préviens {Welcomer} quand tu seras prêt</color>"
+                : DoorReady ? $"Le Refuge a tenu\n<color=#8F330F>Demande à {Welcomer} de te ramener chez toi</color>" : "Le Refuge est en paix");
         if (!Welcomed)
             return title + $"Parle à {Welcomer}";
 
-        // Le but suivi par le repère est en doré.
+        // Le but suivi par le repère est en rouge.
         Land guided = Guided;
         return title + string.Join("\n", Lands.Where(l => !l.HeartAwake).Select(l =>
         {
             string goal = (l.SealBroken ? "Ranime le Cœur " : "Brise le Sceau ") + l.of;
-            return l == guided ? $"<color=#FFD166>{goal}</color>" : goal;
+            return l == guided ? $"<color=#8F330F>{goal}</color>" : goal;
         }));
     }
 }

@@ -32,11 +32,12 @@ public class InteractionManager : MonoBehaviour
         }
         else
         {
-            plate.sprite = UIKit.Round;
-            plate.color = UIKit.Shade;
+            plate.sprite = UITheme.Get.plank;
+            plate.color = Color.white;
+            interactionText.color = UITheme.Cream;
         }
         interactionText.fontSize = 23f;
-        UIKit.Fit(plate, 18, 9);
+        UIKit.Fit(plate, 26, 12);
     }
 
     public void ShowInteraction(string prompt)

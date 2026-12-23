@@ -108,7 +108,7 @@ public class ControlsPanelUI : MonoBehaviour
         rect.anchorMax = model.anchorMax;
         rect.anchoredPosition = model.anchoredPosition;
         rect.sizeDelta = model.sizeDelta;
-        page.GetComponent<Image>().color = RealStyle.Active ? Color.clear : new Color(0f, 0f, 0f, 0.25f);
+        page.GetComponent<Image>().color = Color.clear;
 
         var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.gameObject.layer = gameObject.layer;
@@ -118,7 +118,7 @@ public class ControlsPanelUI : MonoBehaviour
         label.rectTransform.offsetMin = new Vector2(60f, 20f);
         label.rectTransform.offsetMax = new Vector2(-40f, -20f);
         label.font = RealStyle.Active ? RealStyle.Font : UITheme.Get.font;
-        label.color = RealStyle.Active ? RealStyle.Ink : UITheme.Cream;
+        label.color = RealStyle.Active ? RealStyle.Ink : UITheme.Ink;
         label.lineSpacing = RealStyle.Active ? 30f : 0f;
         label.enableAutoSizing = true;
         label.fontSizeMin = 14f;
