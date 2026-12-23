@@ -42,6 +42,34 @@ public class MeleeEnemyController : MonoBehaviour
     private bool isInKnockback = false;
 
     public bool IsDead => currentState == EnemyState.Dead;
+    public bool IsStunned => currentState == EnemyState.Stunned;
+    public float HealthRatio => (float)currentHealth / maxHealth;
+
+    /// <summary>Les coups ordinaires le blessent sans l'interrompre ni le repousser.</summary>
+    public bool Steady { get; set; }
+
+    /// <summary>Vrai pendant une attaque spéciale, dirigée par un autre composant.</summary>
+    private bool acting;
+
+    /// <summary>Suspend sa conduite habituelle, le temps d'une attaque spéciale.</summary>
+    public void BeginAction()
+    {
+        acting = true;
+        HaltAgent();
+        animator.SetFloat("speed", 0f);
+        animator.SetBool("isAttacking", false);
+    }
+
+    /// <summary>Lui rend sa conduite habituelle.</summary>
+    public void EndAction()
+    {
+        acting = false;
+        animator.speed = 1f;
+        if (IsDead || IsStunned)
+            return;
+        animator.CrossFadeInFixedTime("Attente", 0.2f);
+        currentState = EnemyState.Idle; // il reprend la poursuite dès l'image suivante
+    }
 
     /// <summary>Change la santé d'un ennemi déjà apparu.</summary>
     public void SetHealth(int health) => maxHealth = currentHealth = health;
@@ -88,7 +116,7 @@ public class MeleeEnemyController : MonoBehaviour
         if (currentState == EnemyState.Dead)
             return;
 
-        if (isInKnockback)
+        if (isInKnockback || acting)
             return;
 
         float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
@@ -228,6 +256,8 @@ public class MeleeEnemyController : MonoBehaviour
         else
         {
             SoundManager.Instance.PlayEnemyHurt(transform.position);
+            if (Steady)
+                return;
             animator.SetTrigger("isHit");
             if (hitCoroutine != null)
                 StopCoroutine(hitCoroutine);
@@ -262,7 +292,7 @@ public class MeleeEnemyController : MonoBehaviour
         yield return new WaitForSeconds(hitAnimationDuration);
 
         // === RESTAURE LA VITESSE ET LE MOUVEMENT ===
-        if (currentState != EnemyState.Dead && currentState != EnemyState.Stunned && agent.isOnNavMesh)
+        if (currentState != EnemyState.Dead && currentState != EnemyState.Stunned && !acting && agent.isOnNavMesh)
             agent.isStopped = false;
         isInKnockback = false;
     }
@@ -281,6 +311,7 @@ public class MeleeEnemyController : MonoBehaviour
         currentState = EnemyState.Dead;
         StopAllCoroutines(); // la fin d'un étourdissement ne doit pas le relever
         HaltAgent();
+        animator.speed = 1f;
         animator.SetTrigger(animIDIsDead);
         Destroy(gameObject, 3f);
         if (SoundManager.Instance != null)
@@ -381,7 +412,8 @@ public class MeleeEnemyController : MonoBehaviour
     }
     public void Stun(float duration)
     {
-        if (currentState == EnemyState.Dead)
+        // Une attaque spéciale lancée ne s'arrête plus.
+        if (currentState == EnemyState.Dead || acting && Steady)
             return;
 
         if (stunCoroutine != null)

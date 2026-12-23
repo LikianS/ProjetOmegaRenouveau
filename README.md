@@ -59,6 +59,8 @@ Les trois héros, les douze habitants et les nouvelles armes ont été retravail
 
 Les monstres prennent le visage de la terre où ils vivent : braise pour la Colère, larmes pour la Tristesse, fleurs trop souriantes pour la Joie, horloges pour le Stress. Le gardien d'arène porte une couronne. Le composant `MonsterLook` des préfabriqués `Assets/Prefabs/Enemy` choisit le modèle ; dans un donjon, il suit l'émotion de la salle.
 
+Le gardien de l'arène de la Colère (`GuardianBoss.cs`) alterne frappe au sol et saut écrasant, annoncés par un cercle (`DangerZone.cs`). On y échappe en sortant du cercle ou en esquivant ; la garde n'arrête que la moitié du coup. Il est vulnérable quand il reprend son souffle. À mi-vie, il s'embrase, enchaîne deux attaques et fait tomber des braises.
+
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 
 ## Ouvrir le projet

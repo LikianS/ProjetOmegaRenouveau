@@ -10,7 +10,7 @@ public static class Effects
     public static readonly Color Gold = new Color(1f, 0.8f, 0.25f);
 
     private static Material glow;
-    private static Material Glow => glow != null ? glow : glow = Resources.Load<Material>("Glow");
+    internal static Material Glow => glow != null ? glow : glow = Resources.Load<Material>("Glow");
 
     /// <summary>Gerbe de particules dans toutes les directions.</summary>
     public static void Burst(Vector3 position, Color color, float radius, int count = 30)

@@ -29,10 +29,11 @@ public class WaveArena : RoomGoal
 
     private readonly List<GameObject> alive = new List<GameObject>();
     private int current = -1;
+    private GuardianBoss boss;
 
     public override string Objective =>
         current < 0 ? "Prépare-toi, ils arrivent..."
-        : waves[current].guardian ? "Vaincs le gardien de l'arène"
+        : waves[current].guardian ? boss != null && boss.Enraged ? "Le gardien s'embrase : fuis les cercles" : "Vaincs le gardien de l'arène"
         : $"Vague {current + 1} sur {waves.Length} : {alive.Count(IsAlive)} ennemis";
 
     private IEnumerator Start()
@@ -68,10 +69,12 @@ public class WaveArena : RoomGoal
         var guardian = Place(skeletonPrefab, spot).GetComponent<MeleeEnemyController>();
         guardian.name = "Gardien";
         MonsterLook.Crown(guardian.gameObject);
-        guardian.maxHealth = guardianHealth;
+        guardian.SetHealth(guardianHealth);
         guardian.damage = guardianDamage;
         guardian.meleeAttackRange *= guardianScale;
         guardian.transform.localScale *= guardianScale;
+        guardian.detectionRange = 60f; // il ne perd jamais le héros de vue dans son arène
+        boss = guardian.gameObject.AddComponent<GuardianBoss>();
     }
 
     private GameObject Place(GameObject prefab, int index)

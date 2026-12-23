@@ -1585,6 +1585,95 @@ public class GameLoopTests
     }
 
     [UnityTest, Timeout(180000)]
+    public IEnumerator Guardian_WarnsStrikesAndIgnites() => Flatten(GuardianSteps());
+
+    private IEnumerator GuardianSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel("DonjonArene");
+        var arena = Object.FindAnyObjectByType<WaveArena>();
+        arena.waves = new[] { new WaveArena.Wave { guardian = true } };
+        yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, "gardien apparu");
+        var boss = Object.FindAnyObjectByType<GuardianBoss>();
+        var body = boss.GetComponent<MeleeEnemyController>();
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        Stats.baseStats.maxHealth = 100000;
+        Stats.currentHealth = 100000f;
+
+        // Une zone laisse le temps de fuir, blesse qui reste, épargne qui sort ou esquive.
+        boss.StopAllCoroutines();
+        body.agent.enabled = false;
+        body.enabled = false;
+        boss.transform.position += Vector3.up * 50f;
+        yield return Wait(1f);
+        foreach (DangerZone old in Object.FindObjectsByType<DangerZone>(FindObjectsSortMode.None))
+            Object.Destroy(old.gameObject);
+        IEnumerator Zone(Vector3 away, float delay = 0.4f)
+        {
+            yield return Wait(0.7f); // la courte invulnérabilité du coup précédent
+            Stats.currentHealth = 100000f;
+            DangerZone zone = DangerZone.Warn(body, player.transform.position - Vector3.up + away, 3f, delay, 1000, Color.red);
+            yield return Wait(delay * 0.5f);
+            Assert.AreEqual(100000, Stats.CurrentHealth, "rien avant la fin de l'annonce");
+            yield return Until(() => zone == null, "zone éclatée", 5f);
+        }
+        int whole = 100000 - Mathf.RoundToInt(1000 * (1f - Hero.Current.armor));
+        int half = 100000 - Mathf.RoundToInt(500 * (1f - Hero.Current.armor));
+        yield return Zone(Vector3.zero);
+        Assert.AreEqual(whole, Stats.CurrentHealth, 1, "au centre");
+        yield return Zone(Vector3.right * 4f);
+        Assert.AreEqual(100000, Stats.CurrentHealth, "hors du cercle");
+        FieldInfo dashing = typeof(PlayerController).GetField("isDashing", BindingFlags.Instance | BindingFlags.NonPublic);
+        dashing.SetValue(player, true);
+        yield return Zone(Vector3.zero);
+        Assert.AreEqual(100000, Stats.CurrentHealth, "pendant une esquive");
+        dashing.SetValue(player, false);
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+        yield return Until(() => Get<bool>(player, "isParrying"), "garde levée");
+        yield return Zone(Vector3.zero);
+        Assert.AreEqual(half, Stats.CurrentHealth, 1, "la garde n'arrête que la moitié");
+        InputSystem.QueueStateEvent(mouse, new MouseState());
+        yield return Until(() => !Get<bool>(player, "isParrying"), "garde baissée");
+        InputSystem.RemoveDevice(mouse);
+        Object.Destroy(boss.gameObject);
+
+        // Le combat : annonces, résistance, essoufflement, embrasement, puis la mort éteint tout.
+        // Une arène neuve : la première est gagnée dès que son gardien disparaît.
+        GameProgress.CurrentDungeon = null;
+        yield return Travel(World);
+        yield return Travel("DonjonArene");
+        Object.FindAnyObjectByType<WaveArena>().waves = new[] { new WaveArena.Wave { guardian = true } };
+        yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, "second gardien");
+        boss = Object.FindAnyObjectByType<GuardianBoss>();
+        body = boss.GetComponent<MeleeEnemyController>();
+        Stats.baseStats.maxHealth = 100000;
+        Stats.currentHealth = 100000f;
+        Assert.AreEqual(1f, body.HealthRatio, "toute sa vie au départ");
+        body.TakeDamage(1, Vector3.forward, 1f);
+        Assert.IsFalse(Get<bool>(body, "isInKnockback"), "un coup ordinaire ne l'arrête pas");
+        yield return Until(() => Object.FindAnyObjectByType<DangerZone>() != null, "première annonce", 10f);
+        body.Stun(1f);
+        yield return null;
+        Assert.IsFalse(body.IsStunned, "une attaque lancée ne s'arrête plus");
+        yield return Until(() => boss.Breathless, "essoufflé", 10f);
+        body.TakeDamage(1, Vector3.forward, 0.1f);
+        Assert.IsTrue(Get<bool>(body, "isInKnockback"), "à bout de souffle, il encaisse");
+        Assert.IsFalse(boss.Enraged);
+        body.TakeDamage(Mathf.CeilToInt(body.maxHealth * 0.5f));
+        yield return Until(() => boss.Enraged, "embrasé à mi-vie", 10f);
+        StringAssert.Contains("cercles", RoomGoal.Current.Objective);
+        yield return Until(() => Object.FindObjectsByType<DangerZone>(FindObjectsSortMode.None).Length >= boss.emberCount, "braises annoncées", 10f);
+        yield return Until(() => boss.Breathless, "il souffle encore après l'enchaînement", 15f);
+        Assert.IsTrue(body.agent.isOnNavMesh, "il est bien retombé au sol");
+        body.TakeDamage(100000);
+        yield return Wait(0.3f);
+        Assert.IsNull(Object.FindAnyObjectByType<DangerZone>(), "les zones s'éteignent avec lui");
+        yield return Until(() => Object.FindAnyObjectByType<WaveArena>().IsDone, "arène gagnée", 10f);
+    }
+
+    [UnityTest, Timeout(180000)]
     public IEnumerator Weapons_CanBeEquippedAndUpgradesMatter() => Flatten(WeaponSteps());
 
     private IEnumerator WeaponSteps()

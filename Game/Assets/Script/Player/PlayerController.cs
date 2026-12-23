@@ -552,8 +552,11 @@ public class PlayerController : MonoBehaviour
         isAttacking = isDashing = false;
     }
 
-    /// <summary>Inflige des dégâts, sauf si la garde est levée. Renvoie vrai si le coup est paré au bon moment.</summary>
-    public bool TakeDamage(int damage)
+    /// <summary>
+    /// Inflige des dégâts, sauf si la garde est levée. Renvoie vrai si le coup est paré au bon moment.
+    /// Une garde ordinaire n'arrête que la moitié d'une attaque de zone.
+    /// </summary>
+    public bool TakeDamage(int damage, bool area = false)
     {
         if (playerStats.IsDead)
             return false;
@@ -561,10 +564,14 @@ public class PlayerController : MonoBehaviour
         if (isParrying)
         {
             SoundManager.Instance.PlayPlayerParry();
-            if (Time.time - parryStartTime > parryWindow)
+            if (Time.time - parryStartTime <= parryWindow)
+            {
+                animator.SetTrigger("Parry");
+                return true;
+            }
+            if (!area)
                 return false;
-            animator.SetTrigger("Parry");
-            return true;
+            damage /= 2;
         }
 
         if (Time.time - lastHurtTime < HurtInvulnerability)
