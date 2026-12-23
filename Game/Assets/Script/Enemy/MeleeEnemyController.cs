@@ -17,6 +17,7 @@ public class MeleeEnemyController : MonoBehaviour
     public float meleeAttackRange = 3f;
     public float detectionRange = 15f;
     public float attackCooldown = 2f;
+    public float chaseSpeed = 4f;
 
     [Header("Patrouille")]
     public Vector3 patrolCenter;
@@ -380,7 +381,7 @@ public class MeleeEnemyController : MonoBehaviour
                 break;
 
             case EnemyState.Chase:
-                agent.speed = 4;
+                agent.speed = chaseSpeed;
                 agent.isStopped = false;
                 if (SoundManager.Instance != null)
                     SoundManager.Instance.PlayEnemyRun(transform.position);

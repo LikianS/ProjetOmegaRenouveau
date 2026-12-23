@@ -16,8 +16,8 @@ public class JoyGuardian : GuardianBoss
 
     [Header("Ronde de bonds")]
     public int hops = 3;
-    public float hopRadius = 2.8f;
-    public float hopDelay = 0.95f;
+    public float hopRadius = 2.5f;
+    public float hopDelay = 1.15f;
 
     [Header("Confettis")]
     public int confetti = 3;
@@ -58,7 +58,7 @@ public class JoyGuardian : GuardianBoss
     {
         for (int i = 0; i < hops && !body.IsDead; i++)
         {
-            yield return Leap(hopRadius, hopDelay, body.damage);
+            yield return Leap(hopRadius, hopDelay, body.damage * 3 / 5);
             if (Enraged && !body.IsDead)
                 Scatter();
             yield return Hold(0.15f);

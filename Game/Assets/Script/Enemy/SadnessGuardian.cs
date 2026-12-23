@@ -53,7 +53,7 @@ public class SadnessGuardian : GuardianBoss
         Play("Incantation", 1f);
         for (int i = Enraged ? enragedTearCount : tearCount; i > 0 && !body.IsDead; i--)
         {
-            Drop(HeroGround(), tearRadius, tearDelay, body.damage * 3 / 5);
+            Drop(HeroGround(tearDelay), tearRadius, tearDelay, body.damage * 3 / 5);
             yield return Hold(tearInterval);
         }
         yield return Hold(tearDelay - tearInterval);

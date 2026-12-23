@@ -68,7 +68,7 @@ Les monstres prennent le visage de la terre où ils vivent : braise pour la Col�
 | Joie | Fleur dont seuls les creux sont sûrs, trois bonds de suite | Une seconde fleur s'ouvre dans les creux, les bonds sèment des confettis |
 | Stress | Cadran où toutes les heures sonnent sauf une plage libre, échéances de plus en plus courtes | Une échéance tombe pendant le cadran |
 
-Toute attaque de zone est annoncée au sol (`DangerZone.cs`). On y échappe en sortant de la zone ou en esquivant ; la garde n'arrête que la moitié du coup. Le gardien est vulnérable quand il reprend son souffle ; à mi-vie, il enchaîne deux attaques. Le déroulement commun est dans `GuardianBoss.cs`, les attaques dans `AngerGuardian.cs`, `SadnessGuardian.cs`, `JoyGuardian.cs` et `StressGuardian.cs`.
+Toute attaque de zone est annoncée au sol (`DangerZone.cs`). On y échappe en sortant de la zone ou en esquivant ; la garde n'arrête que la moitié du coup. Le gardien est vulnérable quand il reprend son souffle ; à mi-vie, il enchaîne deux attaques. Il bondit sur qui garde longtemps ses distances, et vise alors là où le héros court : l'archer et le mage risquent autant que le chevalier. Le déroulement commun est dans `GuardianBoss.cs`, les attaques dans `AngerGuardian.cs`, `SadnessGuardian.cs`, `JoyGuardian.cs` et `StressGuardian.cs`.
 
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 

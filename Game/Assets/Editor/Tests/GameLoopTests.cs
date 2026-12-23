@@ -1686,6 +1686,32 @@ public class GameLoopTests
         yield return Until(() => Object.FindAnyObjectByType<WaveArena>().IsDone, "arène gagnée", 10f);
     }
 
+    [UnityTest, Timeout(120000)]
+    public IEnumerator Guardian_PouncesOnWhoStaysFar() => Flatten(PounceSteps());
+
+    private IEnumerator PounceSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel(Story.Arena);
+        Object.FindAnyObjectByType<WaveArena>().waves = new[] { new WaveArena.Wave { guardian = true } };
+        yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, "gardien apparu", 10f);
+        var boss = Object.FindAnyObjectByType<GuardianBoss>();
+        boss.farPatience = 0.5f;
+        Vector3 far = Vector3.zero;
+        for (int a = 0; a < 360 && far == Vector3.zero; a += 15)
+            if (UnityEngine.AI.NavMesh.SamplePosition(boss.transform.position + Quaternion.Euler(0f, a, 0f) * Vector3.forward * 11f, out var hit, 0.5f, UnityEngine.AI.NavMesh.AllAreas))
+                far = hit.position;
+        Assert.AreNotEqual(Vector3.zero, far);
+        MovePlayer(far + Vector3.up * 1.2f);
+        yield return Until(() => Object.FindAnyObjectByType<DangerZone>() != null, "bond annoncé", 3f);
+        var zone = Object.FindAnyObjectByType<DangerZone>();
+        Assert.AreEqual(boss.pounceRadius, zone.Radius, "un bond, avant même sa première attaque");
+        Assert.IsTrue(zone.Contains(Stats.transform.position), "il vise le héros");
+        yield return Until(() => zone == null, "retombé", 3f);
+        Assert.Less(Vector3.Distance(boss.transform.position, Stats.transform.position), 4f, "la distance ne protège plus");
+    }
+
     [UnityTest, Timeout(240000)]
     public IEnumerator Guardian_OfEachEmotion_HasItsOwnAttacks([Values(1, 2, 3)] int land) => Flatten(EmotionGuardianSteps(Story.Lands[land]));
 
@@ -1702,7 +1728,7 @@ public class GameLoopTests
         var body = boss.GetComponent<MeleeEnemyController>();
         Stats.baseStats.maxHealth = 100000;
         Stats.currentHealth = 100000f;
-        Assert.AreEqual(600, body.maxHealth);
+        Assert.AreEqual(1200, body.maxHealth);
         StringAssert.Contains(land.of, boss.Objective);
 
         // Chaque attaque laisse toujours, au moment où elle s'annonce, un endroit sûr à portée de course.

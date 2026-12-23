@@ -15,6 +15,16 @@ public abstract class GuardianBoss : MonoBehaviour
     public float enragedRest = 2.4f;
     public float breathless = 2.2f;
 
+    [Header("Contre qui reste loin")]
+    [Tooltip("Au-delà de cette distance, le héros finit par le voir bondir sur lui.")]
+    public float farDistance = 4.5f;
+    public float farPatience = 1.5f;
+    public float pounceRadius = 3f;
+    public float pounceDelay = 1f;
+    [Tooltip("De loin, ses zones visent où le héros court : part de l'annonce qu'il anticipe.")]
+    [Range(0f, 1f)] public float foresight = 0.7f;
+    public float chaseSpeed = 5f;
+
     // Moment où il retombe dans le geste du saut, en secondes.
     private const float LeapLanding = 1.9f;
     private const float LeapHeight = 3.5f;
@@ -55,6 +65,7 @@ public abstract class GuardianBoss : MonoBehaviour
     {
         body = GetComponent<MeleeEnemyController>();
         body.Steady = true;
+        body.chaseSpeed = chaseSpeed;
         player = FindAnyObjectByType<PlayerController>();
     }
 
@@ -81,13 +92,27 @@ public abstract class GuardianBoss : MonoBehaviour
         }
     }
 
-    /// <summary>Il marche et frappe comme les autres. Un étourdissement retarde la suite.</summary>
+    /// <summary>
+    /// Il marche et frappe comme les autres, et bondit sur qui garde trop longtemps ses distances.
+    /// Un étourdissement retarde la suite.
+    /// </summary>
     private IEnumerator Rest(float duration)
     {
+        float far = 0f;
         while (duration > 0f && !body.IsDead && (Enraged || body.HealthRatio > 0.5f))
         {
             if (!body.IsStunned)
+            {
                 duration -= Time.deltaTime;
+                far = Mathf.Max(0f, far + (Distance() > farDistance ? Time.deltaTime : -Time.deltaTime));
+            }
+            if (far >= farPatience)
+            {
+                far = 0f;
+                body.BeginAction();
+                yield return Leap(pounceRadius, pounceDelay, body.damage);
+                body.EndAction();
+            }
             yield return null;
         }
         while (body.IsStunned && !body.IsDead)
@@ -125,7 +150,7 @@ public abstract class GuardianBoss : MonoBehaviour
     protected IEnumerator Leap(float radius, float delay, int damage)
     {
         // Il retombe juste devant le héros, pour ne pas finir dans le même espace que lui.
-        Vector3 from = transform.position, way = player.transform.position - from;
+        Vector3 from = transform.position, way = Target(delay) - from;
         way.y = 0f;
         Vector3 to = Ground(from + way.normalized * Mathf.Max(0f, way.magnitude - 1.2f), from);
         DangerZone.Warn(body, to, radius, delay, damage, Tint);
@@ -200,8 +225,20 @@ public abstract class GuardianBoss : MonoBehaviour
         return Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
     }
 
-    /// <summary>Sol sous les pieds du héros.</summary>
-    protected Vector3 HeroGround() => Ground(player.transform.position, transform.position);
+    /// <summary>Où frapper le héros : là où il est de près, là où il court de loin.</summary>
+    private Vector3 Target(float delay)
+    {
+        Vector3 hero = player.transform.position;
+        if (Distance() <= farDistance)
+            return hero;
+        Vector3 run = player.characterController.velocity;
+        run.y = 0f;
+        // Une esquive est un sursaut, pas une course.
+        return hero + Vector3.ClampMagnitude(run, player.walkSpeed) * (delay * foresight);
+    }
+
+    /// <summary>Sol à l'endroit où frapper le héros dans ce délai.</summary>
+    protected Vector3 HeroGround(float delay) => Ground(Target(delay), Ground(player.transform.position, transform.position));
 
     protected static Vector3 Ground(Vector3 wanted, Vector3 otherwise) =>
         NavMesh.SamplePosition(wanted, out NavMeshHit hit, 2.5f, NavMesh.AllAreas) ? hit.position : otherwise;

@@ -26,7 +26,7 @@ public class WaveArena : RoomGoal
     public Wave[] waves;
 
     [Header("Gardien")]
-    public int guardianHealth = 600;
+    public int guardianHealth = 1200;
     public int guardianDamage = 20;
     public float guardianScale = 1.7f;
 

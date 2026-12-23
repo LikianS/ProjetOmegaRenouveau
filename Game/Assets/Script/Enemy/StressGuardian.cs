@@ -52,7 +52,7 @@ public class StressGuardian : GuardianBoss
         {
             yield return Hold(length * 0.5f);
             if (!body.IsDead)
-                Drop(HeroGround(), deadlineRadius * 0.7f, firstDeadline, body.damage * 3 / 5);
+                Drop(HeroGround(firstDeadline), deadlineRadius * 0.7f, firstDeadline, body.damage * 3 / 5);
             yield return Hold(length * 0.5f);
         }
         else
@@ -68,7 +68,7 @@ public class StressGuardian : GuardianBoss
         for (int i = 0; i < deadlines && !body.IsDead; i++)
         {
             float delay = Mathf.Lerp(firstDeadline, lastDeadline, i / (deadlines - 1f));
-            Drop(HeroGround(), deadlineRadius, delay, body.damage * 3 / 5);
+            Drop(HeroGround(delay), deadlineRadius, delay, body.damage * 3 / 5);
             yield return Hold(deadlineInterval);
         }
         yield return Hold(Mathf.Max(0f, lastDeadline - deadlineInterval));

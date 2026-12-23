@@ -5961,7 +5961,7 @@ MonoBehaviour:
   - skeletons: 2
     spiders: 0
     guardian: 1
-  guardianHealth: 600
+  guardianHealth: 1200
   guardianDamage: 20
   guardianScale: 1.7
 --- !u!4 &857853102

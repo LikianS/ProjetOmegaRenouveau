@@ -5,12 +5,12 @@ using UnityEngine;
 public class AngerGuardian : GuardianBoss
 {
     [Header("Frappe au sol")]
-    public float slamRadius = 5f;
-    public float slamDelay = 1.1f;
+    public float slamRadius = 4.5f;
+    public float slamDelay = 1.35f;
 
     [Header("Saut écrasant")]
     public float leapRadius = 4f;
-    public float leapDelay = 1.2f;
+    public float leapDelay = 1.35f;
     [Tooltip("Au-delà de cette distance, il bondit au lieu de frapper le sol.")]
     public float leapDistance = 7f;
 
@@ -32,13 +32,13 @@ public class AngerGuardian : GuardianBoss
     {
         bool leap = leapNext || Distance() > leapDistance;
         leapNext = !leap;
-        yield return leap ? Leap(leapRadius, leapDelay, body.damage * 3 / 2) : Slam();
+        yield return leap ? Leap(leapRadius, leapDelay, body.damage * 5 / 4) : Slam();
         yield return Hold(0.35f);
     }
 
     private IEnumerator Slam()
     {
-        DangerZone.Warn(body, transform.position, slamRadius, slamDelay, body.damage * 5 / 4, Tint);
+        DangerZone.Warn(body, transform.position, slamRadius, slamDelay, body.damage, Tint);
         Play("FrappeSol", SlamImpact / slamDelay);
         yield return Hold(slamDelay);
         Impact();
@@ -54,7 +54,7 @@ public class AngerGuardian : GuardianBoss
             // Rien ne tombe quand il souffle : le héros peut enfin attaquer.
             while (Breathless)
                 yield return null;
-            Vector3 hero = HeroGround();
+            Vector3 hero = HeroGround(emberDelay);
             for (int i = 0; i < emberCount; i++)
             {
                 Vector2 gap = i == 0 ? Vector2.zero : Random.insideUnitCircle.normalized * Random.Range(emberRadius * 2f, ArenaReach);
