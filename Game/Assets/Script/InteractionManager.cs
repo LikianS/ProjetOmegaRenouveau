@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class InteractionManager : MonoBehaviour
 {
@@ -21,12 +22,33 @@ public class InteractionManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        if (interactionPrompt == null || !interactionPrompt.TryGetComponent(out Image plate))
+            return;
+        if (RealStyle.Active)
+        {
+            RealStyle.Apply(interactionPrompt);
+        }
+        else
+        {
+            plate.sprite = UIKit.Round;
+            plate.color = UIKit.Shade;
+        }
+        interactionText.fontSize = 23f;
+        UIKit.Fit(plate, 18, 9);
+    }
+
     public void ShowInteraction(string prompt)
     {
         if (interactionPrompt != null && interactionText != null)
         {
             string key = GameInput.InteractLabel;
-            interactionText.text = prompt.Replace($" {key} ", $" <color=#FFD166><b>{key}</b></color> ");
+            string tint = RealStyle.Active ? "#3D78AD" : "#FFD166";
+            string start = $"Appuyer sur {key} pour ";
+            interactionText.text = prompt.StartsWith(start)
+                ? $"<color={tint}><b>{key}</b></color>  {char.ToUpper(prompt[start.Length])}{prompt.Substring(start.Length + 1)}"
+                : prompt;
             interactionPrompt.SetActive(true);
             // Le cadre épouse le texte ; sa taille doit être connue avant de le placer.
             UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)interactionPrompt.transform);

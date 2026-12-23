@@ -11,9 +11,14 @@ public class PlayerStatsUIManager : MonoBehaviour
     public TextMeshProUGUI weaponStatsText;
 
     private PlayerStats playerStats;
+    private static PlayerStatsUIManager instance;
+
+    /// <summary>Fiche ouverte : tout le reste de l'interface se montre avec elle.</summary>
+    public static bool IsOpen => instance != null && instance.statsPanel.activeSelf;
 
     private void Start()
     {
+        instance = this;
         playerStats = FindAnyObjectByType<PlayerStats>();
         statsPanel.SetActive(false);
     }
@@ -28,6 +33,12 @@ public class PlayerStatsUIManager : MonoBehaviour
 
     private void ToggleStatsPanel()
     {
+        // Chez lui, ni arme ni combat : seulement où il en est.
+        if (RealStyle.Active)
+        {
+            HomeLife.Instance.ShowState();
+            return;
+        }
         if (statsPanel.activeSelf)
         {
             statsPanel.SetActive(false);
@@ -52,8 +63,8 @@ public class PlayerStatsUIManager : MonoBehaviour
 
         StatsData stats = playerStats.baseStats;
         playerStatsText.text = $"<color=#FFD166><b>{Hero.Current.id}</b></color>\n" +
-                               $"Santé : {stats.maxHealth}\n" +
-                               $"Endurance : {stats.maxStamina}\n" +
+                               $"Santé : {playerStats.CurrentHealth} / {stats.maxHealth}\n" +
+                               $"Endurance : {Mathf.RoundToInt(playerStats.CurrentStamina)} / {stats.maxStamina}\n" +
                                $"Vitesse : {stats.movementSpeed:0.##}\n" +
                                $"Succès : {stats.achievement}\n" +
                                $"Or : {stats.gold}\n" +

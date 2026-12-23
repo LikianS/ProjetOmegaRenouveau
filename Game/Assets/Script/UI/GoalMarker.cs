@@ -9,7 +9,7 @@ public class GoalMarker : MonoBehaviour
     private const float HideDistance = 10f, HideNearKael = 3f;
 
     // Marges qui laissent libres les barres, la minicarte et les annonces.
-    private const float SideMargin = 170f, TopMargin = 270f, BottomMargin = 230f, SidePanels = 620f;
+    private const float SideMargin = 110f, TopMargin = 270f, BottomMargin = 230f, SidePanels = 620f;
 
     /// <summary>Position visée, ou null quand il n'y a plus rien à trouver.</summary>
     public Vector3? Target { get; private set; }
@@ -28,14 +28,14 @@ public class GoalMarker : MonoBehaviour
         this.player = player;
         NPC npc = FindObjectsByType<NPC>(FindObjectsSortMode.None).FirstOrDefault(Story.IsWelcomer);
         kael = npc != null ? npc.transform : null;
-        // Une étiquette encadrée, lisible sur le ciel comme sur la lave, avec une pastille à la couleur de la terre.
-        plate = UIKit.Image(transform, "Goal", UITheme.Get.panel, new Color(1f, 1f, 1f, 0.92f));
-        UIKit.Place(plate, Vector2.zero, Vector2.zero, new Vector2(300f, 84f));
+        // Une petite étiquette, lisible sur le ciel comme sur la lave, avec une pastille à la couleur de la terre.
+        plate = UIKit.Image(transform, "Goal", UIKit.Round, UIKit.Shade);
+        UIKit.Place(plate, Vector2.zero, Vector2.zero, new Vector2(180f, 50f));
         plate.transform.SetAsFirstSibling();
         icon = UIKit.Image(plate.transform, "Color", UITheme.Get.disc, Color.white);
-        UIKit.Place(icon, new Vector2(0.5f, 0f), new Vector2(0f, -20f), new Vector2(30f, 30f));
-        label = UIKit.Text(plate.transform, "Text", "", 23f, UITheme.Cream);
-        UIKit.Stretch(label, 8f);
+        UIKit.Place(icon, new Vector2(0.5f, 0f), new Vector2(0f, -14f), new Vector2(18f, 18f));
+        label = UIKit.Text(plate.transform, "Text", "", 17f, UITheme.Cream);
+        UIKit.Stretch(label, 4f);
     }
 
     private void LateUpdate()

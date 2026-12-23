@@ -18,7 +18,8 @@ public class QuestManager : MonoBehaviour
     private PlayerStats playerStats;
     private AudioSource audioSource;
     private Coroutine rewardRoutine;
-    public Animator notificationAnimator;
+    private const float NoticeTime = 4f;
+    private Reveal notice;
     public static QuestManager Instance { get; private set; }
 
     private void Start()
@@ -45,7 +46,10 @@ public class QuestManager : MonoBehaviour
             Destroy(gameObject);
         }
         notificationText = questNotificationPanel.GetComponentInChildren<TextMeshProUGUI>();
-        notificationAnimator = questNotificationPanel.GetComponent<Animator>();
+        // L'ancienne animation s'estompait dès l'apparition : l'annonce reste nette le temps d'être lue.
+        if (questNotificationPanel.TryGetComponent(out Animator oldFade))
+            oldFade.enabled = false;
+        notice = Reveal.On(questNotificationPanel);
         audioSource = GetComponent<AudioSource>();
     }
 
@@ -170,6 +174,10 @@ public class QuestManager : MonoBehaviour
         rewardUI.SetActive(false); 
     }
 
+    /// <summary>Moment du dernier changement du journal : il ne s'affiche qu'à cette occasion.</summary>
+    public float JournalChangedAt { get; private set; } = float.NegativeInfinity;
+    private string journal;
+
     public void UpdateQuestUI()
     {
         if (questListContainer == null)
@@ -205,6 +213,12 @@ public class QuestManager : MonoBehaviour
             if (questText != null)
                 questText.text = Describe(quest);
         }
+
+        string now = (inWorld ? Story.Journal() : "") + string.Concat(activeQuests.ConvertAll(Describe));
+        if (now == journal)
+            return;
+        journal = now;
+        JournalChangedAt = Time.unscaledTime;
     }
 
 
@@ -238,7 +252,7 @@ public class QuestManager : MonoBehaviour
         notificationText.text = message;
         SoundManager.Instance.PlayDialogueSound();
         questNotificationPanel.SetActive(true);
-        notificationAnimator.SetTrigger("Show");
+        notice.Show(NoticeTime);
     }
 
     public void SaveQuestData(SaveData saveData)

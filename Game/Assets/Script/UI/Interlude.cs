@@ -58,8 +58,10 @@ public class Interlude : MonoBehaviour
         instance.text = UIKit.Text(root, "Text", pages[0], 48f, bright ? new Color(0.2f, 0.17f, 0.14f) : UITheme.Cream);
         instance.text.lineSpacing = 25f;
         UIKit.Place(instance.text, Vector2.one * 0.5f, new Vector2(0f, 40f), new Vector2(1500f, 500f));
-        UIKit.Place(UIKit.Text(root, "Help", "Entrée / A : continuer     Échap / B : passer", 28f, UITheme.Muted),
-            new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1400f, 50f));
+        TextMeshProUGUI help = UIKit.Text(root, "Help", "Entrée / A : continuer     Échap / B : passer", 24f, UITheme.Muted);
+        UIKit.Place(help, new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1400f, 50f));
+        if (RealStyle.Active)
+            instance.text.font = help.font = RealStyle.Font;
     }
 
     private void Update()

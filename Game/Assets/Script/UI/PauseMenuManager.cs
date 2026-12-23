@@ -30,9 +30,22 @@ public class PauseMenuManager : MonoBehaviour
             SceneManager.LoadScene("PauseMenu", LoadSceneMode.Additive);
     }
 
+    private void Highlight()
+    {
+        if (RealStyle.Active)
+            RealStyle.Highlight(pauseMenuButtons, currentIndex);
+        else
+            UIKit.Highlight(pauseMenuButtons, currentIndex, selectionArrow);
+    }
+
     private void Start()
     {
         currentIndex = 0;
+        if (RealStyle.Active)
+        {
+            RealStyle.Apply(gameObject);
+            selectionArrow.gameObject.SetActive(false);
+        }
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[0] != null && UnityEngine.EventSystems.EventSystem.current != null)
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[0].gameObject);
 
@@ -106,7 +119,7 @@ public class PauseMenuManager : MonoBehaviour
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && selectionArrow != null)
         {
-            UIKit.Highlight(pauseMenuButtons, currentIndex, selectionArrow);
+            Highlight();
         }
     }
 
@@ -165,7 +178,7 @@ public class PauseMenuManager : MonoBehaviour
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && selectionArrow != null)
         {
-            UIKit.Highlight(pauseMenuButtons, currentIndex, selectionArrow);
+            Highlight();
         }
 
         if (GameInput.CancelPressed)

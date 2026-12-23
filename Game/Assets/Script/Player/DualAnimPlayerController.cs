@@ -34,6 +34,10 @@ public class DualAnimPlayerController : MonoBehaviour
 
     public int collectiblesRestants;
 
+    /// <summary>Les succès du Refuge donnent la force de ranger ici.</summary>
+    private string NoStrength(AchievementPickup item) =>
+        $"Je n'en ai pas la force\n<size=75%>Force : {playerStats.baseStats.achievement} (il en faut {item.achievementCost})</size>";
+
     private static bool OnThePhone => HomeLife.Instance != null && HomeLife.Instance.Talking;
 
     private const float PhoneReach = 2.5f;
@@ -123,7 +127,7 @@ public class DualAnimPlayerController : MonoBehaviour
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction("Pas assez de points de succès !");
+                    InteractionManager.Instance.ShowInteraction(NoStrength(interactablePickup));
                 }
                 return;
             }
@@ -205,12 +209,11 @@ public class DualAnimPlayerController : MonoBehaviour
                 if (playerStats.baseStats.achievement >= pickup.achievementCost)
                 {
                     InteractionManager.Instance.ShowInteraction(
-                        $"Appuyer sur {GameInput.InteractLabel} pour ramasser (coût : {pickup.achievementCost} succès)");
+                        $"Appuyer sur {GameInput.InteractLabel} pour ranger\n<size=75%>Force : {playerStats.baseStats.achievement} (il en faut {pickup.achievementCost})</size>");
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction(
-                        $"Pas assez de points de succès ({pickup.achievementCost} requis)");
+                    InteractionManager.Instance.ShowInteraction(NoStrength(pickup));
                 }
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(pickup.transform.position + Vector3.up * 1.5f);

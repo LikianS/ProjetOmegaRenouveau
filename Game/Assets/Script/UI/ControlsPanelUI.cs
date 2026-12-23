@@ -43,6 +43,21 @@ public class ControlsPanelUI : MonoBehaviour
         "Pause / Retour<pos=55%>Start / B\n" +
         "<align=center><size=75%>LT ou flèche gauche : commandes au clavier</size></align>";
 
+    // Chez lui, on ne se bat pas : seulement les touches qui servent.
+    private const string HomeKeyboardHelp =
+        "Se déplacer<pos=55%>Z Q S D\n" +
+        "Interagir<pos=55%>E\n" +
+        "Où j'en suis<pos=55%>Tab\n" +
+        "Pause, retour<pos=55%>Échap\n" +
+        "<align=center><size=75%>Flèche droite : commandes à la manette</size></align>";
+
+    private const string HomeGamepadHelp =
+        "Se déplacer<pos=55%>Stick gauche\n" +
+        "Interagir<pos=55%>A\n" +
+        "Où j'en suis<pos=55%>Y\n" +
+        "Pause / Retour<pos=55%>Start / B\n" +
+        "<align=center><size=75%>LT ou flèche gauche : commandes au clavier</size></align>";
+
     private GameObject keyboardPage;
     private GameObject gamepadPage;
     private int currentIndex = 0;
@@ -51,8 +66,13 @@ public class ControlsPanelUI : MonoBehaviour
     {
         if (keyboardPage == null)
         {
-            keyboardPage = BuildPage("KeyboardPage", KeyboardHelp);
-            gamepadPage = BuildPage("GamepadPage", GamepadHelp);
+            if (RealStyle.Active)
+            {
+                ((RectTransform)transform).sizeDelta = new Vector2(860f, 520f);
+                ((RectTransform)image1.transform).sizeDelta = new Vector2(760f, 340f);
+            }
+            keyboardPage = BuildPage("KeyboardPage", RealStyle.Active ? HomeKeyboardHelp : KeyboardHelp);
+            gamepadPage = BuildPage("GamepadPage", RealStyle.Active ? HomeGamepadHelp : GamepadHelp);
             image1.SetActive(false);
             if (image2 != null)
                 image2.SetActive(false);
@@ -88,7 +108,7 @@ public class ControlsPanelUI : MonoBehaviour
         rect.anchorMax = model.anchorMax;
         rect.anchoredPosition = model.anchoredPosition;
         rect.sizeDelta = model.sizeDelta;
-        page.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.25f);
+        page.GetComponent<Image>().color = RealStyle.Active ? Color.clear : new Color(0f, 0f, 0f, 0.25f);
 
         var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.gameObject.layer = gameObject.layer;
@@ -97,8 +117,9 @@ public class ControlsPanelUI : MonoBehaviour
         label.rectTransform.anchorMax = Vector2.one;
         label.rectTransform.offsetMin = new Vector2(60f, 20f);
         label.rectTransform.offsetMax = new Vector2(-40f, -20f);
-        label.font = UITheme.Get.font;
-        label.color = UITheme.Cream;
+        label.font = RealStyle.Active ? RealStyle.Font : UITheme.Get.font;
+        label.color = RealStyle.Active ? RealStyle.Ink : UITheme.Cream;
+        label.lineSpacing = RealStyle.Active ? 30f : 0f;
         label.enableAutoSizing = true;
         label.fontSizeMin = 14f;
         label.fontSizeMax = 32f;

@@ -1060,6 +1060,93 @@ public class GameLoopTests
         Assert.IsFalse(WayHome.Allowed, "déjà chez lui");
     }
 
+    private static float Alpha(string name) => GameObject.Find(name).GetComponent<CanvasGroup>().alpha;
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator House_InterfaceShowsOnlyWhatMatters() => Flatten(HouseInterfaceSteps());
+
+    private IEnumerator HouseInterfaceSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return Travel(House);
+        Assert.IsNull(Object.FindAnyObjectByType<GameHud>(), "ni vie, ni or, ni arme chez lui");
+        Assert.AreEqual(0f, Alpha("State"), "rien de permanent à l'écran");
+
+        // La touche des statistiques montre où il en est, puis l'écran se vide.
+        yield return Press(Key.Tab);
+        yield return Wait(0.5f);
+        Assert.AreEqual(1f, Alpha("State"));
+        Assert.IsFalse(PlayerStatsUIManager.IsOpen, "pas de fiche de combat");
+        yield return Wait(6.5f);
+        Assert.AreEqual(0f, Alpha("State"));
+
+        // Ranger la montre aussi.
+        var pickup = Object.FindAnyObjectByType<AchievementPickup>();
+        pickup.Collect();
+        HomeLife.Instance.OnTidied(pickup.transform.position);
+        yield return Wait(0.5f);
+        Assert.AreEqual(1f, Alpha("State"));
+
+        yield return Press(Key.Escape);
+        yield return Until(() => SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause");
+        yield return Wait(0.3f);
+        Object.FindAnyObjectByType<PauseMenuManager>().OnControlsButton();
+        yield return Wait(0.2f);
+        foreach (var label in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None))
+        {
+            if (!label.GetComponentInParent<Canvas>().isActiveAndEnabled)
+                continue;
+            Assert.AreEqual(RealStyle.Font, label.font, $"police du Refuge chez lui : {label.name}");
+            StringAssert.DoesNotContain("Attaquer", label.text);
+        }
+        foreach (var image in Object.FindObjectsByType<UnityEngine.UI.Image>(FindObjectsSortMode.None))
+            Assert.IsFalse(image.GetComponentInParent<Canvas>().isActiveAndEnabled && image.sprite != null && (image.sprite == UITheme.Get.panel || image.sprite == UITheme.Get.plank),
+                $"cadre du Refuge chez lui : {image.name}");
+        yield return Press(Key.Escape);
+        yield return Press(Key.Escape);
+        yield return Until(() => !SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause fermée");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_InterfaceAppearsOnlyWhenUseful() => Flatten(WorldInterfaceSteps());
+
+    private IEnumerator WorldInterfaceSteps()
+    {
+        yield return Play(World);
+        yield return Wait(6f); // un vrai joueur s'attarde sur le menu
+        yield return StartGame();
+        yield return Until(() => Alpha("HP") == 1f && Alpha("Purse") == 1f, "tout se présente en arrivant", 2f);
+        string[] all = { "HP", "Stamina", "Purse", "Skill", "Activequest" };
+        yield return Until(() => all.All(n => Alpha(n) == 0f), "au calme, tout s'efface", 20f);
+
+        QuestManager.Instance.ShowQuestNotification("Annonce");
+        yield return Wait(3f);
+        Assert.AreEqual(1f, Alpha("Notification"), "une annonce reste nette le temps d'être lue");
+        yield return Wait(2.5f);
+        Assert.AreEqual(0f, Alpha("Notification"));
+
+        Stats.AddGold(10);
+        yield return Wait(0.5f);
+        Assert.AreEqual(1f, Alpha("Purse"), "l'or gagné se montre");
+        Assert.AreEqual(0f, Alpha("HP"));
+
+        Stats.currentHealth = 40f;
+        yield return Wait(0.5f);
+        Assert.AreEqual(1f, Alpha("HP"), "blessé, il voit sa vie");
+        yield return Wait(4f);
+        Assert.AreEqual(1f, Alpha("HP"), "et tant qu'il l'est");
+        Stats.currentHealth = Stats.baseStats.maxHealth;
+        yield return Until(() => all.All(n => Alpha(n) == 0f), "guéri", 12f);
+
+        yield return Press(Key.Tab);
+        yield return Wait(0.5f);
+        Assert.IsTrue(PlayerStatsUIManager.IsOpen);
+        Assert.IsTrue(all.All(n => Alpha(n) == 1f), "la fiche du héros montre tout");
+        yield return Press(Key.Tab);
+        yield return Until(() => all.All(n => Alpha(n) == 0f), "fiche fermée", 5f);
+    }
+
     private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
     private static void KillAll()

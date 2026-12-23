@@ -13,6 +13,13 @@ public class HomeLife : MonoBehaviour
     public const int TidyGold = 300;
 
     private const float DoorProgress = 0.5f;
+    private const float StateTime = 5f, ThoughtWidth = 1000f;
+
+    /// <summary>Énergie vue pour la dernière fois à la maison : un changement se montre au retour.</summary>
+    private static int seenEnergy = -1;
+
+    /// <summary>Le cadeau du rangement s'annonce au Refuge : l'or n'a pas cours ici.</summary>
+    public static bool GiftToAnnounce { get; set; }
 
     public static HomeLife Instance { get; private set; }
 
@@ -37,8 +44,9 @@ public class HomeLife : MonoBehaviour
 
     private PlayerStats stats;
     private Canvas canvas;
-    private readonly List<GameObject> counters = new List<GameObject>();
-    private TextMeshProUGUI progressText, pointsText, thoughtText, mindText;
+    private Reveal state;
+    private TextMeshProUGUI progressText, thoughtText, mindText;
+    private LayoutElement thoughtSize;
     private Image fill, mindFill;
     private CanvasGroup thought;
     private Coroutine thinking;
@@ -124,8 +132,6 @@ public class HomeLife : MonoBehaviour
     /// </summary>
     private IEnumerator Open()
     {
-        foreach (GameObject panel in counters)
-            panel.SetActive(false);
         yield return new WaitForSeconds(1.5f);
         FamilyCall.Instance.RingForOpening();
         Think("...", 2f);
@@ -185,41 +191,37 @@ public class HomeLife : MonoBehaviour
         SceneManager.MoveGameObjectToScene(root.gameObject, gameObject.scene);
         canvas = root.GetComponent<Canvas>();
 
-        Image panel = UIKit.Image(root, "Progress", UITheme.Get.panel, Color.white);
-        UIKit.Place(panel, new Vector2(0f, 1f), new Vector2(255f, -100f), new Vector2(460f, 160f));
-        progressText = AddLabel(panel, "", 28f, UITheme.Gold, 42f);
-        Image back = UIKit.Image(panel.transform, "Back", null, new Color(0f, 0f, 0f, 0.6f));
-        UIKit.Place(back, Vector2.one * 0.5f, new Vector2(0f, 2f), new Vector2(390f, 24f));
-        fill = UIKit.Image(back.transform, "Fill", null, new Color(0.95f, 0.7f, 0.3f));
-        UIKit.Stretch(fill, 3f);
-        pointsText = AddLabel(panel, "", 24f, UITheme.Cream, -40f);
+        Image note = UIKit.Image(root, "State", UIKit.Round, RealStyle.Paper);
+        UIKit.Place(note, new Vector2(0f, 1f), new Vector2(190f, -85f), new Vector2(300f, 110f));
+        state = Reveal.On(note.gameObject);
+        progressText = AddGauge(note, 22f, new Color(0.88f, 0.6f, 0.25f), out fill);
+        mindText = AddGauge(note, -26f, RealStyle.Blue, out mindFill);
 
-        Image mind = UIKit.Image(root, "Mind", UITheme.Get.panel, Color.white);
-        UIKit.Place(mind, new Vector2(0f, 1f), new Vector2(255f, -240f), new Vector2(460f, 110f));
-        mindText = AddLabel(mind, "", 26f, UITheme.Gold, 20f);
-        Image mindBack = UIKit.Image(mind.transform, "Back", null, new Color(0f, 0f, 0f, 0.6f));
-        UIKit.Place(mindBack, Vector2.one * 0.5f, new Vector2(0f, -20f), new Vector2(390f, 24f));
-        mindFill = UIKit.Image(mindBack.transform, "Fill", null, new Color(0.45f, 0.75f, 0.95f));
-        UIKit.Stretch(mindFill, 3f);
-
-        counters.Add(panel.gameObject);
-        counters.Add(mind.gameObject);
-
-        Image bubble = UIKit.Image(root, "Thought", UITheme.Get.panel, Color.white);
-        UIKit.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1150f, 130f));
+        Image bubble = UIKit.Image(root, "Thought", UIKit.Round, RealStyle.Paper);
+        UIKit.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0f, 80f), Vector2.zero);
+        ((RectTransform)bubble.transform).pivot = new Vector2(0.5f, 0f);
         thought = bubble.gameObject.AddComponent<CanvasGroup>();
         thought.alpha = 0f;
-        thoughtText = UIKit.Text(bubble.transform, "Text", "", 30f, UITheme.Cream);
+        thoughtText = RealStyle.Text(bubble.transform, "Text", "", 27f, RealStyle.Ink);
         thoughtText.fontStyle = FontStyles.Italic;
-        UIKit.Stretch(thoughtText, 25f);
+        thoughtSize = thoughtText.gameObject.AddComponent<LayoutElement>();
+        UIKit.Fit(bubble, 30, 16);
     }
 
-    private static TextMeshProUGUI AddLabel(Image parent, string text, float size, Color color, float y)
+    /// <summary>Une ligne de texte et sa barre fine.</summary>
+    private static TextMeshProUGUI AddGauge(Image note, float y, Color color, out Image bar)
     {
-        TextMeshProUGUI label = UIKit.Text(parent.transform, "Label", text, size, color);
-        UIKit.Place(label, Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(420f, 40f));
+        TextMeshProUGUI label = RealStyle.Text(note.transform, "Label", "", 21f, RealStyle.Ink, TextAlignmentOptions.Left);
+        UIKit.Place(label, Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(256f, 28f));
+        Image back = UIKit.Image(note.transform, "Back", null, RealStyle.Track);
+        UIKit.Place(back, Vector2.one * 0.5f, new Vector2(0f, y - 18f), new Vector2(256f, 5f));
+        bar = UIKit.Image(back.transform, "Fill", null, color);
+        UIKit.Stretch(bar);
         return label;
     }
+
+    /// <summary>Montre un instant où il en est : le rangement et l'énergie. Le reste du temps, l'écran est vide.</summary>
+    public void ShowState() => state.Show(StateTime);
 
     private void Update()
     {
@@ -231,13 +233,20 @@ public class HomeLife : MonoBehaviour
         daylight.intensity = Mathf.Lerp(0.3f, 1f, brightness);
         RenderSettings.ambientLight = Color.Lerp(gloomyAmbient, sunnyAmbient, brightness);
 
-        pointsText.SetText("Points de succès : {0}", stats.baseStats.achievement);
-        mindText.SetText("Énergie mentale : {0} / {1}", Mind.Energy, Mind.Max);
+        if (seenEnergy != Mind.Energy)
+        {
+            if (seenEnergy >= 0)
+                ShowState();
+            seenEnergy = Mind.Energy;
+        }
+        mindText.SetText("Énergie : {0}", Mind.Energy);
         mindFill.rectTransform.anchorMax = new Vector2(Mind.Energy / (float)Mind.Max, 1f);
         if (shownRemaining == AchievementPickup.Remaining)
             return;
+        if (shownRemaining >= 0)
+            ShowState();
         shownRemaining = AchievementPickup.Remaining;
-        progressText.SetText("Ranger la maison : {0} / {1}", AchievementPickup.Total - shownRemaining, AchievementPickup.Total);
+        progressText.SetText("Rangement : {0} sur {1}", AchievementPickup.Total - shownRemaining, AchievementPickup.Total);
         fill.rectTransform.anchorMax = new Vector2(Progress, 1f);
         fill.enabled = Progress > 0f;
     }
@@ -257,7 +266,7 @@ public class HomeLife : MonoBehaviour
         {
             GameProgress.Data.homeTidied = true;
             stats.AddGold(TidyGold);
-            message += $" <color=#FFD166>(+{TidyGold} or)</color>";
+            GiftToAnnounce = true;
         }
         Mind.Change(Mind.Tidying);
         var thoughts = new List<string> { message };
@@ -310,6 +319,7 @@ public class HomeLife : MonoBehaviour
         foreach (string text in texts)
         {
             thoughtText.text = text;
+            thoughtSize.preferredWidth = Mathf.Min(ThoughtWidth, thoughtText.GetPreferredValues(text).x + 2f);
             RevealStepOf(text);
             for (; thought.alpha < 1f; thought.alpha += Time.deltaTime * 4f)
                 yield return null;

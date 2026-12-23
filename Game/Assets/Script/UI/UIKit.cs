@@ -7,6 +7,51 @@ using UnityEngine.UI;
 /// <summary>Briques d'interface partagées, dans le style du jeu.</summary>
 public static class UIKit
 {
+    /// <summary>Fond discret des informations de jeu, sans cadre.</summary>
+    public static readonly Color Shade = new Color(0.05f, 0.04f, 0.03f, 0.7f);
+
+    private const int RoundSize = 48, RoundRadius = 16;
+    private static Sprite round;
+
+    /// <summary>Rectangle blanc aux coins arrondis, qui s'étire.</summary>
+    public static Sprite Round
+    {
+        get
+        {
+            if (round != null)
+                return round;
+            var texture = new Texture2D(RoundSize, RoundSize, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < RoundSize; y++)
+            {
+                for (int x = 0; x < RoundSize; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - RoundSize * 0.5f) - (RoundSize * 0.5f - RoundRadius));
+                    float dy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - RoundSize * 0.5f) - (RoundSize * 0.5f - RoundRadius));
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(RoundRadius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f)));
+                }
+            }
+            texture.Apply();
+            round = Sprite.Create(texture, new Rect(0f, 0f, RoundSize, RoundSize), Vector2.one * 0.5f, 100f, 0,
+                SpriteMeshType.FullRect, Vector4.one * RoundRadius);
+            round.hideFlags = HideFlags.HideAndDontSave;
+            return round;
+        }
+    }
+
+    /// <summary>Fait épouser au fond la taille de son texte.</summary>
+    public static void Fit(Image plate, int marginX, int marginY)
+    {
+        if (!plate.TryGetComponent(out HorizontalLayoutGroup layout))
+            layout = plate.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(marginX, marginX, marginY, marginY);
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        if (!plate.TryGetComponent(out ContentSizeFitter fitter))
+            fitter = plate.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
     public static RectTransform Canvas(string name, int order)
     {
         var root = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -48,7 +93,7 @@ public static class UIKit
         image.color = color;
         image.raycastTarget = false;
         // Les icônes rondes ont aussi une bordure définie : seuls les cadres s'étirent.
-        if (sprite == UITheme.Get.panel || sprite == UITheme.Get.plank)
+        if (sprite != null && (sprite == UITheme.Get.panel || sprite == UITheme.Get.plank || sprite == round))
             image.type = UnityEngine.UI.Image.Type.Sliced;
         return image;
     }

@@ -36,6 +36,11 @@ public class SoundPanelUI : MonoBehaviour
     {
         TextMeshProUGUI label = UIKit.Text(slider.transform, "Percentage", "", 14f, UITheme.Gold, TextAlignmentOptions.Left);
         UIKit.Place(label, new Vector2(1f, 0.5f), new Vector2(45f, 0f), new Vector2(70f, 24f));
+        if (RealStyle.Active)
+        {
+            label.font = RealStyle.Font;
+            label.color = RealStyle.Ink;
+        }
         void Write(float value) => label.text = $"{Mathf.RoundToInt(slider.normalizedValue * 100f)} %";
         Write(0f);
         slider.onValueChanged.AddListener(Write);

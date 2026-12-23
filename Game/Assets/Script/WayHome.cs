@@ -43,14 +43,14 @@ public class WayHome : MonoBehaviour
         RectTransform root = UIKit.Canvas("WayHome", 20);
         root.SetParent(transform, false);
         canvas = root.GetComponent<Canvas>();
-        Image panel = UIKit.Image(root, "Panel", UITheme.Get.panel, new Color(1f, 1f, 1f, 0.92f));
-        UIKit.Place(panel, new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(700f, 120f));
-        label = UIKit.Text(panel.transform, "Text", "", 28f, UITheme.Cream);
-        UIKit.Place(label, Vector2.one * 0.5f, new Vector2(0f, 12f), new Vector2(660f, 80f));
+        Image panel = UIKit.Image(root, "Panel", UIKit.Round, UIKit.Shade);
+        UIKit.Place(panel, new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(480f, 84f));
+        label = UIKit.Text(panel.transform, "Text", "", 20f, UITheme.Cream);
+        UIKit.Place(label, Vector2.one * 0.5f, new Vector2(0f, 7f), new Vector2(450f, 60f));
         Image back = UIKit.Image(panel.transform, "Back", null, new Color(0f, 0f, 0f, 0.6f));
-        UIKit.Place(back, new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(620f, 12f));
+        UIKit.Place(back, new Vector2(0.5f, 0f), new Vector2(0f, 11f), new Vector2(430f, 5f));
         fill = UIKit.Image(back.transform, "Fill", null, UITheme.Gold);
-        UIKit.Stretch(fill, 2f);
+        UIKit.Stretch(fill);
         canvas.enabled = false;
     }
 
