@@ -260,6 +260,12 @@ MonoBehaviour:
   stress: {fileID: -8251356729809553063, guid: 706edbd2ae1a6cc48aa866de53fd5d73, type: 3}
   guardian: {fileID: 6537758537857979059, guid: 96ffc9a3885520f4c8a1b7ada6c0d155,
     type: 3}
+  guardianSadness: {fileID: -42475582327368382, guid: e3af840d909bcc44a92c104d814e4599,
+    type: 3}
+  guardianJoy: {fileID: -293668227005657049, guid: 96b0facfbcf849d4f8eb8b0b7ed9e698,
+    type: 3}
+  guardianStress: {fileID: 8559305812575304614, guid: 1988688d862694046baec266375ad9ba,
+    type: 3}
 --- !u!1 &8250877952051546322
 GameObject:
   m_ObjectHideFlags: 0

@@ -99,11 +99,17 @@ public static class GameProgress
         CurrentDungeon = null;
     }
 
-    /// <summary>Valide le donjon en cours. Renvoie vrai s'il ne l'était pas déjà.</summary>
-    public static bool CompleteCurrentDungeon(string room)
+    /// <summary>Retient qu'une salle est résolue, même si son donjon n'est pas fini.</summary>
+    public static void CompleteRoom(string room)
     {
         if (!Data.completedRooms.Contains(room))
             Data.completedRooms.Add(room);
+    }
+
+    /// <summary>Valide le donjon en cours. Renvoie vrai s'il ne l'était pas déjà.</summary>
+    public static bool CompleteCurrentDungeon(string room)
+    {
+        CompleteRoom(room);
 
         string dungeon = CurrentDungeon;
         CurrentDungeon = null;

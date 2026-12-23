@@ -7,7 +7,7 @@ public class SceneEndChecker : MonoBehaviour
     [Tooltip("Liste des scènes à charger aléatoirement quand tout est terminé")]
     public string[] nextSceneNames;
 
-    private const float CheckInterval = 0.5f;
+    private const float CheckInterval = 0.5f, CallTime = 2.5f;
 
     private IEnumerator Start()
     {
@@ -26,7 +26,19 @@ public class SceneEndChecker : MonoBehaviour
 
         if (Story.IsHeart(GameProgress.CurrentDungeon))
         {
-            BiomeHeart heart = BiomeHeart.Appear(Story.LandOf(GameProgress.CurrentDungeon));
+            Story.Land land = Story.LandOf(GameProgress.CurrentDungeon);
+            string room = SceneManager.GetActiveScene().name;
+            if (room != Story.Arena)
+            {
+                // L'énigme est résolue ; le gardien attend dans l'arène, même si le héros doit s'y reprendre.
+                GameProgress.CompleteRoom(room);
+                QuestManager.Instance.ShowQuestNotification($"Le gardien {land.of} t'a entendu\nIl t'attire dans son arène");
+                yield return new WaitForSeconds(CallTime);
+                ScreenFader.FadeAndLoadScene(Story.Arena, 1f);
+                yield break;
+            }
+
+            BiomeHeart heart = BiomeHeart.Appear(land);
             yield return new WaitUntil(() => heart.IsDone);
         }
 

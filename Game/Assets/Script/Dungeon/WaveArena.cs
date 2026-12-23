@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary>Arène : des vagues d'ennemis de plus en plus fortes, puis un gardien.</summary>
+/// <summary>
+/// Arène : des vagues d'ennemis de plus en plus fortes, puis le gardien de la Colère.
+/// Les autres émotions y attirent le héros après leur énigme, et leur gardien l'attend seul.
+/// </summary>
 public class WaveArena : RoomGoal
 {
     [Serializable]
@@ -30,11 +33,25 @@ public class WaveArena : RoomGoal
     private readonly List<GameObject> alive = new List<GameObject>();
     private int current = -1;
     private GuardianBoss boss;
+    private Emotion emotion;
 
     public override string Objective =>
         current < 0 ? "Prépare-toi, ils arrivent..."
-        : waves[current].guardian ? boss != null && boss.Enraged ? "Le gardien s'embrase : fuis les cercles" : "Vaincs le gardien de l'arène"
+        : waves[current].guardian ? boss.Objective
         : $"Vague {current + 1} sur {waves.Length} : {alive.Count(IsAlive)} ennemis";
+
+    private void Awake()
+    {
+        Story.Land land = Story.LandOfRoom(gameObject.scene.name);
+        emotion = land.emotion;
+        if (emotion == Emotion.Colere)
+            return;
+        waves = new[] { new Wave { guardian = true } };
+        reward = null; // le coffre de l'arène revient à la Colère
+        // La lumière rouge de la salle s'éteindrait sous les teintes froides : elle prend celle de l'émotion.
+        RenderSettings.ambientLight = Color.Lerp(land.color, Color.white, 0.5f);
+        RenderSettings.fogColor = land.color * 0.2f;
+    }
 
     private IEnumerator Start()
     {
@@ -68,13 +85,12 @@ public class WaveArena : RoomGoal
 
         var guardian = Place(skeletonPrefab, spot).GetComponent<MeleeEnemyController>();
         guardian.name = "Gardien";
-        MonsterLook.Crown(guardian.gameObject);
         guardian.SetHealth(guardianHealth);
         guardian.damage = guardianDamage;
         guardian.meleeAttackRange *= guardianScale;
         guardian.transform.localScale *= guardianScale;
         guardian.detectionRange = 60f; // il ne perd jamais le héros de vue dans son arène
-        boss = guardian.gameObject.AddComponent<GuardianBoss>();
+        boss = GuardianBoss.Awaken(guardian.gameObject, emotion);
     }
 
     private GameObject Place(GameObject prefab, int index)

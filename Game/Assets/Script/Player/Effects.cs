@@ -27,6 +27,22 @@ public static class Effects
         AddLight(system.transform, color, radius * 2f);
     }
 
+    /// <summary>Gerbe qui jaillit du sol en chacun de ces points.</summary>
+    public static void Spray(System.Collections.Generic.IEnumerable<Vector3> points, Color color)
+    {
+        ParticleSystem system = Create("Spray", Vector3.zero, color);
+        foreach (Vector3 point in points)
+        {
+            system.Emit(new ParticleSystem.EmitParams
+            {
+                position = point,
+                velocity = Vector3.up * Random.Range(2f, 6f),
+                startSize = Random.Range(0.3f, 0.7f),
+                startLifetime = Random.Range(0.3f, 0.6f)
+            }, 1);
+        }
+    }
+
     /// <summary>Anneau qui s'élargit au sol jusqu'au rayon demandé.</summary>
     public static void Ring(Vector3 position, Color color, float radius)
     {

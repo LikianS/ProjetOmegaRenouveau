@@ -139,6 +139,17 @@ public class GameDataTests
             Assert.IsFalse(Story.IsSealed(dungeon), $"{dungeon} ouvert à son tour");
             Assert.AreEqual(dungeon == land.seal, Story.IsSealed(land.heart), "le Cœur attend que le Sceau soit brisé");
             Assert.IsNotNull(Story.Introduce(Story.RoomOf(dungeon)));
+            string room = Story.RoomOf(dungeon);
+            if (dungeon == land.heart && room != Story.Arena)
+            {
+                GameProgress.CompleteRoom(room);
+                Assert.IsTrue(land.GuardianWaits);
+                Assert.AreEqual(Story.Arena, Story.RoomOf(dungeon), "énigme résolue : il ne reste que le gardien");
+                GameProgress.CurrentDungeon = dungeon;
+                Assert.AreSame(land, Story.LandOfRoom(Story.Arena), "l'arène prend l'émotion du Cœur");
+                StringAssert.Contains(land.of, Story.Introduce(Story.Arena));
+                GameProgress.CurrentDungeon = null;
+            }
             Assert.IsFalse(GameProgress.AllDungeonsCompleted);
             GameProgress.CurrentDungeon = dungeon;
             Assert.IsTrue(GameProgress.CompleteCurrentDungeon(Story.RoomOf(dungeon)));

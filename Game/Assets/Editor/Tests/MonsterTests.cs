@@ -29,9 +29,20 @@ public class MonsterTests
         }
         Assert.IsTrue(look.body.bones.All(b => b != null));
 
-        MonsterLook.Crown(enemy);
-        MonsterLook.Dress(enemy, Emotion.Joie);
-        Assert.AreSame(look.guardian != null ? look.guardian : look.joy, look.body.sharedMesh, "un gardien garde sa couronne");
+        if (look.guardian == null)
+        {
+            MonsterLook.Crown(enemy, Emotion.Joie);
+            Assert.AreSame(look.stress, look.body.sharedMesh, "sans modèle de gardien, il garde l'apparence de la terre");
+            return;
+        }
+        Assert.AreEqual(4, emotions.Skip(1).Select(look.GuardianOf).Where(m => m != null).Distinct().Count(), "un gardien par émotion");
+        foreach (Emotion emotion in emotions.Skip(1))
+        {
+            MonsterLook.Crown(enemy, emotion);
+            MonsterLook.Dress(enemy, Emotion.Joie);
+            Assert.AreSame(look.GuardianOf(emotion), look.body.sharedMesh, "un gardien garde sa couronne");
+            Assert.AreEqual(look.body.bones.Length, look.body.sharedMesh.bindposes.Length);
+        }
     }
 
     [TestCase("EnemyM", "isAttacking")]

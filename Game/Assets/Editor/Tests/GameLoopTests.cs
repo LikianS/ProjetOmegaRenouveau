@@ -811,6 +811,19 @@ public class GameLoopTests
                 Assert.AreEqual(land.emotion, GlobalEmotionManager.Instance.currentDungeonEmotion, "la salle porte l'émotion de sa terre");
             if (Dungeons[i] == land.heart)
             {
+                if (Rooms[i] != Story.Arena)
+                {
+                    // L'énigme résolue mène au gardien de cette émotion, seul dans l'arène.
+                    yield return Arrive(Story.Arena);
+                    Assert.AreEqual(Dungeons[i], GameProgress.CurrentDungeon);
+                    Assert.AreEqual(Story.Arena, Story.RoomOf(Dungeons[i]), "vaincu, il reviendrait droit au gardien");
+                    yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, $"gardien {land.of}", 10f);
+                    var guardian = Object.FindAnyObjectByType<GuardianBoss>();
+                    Assert.AreSame(guardian.GetComponent<MonsterLook>().GuardianOf(land.emotion), guardian.GetComponent<MonsterLook>().body.sharedMesh);
+                    StringAssert.Contains(land.of, RoomGoal.Current.Objective);
+                    Assert.AreEqual(land.emotion, GlobalEmotionManager.Instance.currentDungeonEmotion);
+                    KillAll();
+                }
                 yield return Until(() => RoomGoal.Current is BiomeHeart, $"Cœur de {Rooms[i]}", 30f);
                 yield return Press(land.emotion == Emotion.Colere ? Key.Digit2 : Key.Digit1);
                 yield return Wait(2.5f);
@@ -1664,13 +1677,86 @@ public class GameLoopTests
         body.TakeDamage(Mathf.CeilToInt(body.maxHealth * 0.5f));
         yield return Until(() => boss.Enraged, "embrasé à mi-vie", 10f);
         StringAssert.Contains("cercles", RoomGoal.Current.Objective);
-        yield return Until(() => Object.FindObjectsByType<DangerZone>(FindObjectsSortMode.None).Length >= boss.emberCount, "braises annoncées", 10f);
+        yield return Until(() => Object.FindObjectsByType<DangerZone>(FindObjectsSortMode.None).Length >= ((AngerGuardian)boss).emberCount, "braises annoncées", 10f);
         yield return Until(() => boss.Breathless, "il souffle encore après l'enchaînement", 15f);
         Assert.IsTrue(body.agent.isOnNavMesh, "il est bien retombé au sol");
         body.TakeDamage(100000);
         yield return Wait(0.3f);
         Assert.IsNull(Object.FindAnyObjectByType<DangerZone>(), "les zones s'éteignent avec lui");
         yield return Until(() => Object.FindAnyObjectByType<WaveArena>().IsDone, "arène gagnée", 10f);
+    }
+
+    [UnityTest, Timeout(240000)]
+    public IEnumerator Guardian_OfEachEmotion_HasItsOwnAttacks([Values(1, 2, 3)] int land) => Flatten(EmotionGuardianSteps(Story.Lands[land]));
+
+    private IEnumerator EmotionGuardianSteps(Story.Land land)
+    {
+        yield return Play(World);
+        yield return StartGame();
+        GameProgress.CurrentDungeon = land.heart;
+        GameProgress.CompleteRoom(land.heartRoom);
+        yield return Travel(Story.RoomOf(land.heart));
+        Assert.IsNull(RoomGoal.Current.reward, "le coffre revient à la Colère");
+        yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, "gardien apparu", 10f);
+        var boss = Object.FindAnyObjectByType<GuardianBoss>();
+        var body = boss.GetComponent<MeleeEnemyController>();
+        Stats.baseStats.maxHealth = 100000;
+        Stats.currentHealth = 100000f;
+        Assert.AreEqual(600, body.maxHealth);
+        StringAssert.Contains(land.of, boss.Objective);
+
+        // Chaque attaque laisse toujours, au moment où elle s'annonce, un endroit sûr à portée de course.
+        var seen = new HashSet<DangerZone>();
+        var shapes = new HashSet<string>();
+        int groups = 0;
+        IEnumerator Watch(System.Func<bool> until, float limit)
+        {
+            float end = Time.time + limit;
+            while (!until() && Time.time < end)
+            {
+                Stats.currentHealth = 100000f;
+                DangerZone[] zones = Object.FindObjectsByType<DangerZone>(FindObjectsSortMode.None);
+                if (zones.Any(z => !seen.Contains(z)))
+                {
+                    groups++;
+                    foreach (DangerZone z in zones)
+                    {
+                        seen.Add(z);
+                        shapes.Add($"{Get<float>(z, "inner") > 0f} {Get<float>(z, "arc")}");
+                    }
+                    Vector3 hero = Stats.transform.position;
+                    float nearest = 100f;
+                    for (float r = 0f; r <= 9f; r += 0.5f)
+                        for (int a = 0; a < 360; a += 10)
+                        {
+                            Vector3 place = hero + Quaternion.Euler(0f, a, 0f) * Vector3.forward * r;
+                            if (r < nearest && !zones.Any(z => z.Contains(place))
+                                && UnityEngine.AI.NavMesh.SamplePosition(place - Vector3.up, out _, 0.5f, UnityEngine.AI.NavMesh.AllAreas))
+                                nearest = r;
+                        }
+                    Assert.Less(nearest, 7.5f, "aucun abri à portée");
+                }
+                yield return null;
+            }
+            Assert.IsTrue(until(), "le combat avance");
+        }
+
+        yield return Watch(() => boss.Breathless, 15f);
+        yield return Watch(() => !boss.Breathless, 5f);
+        yield return Watch(() => boss.Breathless, 15f);
+        Assert.IsFalse(boss.Enraged);
+        Assert.AreEqual(2, shapes.Count, "deux attaques différentes : " + string.Join(", ", shapes));
+        body.TakeDamage(Mathf.CeilToInt(body.maxHealth * 0.5f));
+        yield return Watch(() => boss.Enraged, 10f);
+        StringAssert.DoesNotContain("Vaincs", boss.Objective);
+        yield return Watch(() => boss.Breathless, 25f);
+        Assert.IsTrue(body.agent.isOnNavMesh);
+        Assert.Greater(groups, 3);
+
+        body.TakeDamage(100000);
+        yield return Wait(0.3f);
+        Assert.IsNull(Object.FindAnyObjectByType<DangerZone>(), "les zones s'éteignent avec lui");
+        yield return Until(() => RoomGoal.Current is BiomeHeart, "le Cœur se montre", 15f);
     }
 
     [UnityTest, Timeout(180000)]

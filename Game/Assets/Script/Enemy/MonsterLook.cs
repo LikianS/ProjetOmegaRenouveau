@@ -12,8 +12,10 @@ public class MonsterLook : MonoBehaviour
     public Mesh lost;
     public Mesh anger, sadness, joy, stress;
 
-    [Tooltip("Gardien d'arène ; laisser vide pour garder l'apparence de la terre.")]
+    [Header("Un gardien par émotion")]
+    [Tooltip("Laisser vide pour garder l'apparence de la terre.")]
     public Mesh guardian;
+    public Mesh guardianSadness, guardianJoy, guardianStress;
 
     private bool crowned;
 
@@ -32,14 +34,23 @@ public class MonsterLook : MonoBehaviour
             look.Wear(emotion);
     }
 
-    /// <summary>Fait d'un ennemi un gardien.</summary>
-    public static void Crown(GameObject enemy)
+    /// <summary>Donne à un ennemi l'apparence du gardien d'une émotion.</summary>
+    public static void Crown(GameObject enemy, Emotion emotion)
     {
-        if (!enemy.TryGetComponent(out MonsterLook look) || look.guardian == null)
+        if (!enemy.TryGetComponent(out MonsterLook look) || look.GuardianOf(emotion) == null)
             return;
-        look.body.sharedMesh = look.guardian;
+        look.body.sharedMesh = look.GuardianOf(emotion);
+        look.body.updateWhenOffscreen = true; // sa coiffe dépasse les limites du monstre ordinaire
         look.crowned = true;
     }
+
+    public Mesh GuardianOf(Emotion emotion) => emotion switch
+    {
+        Emotion.Tristesse => guardianSadness,
+        Emotion.Joie => guardianJoy,
+        Emotion.Stress => guardianStress,
+        _ => guardian
+    };
 
     public Mesh Of(Emotion emotion) => emotion switch
     {

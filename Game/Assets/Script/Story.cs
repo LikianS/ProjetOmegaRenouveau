@@ -30,11 +30,20 @@ public static class Story
         public string seal, heart;
         public string sealRoom, heartRoom;
 
+        /// <summary>Conseil donné en entrant dans l'arène de son gardien.</summary>
+        public string trial;
+
         public bool SealBroken => Done(seal) || HeartAwake;
         public bool HeartAwake => Done(heart);
 
+        /// <summary>L'énigme du Cœur est résolue : il ne reste que son gardien, dans l'arène.</summary>
+        public bool GuardianWaits => !HeartAwake && heartRoom != Arena && GameProgress.Data.completedRooms.Contains(heartRoom);
+
         private static bool Done(string dungeon) => GameProgress.Data.completedDungeons.Contains(dungeon);
     }
+
+    /// <summary>Salle où attendent les gardiens des quatre émotions.</summary>
+    public const string Arena = "DonjonArene";
 
     public static readonly Land[] Lands =
     {
@@ -44,7 +53,8 @@ public static class Story
             gift = "Ardeur : 15 % de dégâts en plus",
             thought = "Cette colère, je la gardais pour moi. Là-bas, je l'ai regardée en face. Elle me donne de la force, maintenant.",
             color = new Color(1f, 0.35f, 0.1f),
-            seal = "DeepFire", sealRoom = "DonjonPieges", heart = "Fire", heartRoom = "DonjonArene"
+            seal = "DeepFire", sealRoom = "DonjonPieges", heart = "Fire", heartRoom = Arena,
+            trial = "Tiens bon jusqu'au gardien"
         },
         new Land
         {
@@ -52,7 +62,8 @@ public static class Story
             gift = "Apaisement : la santé revient deux fois plus vite",
             thought = "J'ai le droit d'être triste. Ça passe mieux quand je ne fais pas semblant.",
             color = new Color(0.25f, 0.55f, 1f),
-            seal = "DeepWater", sealRoom = "DonjonCristaux", heart = "Water", heartRoom = "DonjonRunes"
+            seal = "DeepWater", sealRoom = "DonjonCristaux", heart = "Water", heartRoom = "DonjonRunes",
+            trial = "Ne fuis pas la marée, approche-toi"
         },
         new Land
         {
@@ -60,7 +71,8 @@ public static class Story
             gift = "Élan : endurance récupérée 25 % plus vite",
             thought = "J'ai souri tout seul en rentrant. Ça faisait longtemps.",
             color = new Color(1f, 0.85f, 0.25f),
-            seal = "DeepEarth", sealRoom = "DonjonMob", heart = "Earth", heartRoom = "Armure enigme"
+            seal = "DeepEarth", sealRoom = "DonjonMob", heart = "Earth", heartRoom = "Armure enigme",
+            trial = "Trouve un creux dans la fête"
         },
         new Land
         {
@@ -68,14 +80,14 @@ public static class Story
             gift = "Sang-froid : compétence prête 25 % plus tôt",
             thought = "Une chose à la fois. C'est tout ce que j'avais à faire : une chose à la fois.",
             color = new Color(0.75f, 0.6f, 1f),
-            seal = "DeepAir", sealRoom = "MirrorScene 1", heart = "Air", heartRoom = "MirrorScene 2"
+            seal = "DeepAir", sealRoom = "MirrorScene 1", heart = "Air", heartRoom = "MirrorScene 2",
+            trial = "Une chose à la fois"
         }
     };
 
     private static readonly Dictionary<string, string> rooms = new Dictionary<string, string>
     {
         { "DonjonPieges", "Salle des Pièges : Observe leur rythme avant d'avancer" },
-        { "DonjonArene", "Arène de la Colère : Tiens bon jusqu'au gardien" },
         { "DonjonCristaux", "Salle des Cristaux : Rassemble-les pour ouvrir la grille" },
         { "DonjonRunes", "Salle des Souvenirs : Retiens l'ordre des runes" },
         { "DonjonMob", "Salle des Gardiens : Vaincs-les et ouvre leurs coffres" },
@@ -160,22 +172,25 @@ public static class Story
     public static Land LandOf(string dungeon) => Lands.FirstOrDefault(l => l.seal == dungeon || l.heart == dungeon);
 
     /// <summary>Terre à laquelle appartient une salle, d'après le nom de sa scène ; aucune hors des donjons.</summary>
-    public static Land LandOfRoom(string room) => Lands.FirstOrDefault(l => l.sealRoom == room || l.heartRoom == room);
+    public static Land LandOfRoom(string room) => room == Arena && IsHeart(GameProgress.CurrentDungeon)
+        ? LandOf(GameProgress.CurrentDungeon) // l'arène prend l'émotion du Cœur qui y mène
+        : Lands.FirstOrDefault(l => l.sealRoom == room || l.heartRoom == room);
 
     public static bool IsHeart(string dungeon) => Lands.Any(l => l.heart == dungeon);
 
     /// <summary>Le donjon du Cœur reste fermé tant que le Sceau de sa terre tient.</summary>
     public static bool IsSealed(string dungeon) => IsHeart(dungeon) && !LandOf(dungeon).SealBroken;
 
-    /// <summary>Salle propre à ce donjon.</summary>
+    /// <summary>Salle propre à ce donjon ; l'arène directement si seul son gardien reste à vaincre.</summary>
     public static string RoomOf(string dungeon)
     {
         Land land = LandOf(dungeon);
-        return land == null ? null : land.seal == dungeon ? land.sealRoom : land.heartRoom;
+        return land == null ? null : land.seal == dungeon ? land.sealRoom : land.GuardianWaits ? Arena : land.heartRoom;
     }
 
     /// <summary>Nom de la salle et conseil, affichés en y entrant.</summary>
-    public static string Introduce(string scene) => rooms.TryGetValue(scene, out string text) ? text : null;
+    public static string Introduce(string scene) => scene == Arena ? $"Arène {LandOfRoom(scene).of} : {LandOfRoom(scene).trial}"
+        : rooms.TryGetValue(scene, out string text) ? text : null;
 
     public static string Announce(string dungeon)
     {

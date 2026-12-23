@@ -3,46 +3,53 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Le gardien de la Colère. Entre ses coups, il frappe le sol ou bondit sur le héros, toujours après l'avoir annoncé,
-/// puis reprend son souffle : c'est le moment de l'attaquer. À mi-vie il s'embrase et enchaîne.
+/// Un gardien d'arène. Entre ses coups, il lance des attaques de zone, toujours annoncées au sol,
+/// puis reprend son souffle : c'est le moment de l'attaquer. À mi-vie il s'embrase.
+/// Chaque émotion a les siennes.
 /// </summary>
 [RequireComponent(typeof(MeleeEnemyController))]
-public class GuardianBoss : MonoBehaviour
+public abstract class GuardianBoss : MonoBehaviour
 {
-    [Header("Frappe au sol")]
-    public float slamRadius = 5f;
-    public float slamDelay = 1.1f;
-
-    [Header("Saut écrasant")]
-    public float leapRadius = 4f;
-    public float leapDelay = 1.2f;
-    [Tooltip("Au-delà de cette distance, il bondit au lieu de marcher.")]
-    public float leapDistance = 7f;
-
     [Header("Rythme")]
     public float rest = 4f;
+    public float enragedRest = 2.4f;
     public float breathless = 2.2f;
 
-    [Header("Seconde phase")]
-    public float enragedRest = 2.4f;
-    public float emberDelay = 1.4f;
-    public float emberInterval = 2.6f;
-    public float emberRadius = 1.8f;
-    public int emberCount = 4;
+    // Moment où il retombe dans le geste du saut, en secondes.
+    private const float LeapLanding = 1.9f;
+    private const float LeapHeight = 3.5f;
 
-    // Moment de l'impact dans chaque geste, en secondes.
-    private const float SlamImpact = 0.85f, LeapLanding = 1.9f;
-    private const float LeapHeight = 3.5f, ArenaReach = 8f;
-
-    private static readonly Color Warning = new Color(1f, 0.16f, 0.05f);
-
-    private MeleeEnemyController body;
-    private PlayerController player;
-    private bool leapNext;
+    protected MeleeEnemyController body;
+    protected PlayerController player;
 
     public bool Enraged { get; private set; }
     /// <summary>Vrai quand il reprend son souffle : ses défenses sont baissées.</summary>
     public bool Breathless { get; private set; }
+
+    /// <summary>Ce que le joueur doit savoir du combat.</summary>
+    public abstract string Objective { get; }
+    /// <summary>Couleur de ses zones et de ses éclats.</summary>
+    protected abstract Color Tint { get; }
+    /// <summary>Attaques enchaînées avant de souffler.</summary>
+    protected virtual int Combo => Enraged ? 2 : 1;
+
+    /// <summary>Une attaque de zone, de l'annonce à l'impact.</summary>
+    protected abstract IEnumerator Attack();
+    /// <summary>Ce qui commence avec la seconde phase, en plus des attaques.</summary>
+    protected virtual void OnEnraged() { }
+
+    /// <summary>Fait de cet ennemi le gardien d'une émotion.</summary>
+    public static GuardianBoss Awaken(GameObject enemy, Emotion emotion)
+    {
+        MonsterLook.Crown(enemy, emotion);
+        return emotion switch
+        {
+            Emotion.Tristesse => enemy.AddComponent<SadnessGuardian>(),
+            Emotion.Joie => enemy.AddComponent<JoyGuardian>(),
+            Emotion.Stress => enemy.AddComponent<StressGuardian>(),
+            _ => enemy.AddComponent<AngerGuardian>()
+        };
+    }
 
     private void Awake()
     {
@@ -53,6 +60,8 @@ public class GuardianBoss : MonoBehaviour
 
     private void Start() => StartCoroutine(Fight());
 
+    private void OnDestroy() => StopAllCoroutines();
+
     private IEnumerator Fight()
     {
         yield return Rest(rest * 0.5f);
@@ -61,9 +70,12 @@ public class GuardianBoss : MonoBehaviour
             if (!Enraged && body.HealthRatio <= 0.5f)
                 yield return Ignite();
 
-            yield return Strike();
-            if (Enraged && !body.IsDead)
-                yield return Strike();
+            for (int i = 0; i < Combo && !body.IsDead; i++)
+            {
+                body.BeginAction();
+                yield return Attack();
+                body.EndAction();
+            }
             yield return CatchBreath();
             yield return Rest(Enraged ? enragedRest : rest);
         }
@@ -80,52 +92,6 @@ public class GuardianBoss : MonoBehaviour
         }
         while (body.IsStunned && !body.IsDead)
             yield return null;
-    }
-
-    private IEnumerator Strike()
-    {
-        if (body.IsDead)
-            yield break;
-        bool leap = leapNext || Distance() > leapDistance;
-        leapNext = !leap;
-        body.BeginAction();
-        yield return leap ? Leap() : Slam();
-        body.EndAction();
-    }
-
-    private IEnumerator Slam()
-    {
-        DangerZone.Warn(body, transform.position, slamRadius, slamDelay, body.damage * 5 / 4, Warning);
-        Play("FrappeSol", SlamImpact / slamDelay);
-        yield return Hold(slamDelay);
-        Impact();
-        yield return Hold(0.35f);
-    }
-
-    private IEnumerator Leap()
-    {
-        // Il retombe juste devant le héros, pour ne pas finir dans le même espace que lui.
-        Vector3 from = transform.position, way = player.transform.position - from;
-        way.y = 0f;
-        Vector3 to = Ground(from + way.normalized * Mathf.Max(0f, way.magnitude - 1.2f), from);
-        DangerZone.Warn(body, to, leapRadius, leapDelay, body.damage * 3 / 2, Warning);
-        Play("Saut", LeapLanding / leapDelay);
-        if (way.sqrMagnitude > 0.01f)
-            transform.rotation = Quaternion.LookRotation(way);
-
-        body.agent.enabled = false;
-        const float crouch = 0.18f; // part du geste où il prend son élan
-        // Même tué en plein vol, il retombe au sol.
-        for (float t = 0f; t < leapDelay; t += Time.deltaTime)
-        {
-            float fly = Mathf.Clamp01((t / leapDelay - crouch) / (1f - crouch));
-            transform.position = Vector3.Lerp(from, to, fly) + Vector3.up * (4f * LeapHeight * fly * (1f - fly));
-            yield return null;
-        }
-        transform.position = to;
-        body.agent.enabled = true;
-        Impact();
-        yield return Hold(0.35f);
     }
 
     private IEnumerator CatchBreath()
@@ -147,52 +113,63 @@ public class GuardianBoss : MonoBehaviour
         Enraged = true;
         body.BeginAction();
         Play("Cri", 1f);
-        Effects.Burst(transform.position + Vector3.up * 2f, Effects.Fire, 4f, 60);
-        Effects.Ring(transform.position + Vector3.up * 0.1f, Effects.Fire, 6f);
-        Effects.Orb(transform, Effects.Fire).transform.position += Vector3.up * 1.6f;
+        Effects.Burst(transform.position + Vector3.up * 2f, Tint, 4f, 60);
+        Effects.Ring(transform.position + Vector3.up * 0.1f, Tint, 6f);
+        Effects.Orb(transform, Tint).transform.position += Vector3.up * 1.6f;
         yield return Hold(1.2f);
         body.EndAction();
-        StartCoroutine(Embers());
+        OnEnraged();
     }
 
-    /// <summary>Des braises tombent autour du héros, l'une d'elles là où il se tient.</summary>
-    private IEnumerator Embers()
+    /// <summary>Bondit sur le héros et retombe dans un cercle annoncé.</summary>
+    protected IEnumerator Leap(float radius, float delay, int damage)
     {
-        while (!body.IsDead)
-        {
-            // Rien ne tombe quand il souffle : le héros peut enfin attaquer.
-            while (Breathless)
-                yield return null;
-            Vector3 hero = Ground(player.transform.position, transform.position);
-            for (int i = 0; i < emberCount; i++)
-            {
-                Vector2 gap = i == 0 ? Vector2.zero : Random.insideUnitCircle.normalized * Random.Range(emberRadius * 2f, ArenaReach);
-                Vector3 spot = Ground(hero + new Vector3(gap.x, 0f, gap.y), hero);
-                DangerZone.Warn(body, spot, emberRadius, emberDelay, body.damage * 3 / 5, Effects.Fire);
-                StartCoroutine(Fall(spot));
-            }
-            yield return new WaitForSeconds(emberInterval);
-        }
-    }
+        // Il retombe juste devant le héros, pour ne pas finir dans le même espace que lui.
+        Vector3 from = transform.position, way = player.transform.position - from;
+        way.y = 0f;
+        Vector3 to = Ground(from + way.normalized * Mathf.Max(0f, way.magnitude - 1.2f), from);
+        DangerZone.Warn(body, to, radius, delay, damage, Tint);
+        Play("Saut", LeapLanding / delay);
+        if (way.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.LookRotation(way);
 
-    private IEnumerator Fall(Vector3 spot)
-    {
-        const float height = 9f;
-        var ember = new GameObject("Braise");
-        ember.transform.position = spot + Vector3.up * height;
-        Effects.Orb(ember.transform, Effects.Fire);
-        for (float t = 0f; t < emberDelay && !body.IsDead; t += Time.deltaTime)
+        body.agent.enabled = false;
+        const float crouch = 0.18f; // part du geste où il prend son élan
+        // Même tué en plein vol, il retombe au sol.
+        for (float t = 0f; t < delay; t += Time.deltaTime)
         {
-            float fall = t / emberDelay;
-            ember.transform.position = spot + Vector3.up * (height * (1f - fall * fall));
+            float fly = Mathf.Clamp01((t / delay - crouch) / (1f - crouch));
+            transform.position = Vector3.Lerp(from, to, fly) + Vector3.up * (4f * LeapHeight * fly * (1f - fly));
             yield return null;
         }
-        Destroy(ember);
+        transform.position = to;
+        body.agent.enabled = true;
+        Impact();
     }
 
-    private void OnDestroy() => StopAllCoroutines();
+    /// <summary>Une boule de lumière tombe du ciel sur un cercle annoncé.</summary>
+    protected void Drop(Vector3 spot, float radius, float delay, int damage)
+    {
+        DangerZone.Warn(body, spot, radius, delay, damage, Tint);
+        StartCoroutine(Fall(spot, delay));
+    }
 
-    private void Impact()
+    private IEnumerator Fall(Vector3 spot, float delay)
+    {
+        const float height = 9f;
+        var drop = new GameObject("Éclat");
+        drop.transform.position = spot + Vector3.up * height;
+        Effects.Orb(drop.transform, Tint);
+        for (float t = 0f; t < delay && !body.IsDead; t += Time.deltaTime)
+        {
+            float fall = t / delay;
+            drop.transform.position = spot + Vector3.up * (height * (1f - fall * fall));
+            yield return null;
+        }
+        Destroy(drop);
+    }
+
+    protected void Impact()
     {
         if (body.IsDead)
             return;
@@ -202,20 +179,30 @@ public class GuardianBoss : MonoBehaviour
             shake.ShakeCamera(1.5f, 0.3f);
     }
 
-    private IEnumerator Hold(float duration)
+    protected IEnumerator Hold(float duration)
     {
         for (float t = 0f; t < duration && !body.IsDead; t += Time.deltaTime)
             yield return null;
     }
 
-    private void Play(string gesture, float speed)
+    protected void Play(string gesture, float speed)
     {
         body.animator.speed = speed;
         body.animator.CrossFadeInFixedTime(gesture, 0.12f);
     }
 
-    private float Distance() => Vector3.Distance(transform.position, player.transform.position);
+    protected float Distance() => Vector3.Distance(transform.position, player.transform.position);
 
-    private static Vector3 Ground(Vector3 wanted, Vector3 otherwise) =>
+    /// <summary>Direction du héros, en degrés autour de la verticale.</summary>
+    protected float Heading()
+    {
+        Vector3 way = player.transform.position - transform.position;
+        return Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+    }
+
+    /// <summary>Sol sous les pieds du héros.</summary>
+    protected Vector3 HeroGround() => Ground(player.transform.position, transform.position);
+
+    protected static Vector3 Ground(Vector3 wanted, Vector3 otherwise) =>
         NavMesh.SamplePosition(wanted, out NavMeshHit hit, 2.5f, NavMesh.AllAreas) ? hit.position : otherwise;
 }

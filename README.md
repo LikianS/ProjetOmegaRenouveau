@@ -57,9 +57,18 @@ Au marché, Gauche et Droite passent d'une arme à l'autre chez un même marchan
 
 Les trois héros, les douze habitants et les nouvelles armes ont été retravaillés dans Blender à partir des modèles KayKit (CC0). Le fichier source est `Blender/Personnages.blend` ; le jeu lit les FBX de `Game/Assets/Personnages`, qui partagent le squelette KayKit et une seule texture-palette.
 
-Les monstres prennent le visage de la terre où ils vivent : braise pour la Colère, larmes pour la Tristesse, fleurs trop souriantes pour la Joie, horloges pour le Stress. Le gardien d'arène porte une couronne. Le composant `MonsterLook` des préfabriqués `Assets/Prefabs/Enemy` choisit le modèle ; dans un donjon, il suit l'émotion de la salle.
+Les monstres prennent le visage de la terre où ils vivent : braise pour la Colère, larmes pour la Tristesse, fleurs trop souriantes pour la Joie, horloges pour le Stress. Chaque gardien porte une couronne à son image. Le composant `MonsterLook` des préfabriqués `Assets/Prefabs/Enemy` choisit le modèle ; dans un donjon, il suit l'émotion de la salle.
 
-Le gardien de l'arène de la Colère (`GuardianBoss.cs`) alterne frappe au sol et saut écrasant, annoncés par un cercle (`DangerZone.cs`). On y échappe en sortant du cercle ou en esquivant ; la garde n'arrête que la moitié du coup. Il est vulnérable quand il reprend son souffle. À mi-vie, il s'embrase, enchaîne deux attaques et fait tomber des braises.
+**Gardiens** : chaque Cœur a le sien. Celui de la Colère clôt les vagues de son arène ; les trois autres y attirent le héros une fois l'énigme de leur salle résolue. S'il est vaincu, il revient droit au gardien, sans refaire l'énigme.
+
+| Gardien | Attaques de zone | Seconde phase |
+|---|---|---|
+| Colère | Frappe au sol, saut écrasant | Des braises tombent autour du héros |
+| Tristesse | Marée qui n'épargne que ceux qui restent près de lui, larmes qui suivent le héros | La marée reflue et noie l'abri |
+| Joie | Fleur dont seuls les creux sont sûrs, trois bonds de suite | Une seconde fleur s'ouvre dans les creux, les bonds sèment des confettis |
+| Stress | Cadran où toutes les heures sonnent sauf une plage libre, échéances de plus en plus courtes | Une échéance tombe pendant le cadran |
+
+Toute attaque de zone est annoncée au sol (`DangerZone.cs`). On y échappe en sortant de la zone ou en esquivant ; la garde n'arrête que la moitié du coup. Le gardien est vulnérable quand il reprend son souffle ; à mi-vie, il enchaîne deux attaques. Le déroulement commun est dans `GuardianBoss.cs`, les attaques dans `AngerGuardian.cs`, `SadnessGuardian.cs`, `JoyGuardian.cs` et `StressGuardian.cs`.
 
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 

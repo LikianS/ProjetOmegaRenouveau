@@ -77,7 +77,8 @@ public class WayHome : MonoBehaviour
         }
         else
         {
-            label.text = GameProgress.CurrentDungeon == null ? "Rentrer chez moi..." : "Rentrer chez moi...\nCe donjon sera à refaire";
+            label.text = GameProgress.CurrentDungeon == null ? "Rentrer chez moi..." : Story.LandOf(GameProgress.CurrentDungeon)?.GuardianWaits == true
+                ? "Rentrer chez moi...\nLe gardien t'attendra" : "Rentrer chez moi...\nCe donjon sera à refaire";
         }
         fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(held / HoldTime), 1f);
         fill.enabled = held > 0f;
