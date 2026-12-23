@@ -61,11 +61,21 @@ public class ChunkManager : MonoBehaviour
     private NavMeshDataInstance navMeshInstance;
     private AsyncOperation navMeshUpdate;
     private bool navMeshOutdated;
+    private bool villageOpen;
     private readonly List<WorldChunk> awaitingEnemies = new List<WorldChunk>();
     private readonly List<WorldChunk> coveredByUpdate = new List<WorldChunk>();
 
     /// <summary>Profil du biome qui porte ce numéro dans le plan du monde.</summary>
     public BiomeProfile BiomeAt(int index) => biomes[index];
+
+    public BiomeProfile BiomeOf(BiomeProfile.BiomeType type) => biomes.First(b => b.type == type);
+
+    /// <summary>Laisse les ennemis entrer dans le village, d'ordinaire hors de leur portée.</summary>
+    public void OpenVillage()
+    {
+        villageOpen = true;
+        navMeshOutdated = true;
+    }
 
     private void Start()
     {
@@ -228,6 +238,8 @@ public class ChunkManager : MonoBehaviour
         float extent = (loadRadius + 2.5f) * chunkSize * 2f;
         Vector3 center = new Vector3((lastPlayerChunk.x + 0.5f) * chunkSize, 0f, (lastPlayerChunk.y + 0.5f) * chunkSize);
         List<NavMeshBuildSource> sources = activeChunks.Values.SelectMany(c => c.navSources).ToList();
+        if (villageOpen)
+            sources.AddRange(VillageSources());
         // Rien sous la surface des liquides ni au fond du vide.
         sources.Add(new NavMeshBuildSource
         {
@@ -248,6 +260,31 @@ public class ChunkManager : MonoBehaviour
         settings.tileSize = 128;
         coveredByUpdate.AddRange(awaitingEnemies);
         navMeshUpdate = NavMeshBuilder.UpdateNavMeshDataAsync(navMesh, settings, sources, new Bounds(center, new Vector3(extent, 120f, extent)));
+    }
+
+    private List<NavMeshBuildSource> VillageSources()
+    {
+        var sources = new List<NavMeshBuildSource>();
+        // Les personnages bougent, et les zones chargées sont déjà comptées.
+        List<NavMeshBuildMarkup> ignored = FindObjectsByType<NPC>(FindObjectsSortMode.None).Select(n => n.transform)
+            .Append(player).Append(transform)
+            .Select(t => new NavMeshBuildMarkup { root = t, ignoreFromBuild = true }).ToList();
+        NavMeshBuilder.CollectSources(new Bounds(Vector3.up * 5f, new Vector3(villageRadius * 2f, 30f, villageRadius * 2f)),
+            ~0, NavMeshCollectGeometry.PhysicsColliders, 0, ignored, sources);
+
+        // Dans le jeu construit, la forme des maisons n'est plus lisible : une boîte de même taille la remplace.
+        for (int i = 0; i < sources.Count; i++)
+        {
+            NavMeshBuildSource source = sources[i];
+            if (source.shape != NavMeshBuildSourceShape.Mesh || !(source.sourceObject is Mesh mesh) || mesh.isReadable)
+                continue;
+            source.shape = NavMeshBuildSourceShape.Box;
+            source.size = mesh.bounds.size;
+            source.transform *= Matrix4x4.Translate(mesh.bounds.center);
+            source.sourceObject = null;
+            sources[i] = source;
+        }
+        return sources;
     }
 
     private void OnDestroy()

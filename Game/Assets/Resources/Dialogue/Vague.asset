@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47699a060f5aff244917aa8a39725217, type: 3}
+  m_Name: Vague
+  m_EditorClassIdentifier: 
+  startDialogueId: 0
+  dialogueLines:
+  - id: 0
+    speakerName: Kael
+    dialogueText: "Les quatre C\u0153urs battent. La vague le sait : elle marche
+      sur nous. Elle prendra le visage de tout ce que tu fuis. Quand tu diras oui,
+      il n\u2019y aura plus de retour en arri\xE8re."
+    isPlayerSpeaking: 0
+    nextDialogueId: 1
+    choices: []
+    opensShop: 0
+    shopType: 
+    opensQuest: 0
+    quest: {fileID: 0}
+    updatesQuestStep: 0
+    questStepId: -1
+    requiredQuests: []
+    fallbackDialogueId: -1
+    isActive: 1
+    disableDialogueId: -1
+    disableDialogueGroups: 
+  - id: 1
+    speakerName: Kael
+    dialogueText: "Ceux que tu as rencontr\xE9s tiendront \xE0 tes c\xF4t\xE9s. Emp\xEAche
+      les monstres d\u2019atteindre le centre du village. Es-tu pr\xEAt ?"
+    isPlayerSpeaking: 0
+    nextDialogueId: -1
+    choices:
+    - choiceText: "Je suis pr\xEAt."
+      nextDialogueId: -1
+      opensShop: 0
+      shopType: 
+      storyEvent: 1
+    - choiceText: Pas encore.
+      nextDialogueId: 2
+      opensShop: 0
+      shopType: 
+      storyEvent: 0
+    opensShop: 0
+    shopType: 
+    opensQuest: 0
+    quest: {fileID: 0}
+    updatesQuestStep: 0
+    questStepId: -1
+    requiredQuests: []
+    fallbackDialogueId: -1
+    isActive: 1
+    disableDialogueId: -1
+    disableDialogueGroups: 
+  - id: 2
+    speakerName: Kael
+    dialogueText: "Alors pr\xE9pare-toi. Parle aux gens, am\xE9liore tes armes, repose-toi.
+      Personne ne t\u2019en voudra d\u2019avoir pris ton temps."
+    isPlayerSpeaking: 0
+    nextDialogueId: -1
+    choices: []
+    opensShop: 0
+    shopType: 
+    opensQuest: 0
+    quest: {fileID: 0}
+    updatesQuestStep: 0
+    questStepId: -1
+    requiredQuests: []
+    fallbackDialogueId: -1
+    isActive: 1
+    disableDialogueId: -1
+    disableDialogueGroups: 

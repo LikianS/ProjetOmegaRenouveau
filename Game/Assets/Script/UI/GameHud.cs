@@ -96,15 +96,18 @@ public class GameHud : MonoBehaviour
     /// <summary>Présente la salle, puis rappelle ce qu'il reste à faire pour en sortir.</summary>
     private IEnumerator WatchObjective()
     {
-        objective.text = Story.Introduce(SceneManager.GetActiveScene().name) ?? "";
-        objectivePanel.gameObject.SetActive(objective.text.Length > 0);
-        yield return new WaitForSeconds(IntroTime);
+        string intro = Story.Introduce(SceneManager.GetActiveScene().name);
+        if (intro != null)
+        {
+            objective.text = intro;
+            yield return new WaitForSeconds(IntroTime);
+        }
 
         var wait = new WaitForSeconds(0.25f);
         while (true)
         {
             RoomGoal goal = RoomGoal.Current;
-            objective.text = goal != null ? goal.Objective : DescribeRemaining();
+            objective.text = goal != null ? goal.Objective : world != null ? "" : DescribeRemaining();
             objectivePanel.gameObject.SetActive(objective.text.Length > 0);
             yield return wait;
         }
@@ -161,6 +164,9 @@ public class GameHud : MonoBehaviour
             questCanvas.enabled = visible;
         if (!visible || stats == null || player == null)
             return;
+
+        if (FinalWave.Running != null && objectivePanel == null)
+            BuildObjective();
 
         Hero hero = Hero.Current;
         health.SetText("{0} / {1}", stats.CurrentHealth, stats.baseStats.maxHealth);

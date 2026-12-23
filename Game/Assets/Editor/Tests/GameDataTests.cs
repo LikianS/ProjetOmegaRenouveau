@@ -44,6 +44,63 @@ public class GameDataTests
             .Select(g => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(g))).ToList();
     }
 
+    [TestCase(7, 0.25f)]
+    [TestCase(14, 0.5f)]
+    [TestCase(21, 0.75f)]
+    [TestCase(2, 0f)]
+    public void Sun_FollowsTheRealClock(int hour, float expected)
+    {
+        GameClock.Source = () => new System.DateTime(2026, 1, 5, hour, 0, 0);
+        Assert.AreEqual(expected, GameClock.TimeOfDay, 0.001f);
+        GameClock.Source = () => System.DateTime.Now;
+    }
+
+    [Test]
+    public void Worlds_MixWithEveryEscape_UntilHeSleepsOrGoesOut()
+    {
+        GameProgress.Reset();
+        Assert.AreEqual(0, Mind.Blur);
+        GameProgress.Data.playedSinceRest = 1801f;
+        Assert.AreEqual(1, Mind.Blur, "une demi-heure de jeu");
+        GameProgress.Data.dungeonsSinceRest = 2;
+        Assert.AreEqual(2, Mind.Blur);
+        Assert.IsFalse(Mind.Tired);
+        GameProgress.Data.dungeonsSinceRest = 9;
+        Assert.AreEqual(Blur.Levels, Mind.Blur);
+        Assert.IsTrue(Mind.Tired);
+        GameProgress.Data.wentOutside = true;
+        Assert.AreEqual(0, Mind.Blur, "il ne fuit plus");
+        GameProgress.Data.wentOutside = false;
+        Mind.Rest();
+        Assert.AreEqual(0, Mind.Blur);
+        GameProgress.Reset();
+    }
+
+    [Test]
+    public void Mind_GrowsWithSuccess_TiresWithoutRest_AndRestsAway()
+    {
+        GameProgress.Reset();
+        int start = Mind.Energy;
+        Mind.Change(8);
+        Assert.AreEqual(start + 8, Mind.Energy);
+        Assert.AreEqual(1, Mind.TakeNewSteps().Count, "la fenêtre");
+        Assert.AreEqual(0, Mind.TakeNewSteps().Count, "un pas ne se raconte qu'une fois");
+
+        GameProgress.Data.dungeonsSinceRest = 3;
+        Assert.IsTrue(Mind.Tired);
+        Mind.Change(8);
+        Assert.AreEqual(start + 12, Mind.Energy, "la fatigue divise les gains");
+
+        GameClock.Source = () => new System.DateTime(2026, 1, 7, 9, 0, 0);
+        GameProgress.Data.lastPlayed = "2026-01-05T22:00:00";
+        Assert.AreEqual(2, Mind.WelcomeBack());
+        Assert.IsFalse(Mind.Tired, "le temps passé ailleurs repose");
+        Mind.Change(-1000);
+        Assert.AreEqual(0, Mind.Energy);
+        GameClock.Source = () => System.DateTime.Now;
+        GameProgress.Reset();
+    }
+
     [Test]
     public void SaveThenLoad_KeepsGoldAndProgress()
     {

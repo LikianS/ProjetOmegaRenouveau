@@ -50,6 +50,7 @@ public class GameManager : MonoBehaviour
         if (playerStats == null || !playerStats.IsLoaded)
             return;
 
+        GameProgress.Data.lastPlayed = GameClock.Now.ToString("s");
         SaveData saveData = SaveManager.LoadGame() ?? new SaveData();
         playerStats.SavePlayerStats(saveData);
         if (questManager != null)

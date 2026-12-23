@@ -262,13 +262,14 @@ public class PlayerStats : MonoBehaviour
     private static float RestBonus => GameProgress.Data.rested ? 1.25f : 1f;
 
     private static float JoyBonus => Story.HasGift(Emotion.Joie) ? 1.25f : 1f;
+    private static float TiredMalus => Mind.Tired ? 0.75f : 1f;
     private static float CalmBonus => Story.HasGift(Emotion.Tristesse) ? 2f : 1f;
 
     private void RegenerateStamina()
     {
         if (Time.time - lastStaminaUseTime >= staminaRegenDelay)
         {
-            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Hero.Current.staminaRegen * RestBonus * JoyBonus * Time.deltaTime);
+            currentStamina = Mathf.Min(baseStats.maxStamina, currentStamina + staminaRegenRate * Hero.Current.staminaRegen * RestBonus * JoyBonus * TiredMalus * Time.deltaTime);
             OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
         }
     }

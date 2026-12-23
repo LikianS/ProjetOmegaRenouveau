@@ -552,6 +552,7 @@ public class PlayerController : MonoBehaviour
         }
         SoundManager.Instance.PlayPlayerDeath();
         GameProgress.CurrentDungeon = null; // le donjon n'est pas validé
+        GameFlow.FallBack();
         ScreenFader.FadeAndLoadScene("House Interior", 1f);
         this.enabled = false;
     }

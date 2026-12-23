@@ -250,6 +250,8 @@ public class DialogueSystem : MonoBehaviour
             QuestManager.Instance.UpdateQuestUI();
         }
 
+        Story.Meet(currentNPC);
+
         // Seulement une fois le dialogue trouvé : sinon le joueur resterait bloqué.
         BeginDialogue(validDialogue);
         ShowDialogueLine(currentDialogue.startDialogueId);
@@ -327,6 +329,7 @@ public class DialogueSystem : MonoBehaviour
         PlacePanels();
         speakerNameText.text = currentLine.speakerName;
 
+        StopTyping();
         typingRoutine = StartCoroutine(TypeDialogue(CurrentText));
     }
     public void SetDialogueActive(int dialogueId, bool isActive)
@@ -427,6 +430,13 @@ public class DialogueSystem : MonoBehaviour
         {
             EndDialogue();
             ShopManager.Instance.OpenShop(choice.shopType);
+            return;
+        }
+
+        if (choice.storyEvent != Story.Event.None)
+        {
+            EndDialogue();
+            Story.Trigger(choice.storyEvent);
             return;
         }
 
@@ -536,6 +546,10 @@ public class DialogueSystem : MonoBehaviour
         QuestManager questManager = QuestManager.Instance;
         PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
         if (questManager == null) return null;
+
+        DialogueData moment = Story.DialogueOfTheMoment(npc);
+        if (moment != null)
+            return moment;
 
         foreach (var group in npc.dialogueGroups)
         {

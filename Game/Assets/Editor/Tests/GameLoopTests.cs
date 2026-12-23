@@ -136,9 +136,9 @@ public class GameLoopTests
 
     private IEnumerator ReadPrologue()
     {
-        for (int page = 0; page < 5 && Prologue.IsOpen; page++)
+        for (int page = 0; page < 5 && Interlude.IsOpen; page++)
             yield return Press(Key.Enter);
-        Assert.IsFalse(Prologue.IsOpen, "le prologue se termine");
+        Assert.IsFalse(Interlude.IsOpen, "le prologue se termine");
     }
 
     /// <summary>Change de scène comme en jeu, puis referme le menu que GameStartup rouvre éventuellement.</summary>
@@ -727,14 +727,38 @@ public class GameLoopTests
             Assert.AreEqual(Dungeons[i] == land.heart, Story.HasGift(land.emotion), "seul le Cœur donne sa force");
         }
 
-        Assert.IsFalse(GameFlow.VictoryOpen, "la victoire se fête au Refuge");
+        Assert.IsTrue(Story.WaveReady);
         yield return Travel(World);
-        yield return Until(() => GameFlow.VictoryOpen, "écran de fin");
+        yield return Wait(1.5f);
+        Assert.IsFalse(GameFlow.VictoryOpen, "les Cœurs ne suffisent pas : la vague vient ensuite");
+
+        // Tout se joue par le dialogue de Kael : prêt, puis la vague jusqu'au bout.
+        yield return Answer(Story.IsWelcomer, 0);
+        yield return Until(() => FinalWave.Running != null, "vague lancée");
+        float limit = Time.realtimeSinceStartup + 120f;
+        int fought = 0;
+        while (!GameFlow.VictoryOpen && Time.realtimeSinceStartup < limit)
+        {
+            fought = Mathf.Max(fought, Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None).Length);
+            Stats.currentHealth = Stats.baseStats.maxHealth;
+            KillAll();
+            yield return Wait(0.3f);
+        }
+        Assert.IsTrue(GameFlow.VictoryOpen, "la vague est repoussée");
+        Assert.Greater(fought, 0);
         yield return Wait(1.2f);
         yield return Press(Key.Enter);
-        yield return Until(() => !GameFlow.VictoryOpen, "écran de fin fermé");
+        yield return Arrive(House);
         Assert.AreEqual(1f, Time.timeScale);
-        Assert.IsTrue(SaveManager.LoadGame().progress.victoryShown);
+        Assert.IsTrue(Story.DoorReady);
+
+        // La dernière porte est dans la vraie vie, et le chemin jusqu'à elle est ouvert.
+        Assert.IsTrue(HomeLife.Instance.doors.All(d => !d.activeSelf), "la chambre est ouverte");
+        Object.FindObjectsByType<HomeSpot>(FindObjectsSortMode.None).Single(h => h.isFrontDoor).Use();
+        yield return null;
+        yield return ReadPrologue();
+        Assert.IsTrue(SaveManager.LoadGame().progress.wentOutside);
+        Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
         Assert.AreEqual(13 * 100 + Rooms.Length * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
     }
 
@@ -773,7 +797,153 @@ public class GameLoopTests
             GameProgress.Data.completedDungeons.Add(land.heart);
         yield return null;
         yield return null;
+        Assert.Less(Vector3.Distance(marker.Target.Value, kael.transform.position), 4f, "Kael lance la vague finale");
+        GameProgress.Data.waveWon = GameProgress.Data.wentOutside = true;
+        yield return null;
+        yield return null;
         Assert.IsNull(marker.Target, "plus de repère à la fin");
+    }
+
+    /// <summary>Parle à un habitant et donne la réponse voulue à la première question.</summary>
+    private IEnumerator Answer(Func<NPC, bool> who, int choice)
+    {
+        var dialogue = Object.FindAnyObjectByType<DialogueSystem>();
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(DialogueSystem).GetField("currentNPC", hidden).SetValue(dialogue, Object.FindObjectsByType<NPC>(FindObjectsSortMode.None).Single(who));
+        typeof(DialogueSystem).GetMethod("StartDialogue", hidden).Invoke(dialogue, null);
+        var line = typeof(DialogueSystem).GetField("currentLine", hidden);
+        while (dialogue.IsInDialogue && ((DialogueLine)line.GetValue(dialogue)).choices.Count == 0)
+        {
+            int next = ((DialogueLine)line.GetValue(dialogue)).nextDialogueId;
+            typeof(DialogueSystem).GetMethod("StopTyping", hidden).Invoke(dialogue, null);
+            typeof(DialogueSystem).GetMethod("ShowDialogueLine", hidden).Invoke(dialogue, new object[] { next });
+            yield return null;
+        }
+        typeof(DialogueSystem).GetMethod("StopTyping", hidden).Invoke(dialogue, null);
+        if (dialogue.IsInDialogue)
+            typeof(DialogueSystem).GetMethod("SelectChoice", hidden).Invoke(dialogue, new object[] { choice });
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_FamilyMealAndLostWave() => Flatten(FamilySteps());
+
+    private IEnumerator FamilySteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        GameClock.Source = () => new DateTime(2026, 1, 5, 15, 0, 0);
+        int energy = Mind.Energy;
+        yield return Answer(n => n.npcName == Story.Mother, 0);
+        Assert.AreEqual(energy, Mind.Energy, "pas de repas à 15 h");
+        GameClock.Source = () => new DateTime(2026, 1, 5, 19, 30, 0);
+        Stats.currentHealth = 10f;
+        yield return Answer(n => n.npcName == Story.Mother, 0);
+        Assert.AreEqual(energy + Mind.Meal, Mind.Energy);
+        Assert.AreEqual(Stats.baseStats.maxHealth, Stats.CurrentHealth, "un repas soigne");
+        yield return Answer(n => n.npcName == Story.Mother, 0);
+        Assert.AreEqual(energy + Mind.Meal, Mind.Energy, "un seul repas par jour");
+
+        // Sans défense, les ennemis marchent d'eux-mêmes jusqu'au centre et le Refuge finit par tomber.
+        foreach (Story.Land land in Story.Lands)
+            GameProgress.Data.completedDungeons.Add(land.heart);
+        yield return Answer(Story.IsWelcomer, 1);
+        Assert.IsNull(FinalWave.Running, "on peut attendre");
+        Object.FindAnyObjectByType<DialogueSystem>().EndDialogue();
+        yield return Answer(Story.IsWelcomer, 0);
+        yield return null;
+        yield return null;
+        FinalWave wave = FinalWave.Running;
+        Assert.AreEqual(FinalWave.StartingCourage, wave.Courage, 1f);
+        MovePlayer(new Vector3(0f, 60f, 0f));
+        Object.FindAnyObjectByType<PlayerController>().enabled = false;
+        float full = wave.Courage;
+        yield return Until(() => wave.Courage < full, "ennemis au centre", 60f);
+        typeof(FinalWave).GetProperty("Courage").GetSetMethod(true).Invoke(wave, new object[] { 1f });
+        yield return Arrive(House);
+        Assert.AreEqual(1, GameProgress.Data.wavesLost);
+        Assert.IsTrue(Story.WaveReady, "une autre chance");
+        Assert.IsFalse(GameProgress.Data.waveWon);
+        Assert.AreEqual(60 + Mind.Energy + 20, FinalWave.StartingCourage, "la défaite rend plus fort");
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator House_ShowsEachStep_AndWorldsMix() => Flatten(MixSteps());
+
+    private IEnumerator MixSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var blur = Object.FindAnyObjectByType<Blur>();
+        Assert.IsTrue(blur.levels.All(l => l.intruders.All(i => !i.activeSelf)), "reposé, le Refuge n'est que le Refuge");
+
+        // Deux donjons sans dormir : le téléphone sonne au loin et des cartons traînent ; pas encore de porte.
+        GameProgress.Data.dungeonsSinceRest = 2;
+        GameProgress.Data.energy = 10;
+        blur.Refresh(true);
+        Assert.IsTrue(blur.levels[0].intruders.Concat(blur.levels[1].intruders).All(i => i.activeSelf));
+        Assert.IsTrue(blur.levels[2].intruders.All(i => !i.activeSelf));
+        var carton = blur.levels[1].intruders[0].GetComponent<Intruder>();
+        Assert.IsFalse(carton.Noticed);
+        MovePlayer(carton.transform.position + new Vector3(1.8f, 1f, 0f));
+        yield return Until(() => carton.Noticed, "carton remarqué");
+        var phone = Object.FindAnyObjectByType<DistantPhone>();
+        Time.timeScale = 10f;
+        yield return Until(() => phone.Rings > 0, "téléphone au loin");
+        Time.timeScale = 1f;
+
+        // Chez lui, rien n'a encore bougé, mais l'herbe pousse et la musique traverse le mur.
+        yield return Travel(House);
+        yield return Wait(0.5f);
+        var life = Object.FindAnyObjectByType<RealLife>();
+        blur = HomeLife.Instance.blur;
+        Assert.AreEqual(0, life.Shown);
+        Assert.AreEqual(0f, life.Opening);
+        Assert.IsTrue(life.steps.All(s => s.before.All(g => g.activeSelf) && s.after.All(g => !g.activeSelf)));
+        Assert.IsTrue(blur.levels[1].intruders.All(i => i.activeSelf));
+        Assert.IsTrue(blur.otherWorld.isPlaying && blur.otherWorld.volume > 0f);
+
+        // L'ombre n'apparaît qu'au bout de la fuite, et s'efface quand on l'approche.
+        GameObject shade = blur.levels[2].intruders[0];
+        Assert.IsFalse(shade.activeSelf);
+        GameProgress.Data.dungeonsSinceRest = 3;
+        blur.Refresh(true);
+        Assert.IsTrue(shade.activeSelf);
+        var walker = Object.FindAnyObjectByType<DualAnimPlayerController>();
+        yield return null;
+        walker.GetComponent<CharacterController>().enabled = false;
+        walker.enabled = false;
+        walker.transform.position = shade.transform.position + new Vector3(-0.5f, 0f, 1f);
+        yield return Until(() => shade.GetComponentsInChildren<Renderer>().All(r => !r.enabled), "ombre dissipée");
+
+        // Dormir remet chaque monde à sa place.
+        HomeLife.Instance.Rest();
+        yield return Until(() => Mind.Blur == 0 && blur.levels.All(l => l.intruders.All(i => !i.activeSelf)), "chambre redevenue normale");
+        yield return Wait(3f);
+
+        // Trois pas d'un coup : chacun change la maison, l'un après l'autre.
+        yield return Travel(World);
+        Assert.AreEqual(SoundManager.Instance.MusicVolume, SoundManager.Instance.ambientSource.volume, 0.001f, "musique du Refuge intacte");
+        GameProgress.Data.energy = 46;
+        yield return Travel(House);
+        life = Object.FindAnyObjectByType<RealLife>();
+        Assert.AreEqual(0, life.Shown, "rien avant qu'il y pense");
+        Time.timeScale = 5f;
+        yield return Until(() => life.Shown == 1, "fenêtre");
+        yield return Until(() => life.Opening == 1f, "volets ouverts");
+        Assert.Greater(life.sunbeam.intensity, 0f);
+        // Une autre pensée coupe la file : les pas annoncés ont lieu quand même.
+        HomeLife.Instance.Think("...");
+        Assert.AreEqual(3, life.Shown);
+        Assert.IsTrue(life.steps[2].after.All(g => g.activeSelf) && life.steps[2].before.All(g => !g.activeSelf));
+        Assert.IsTrue(life.steps[3].after.All(g => !g.activeSelf));
+        Time.timeScale = 1f;
+
+        // Et cela reste, au retour suivant.
+        yield return Travel(World);
+        yield return Travel(House);
+        life = Object.FindAnyObjectByType<RealLife>();
+        Assert.AreEqual(3, life.Shown);
+        Assert.AreEqual(1f, life.Opening);
     }
 
     private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
@@ -863,7 +1033,7 @@ public class GameLoopTests
         Assert.IsTrue(HeroSelect.IsOpen, "le choix du héros précède la première partie");
         yield return Press(Key.RightArrow);
         yield return Press(Key.Enter);
-        Assert.IsTrue(Prologue.IsOpen, "le prologue ouvre une nouvelle partie");
+        Assert.IsTrue(Interlude.IsOpen, "le prologue ouvre une nouvelle partie");
         yield return ReadPrologue();
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual(Hero.Archer, Hero.Current.id);

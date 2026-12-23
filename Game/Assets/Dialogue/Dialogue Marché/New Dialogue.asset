@@ -16,8 +16,8 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Pedro
-    dialogueText: "Ah, un nouveau visage ! Tu dois \xEAtre le combattant dont tout
-      le monde parle. Bienvenue au march\xE9 du Refuge !"
+    dialogueText: "Tiens, l\u2019enfant de Mira ! Alors c\u2019est vrai, tu prends
+      les armes ? Bienvenue au march\xE9 du Refuge."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -156,10 +156,12 @@ MonoBehaviour:
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     - choiceText: "Tu peux me r\xE9expliquer ?"
       nextDialogueId: 0
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0

@@ -3,8 +3,10 @@ using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// Le scénario : quatre terres reliées par un équilibre fragile, chacune façonnée par une émotion.
+/// Le scénario. Quelqu'un qui ne sort plus de chez lui se réfugie dans un jeu, où un village compte sur lui.
+/// Quatre terres reliées par un équilibre fragile, chacune façonnée par une émotion.
 /// Dans chaque terre, un premier donjon garde le Sceau ; le briser ouvre le donjon du Cœur, qu'il faut ranimer.
+/// Les quatre Cœurs ranimés, la vague finale marche sur le Refuge ; la repousser aide à ouvrir la porte, dans la vraie vie.
 /// </summary>
 public static class Story
 {
@@ -88,6 +90,52 @@ public static class Story
     public static bool IsWelcomer(NPC npc) => npc.dialogueGroups.Any(g => g.dialogueData != null
         && g.dialogueData.dialogueLines.Count > 0 && g.dialogueData.dialogueLines[0].speakerName == Welcomer);
 
+    /// <summary>Ce qu'une réponse de dialogue peut déclencher.</summary>
+    public enum Event { None, FinalWave, GoHome }
+
+    public const string Mother = "Mira";
+
+    /// <summary>Tous les Cœurs battent, mais la vague n'est pas encore repoussée.</summary>
+    public static bool WaveReady => HeartsAwake == Lands.Length && !GameProgress.Data.waveWon;
+
+    /// <summary>Le Refuge est sauvé : il reste une porte à ouvrir, dans la vraie vie.</summary>
+    public static bool DoorReady => GameProgress.Data.waveWon && !GameProgress.Data.wentOutside;
+
+    /// <summary>Habitants rencontrés : ils se battront pendant la vague finale.</summary>
+    public static int Allies => Resources.LoadAll<QuestDataScriptable>("Quete").Where(q => q.questName == "Tour du monde")
+        .Sum(q => q.steps.Count(s => s.isCompleted));
+
+    private static bool MealServed => GameClock.IsMealTime && GameProgress.Data.lastMeal != GameClock.Today;
+
+    /// <summary>Dialogue que l'histoire ou l'heure impose à cet habitant, ou null.</summary>
+    public static DialogueData DialogueOfTheMoment(NPC npc)
+    {
+        if (npc.npcName == Mother && MealServed)
+            return Resources.Load<DialogueData>("Dialogue/Repas");
+        if (!IsWelcomer(npc) || !WaveReady && !DoorReady)
+            return null;
+        return Resources.Load<DialogueData>(WaveReady ? "Dialogue/Vague" : "Dialogue/Retour");
+    }
+
+    /// <summary>À appeler quand le héros commence à parler à un habitant.</summary>
+    public static void Meet(NPC npc)
+    {
+        if (npc.npcName != Mother || !MealServed)
+            return;
+        GameProgress.Data.lastMeal = GameClock.Today;
+        Mind.Change(Mind.Meal);
+        var stats = Object.FindAnyObjectByType<PlayerStats>();
+        stats.currentHealth = stats.baseStats.maxHealth;
+    }
+
+    public static void Trigger(Event storyEvent)
+    {
+        if (storyEvent == Event.FinalWave)
+            FinalWave.Begin();
+        else if (storyEvent == Event.GoHome)
+            ScreenFader.FadeAndLoadScene("House Interior", 1f);
+    }
+
     public static bool Welcomed => GameProgress.Data.welcomed || GameProgress.Data.completedDungeons.Count > 0;
 
     /// <summary>Terre vers laquelle guider le héros : la dernière visitée, sinon la première qui reste. Null à la fin.</summary>
@@ -139,7 +187,9 @@ public static class Story
     {
         string title = $"<color=#FFD166><b>Les quatre Cœurs</b></color> ({HeartsAwake}/{Lands.Length})\n";
         if (HeartsAwake == Lands.Length)
-            return title + "L'équilibre est rétabli";
+            return title + (FinalWave.Running != null ? "La vague est là\n<color=#FFD166>Défends le centre du Refuge</color>"
+                : WaveReady ? $"La vague finale approche\n<color=#FFD166>Préviens {Welcomer} quand tu seras prêt</color>"
+                : DoorReady ? $"Le Refuge a tenu\n<color=#FFD166>Demande à {Welcomer} de te ramener chez toi</color>" : "Le Refuge est en paix");
         if (!Welcomed)
             return title + $"Parle à {Welcomer}";
 

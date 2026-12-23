@@ -91,8 +91,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Lysa
-    dialogueText: "Tout le Refuge te conna\xEEt, maintenant. Va ranimer les quatre
-      C\u0153urs, on compte sur toi !"
+    dialogueText: "Ils te connaissent tous, maintenant. Quand la vague viendra, ils
+      se battront \xE0 tes c\xF4t\xE9s. Va ranimer les C\u0153urs\u2026 et reviens
+      entier, d\u2019accord ?"
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices: []

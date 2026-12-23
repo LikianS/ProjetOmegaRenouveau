@@ -92,6 +92,7 @@ public class QuestManager : MonoBehaviour
             if (step != null && !step.isCompleted && step.stepType == QuestStep.QuestStepType.TalkToNPC)
             {
                 step.isCompleted = true;
+                Mind.Change(Mind.Friend);
                 Save();
             }
             return;
@@ -100,6 +101,8 @@ public class QuestManager : MonoBehaviour
         if (step != null && !step.isCompleted)
         {
             step.isCompleted = true;
+            if (step.stepType == QuestStep.QuestStepType.TalkToNPC)
+                Mind.Change(Mind.Friend);
 
             StartNextStep(quest);
             if (quest.steps.TrueForAll(s => s.isCompleted))
@@ -129,6 +132,7 @@ public class QuestManager : MonoBehaviour
 
         activeQuests.Remove(quest);
         quest.isCompleted = true;
+        Mind.Change(Mind.Village);
 
         playerStats.AddGold(quest.goldReward);
         playerStats.AddAchievement(quest.achievementPointsReward);

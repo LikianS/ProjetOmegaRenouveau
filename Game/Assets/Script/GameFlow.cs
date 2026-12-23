@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Présent pendant toute la partie : gère le curseur, annonce les donjons terminés
-/// et affiche l'écran de fin quand ils le sont tous.
+/// et fête la vague finale repoussée.
 /// </summary>
 public class GameFlow : MonoBehaviour
 {
@@ -21,8 +21,14 @@ public class GameFlow : MonoBehaviour
     /// <summary>Donjon que le héros vient de terminer, le temps de la scène où il rentre. Null sinon.</summary>
     public static string ReturningFrom { get; private set; }
 
+    /// <summary>Le héros rentre après une défaite, éventuellement celle de la vague finale.</summary>
+    public static bool Defeated { get; set; }
+    public static bool LostWave { get; private set; }
+
     public static bool VictoryOpen { get; private set; }
 
+    private static GameFlow instance;
+    private int daysAway;
     private PlayerInput playerInput;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -30,10 +36,12 @@ public class GameFlow : MonoBehaviour
     {
         AnnounceDungeon = false;
         VictoryOpen = false;
+        Defeated = false;
         GameProgress.Reload();
         var host = new GameObject(nameof(GameFlow));
         DontDestroyOnLoad(host);
-        host.AddComponent<GameFlow>();
+        instance = host.AddComponent<GameFlow>();
+        instance.daysAway = Mind.WelcomeBack();
     }
 
     private void OnEnable()
@@ -87,14 +95,15 @@ public class GameFlow : MonoBehaviour
         if (mode != LoadSceneMode.Single)
             return;
         ReturningFrom = AnnounceDungeon ? GameProgress.Data.completedDungeons.Last() : null;
+        if (scene.name == "Design world" && daysAway > 0)
+        {
+            StartCoroutine(AnnounceAbsence(daysAway));
+            daysAway = 0;
+        }
         if (AnnounceDungeon)
         {
             AnnounceDungeon = false;
             StartCoroutine(AnnounceProgress());
-        }
-        else if (scene.name == "Design world" && GameProgress.AllDungeonsCompleted && !GameProgress.Data.victoryShown)
-        {
-            StartCoroutine(ShowVictory());
         }
         else if (Story.LandOf(GameProgress.CurrentDungeon) != null)
         {
@@ -162,6 +171,8 @@ public class GameFlow : MonoBehaviour
     {
         if (playerInput == null || playerInput.currentActionMap == null)
             return;
+        if (Time.timeScale > 0f && playerInput.currentActionMap.name == "Player")
+            GameProgress.Data.playedSinceRest += Time.unscaledDeltaTime;
 
         bool playing = !VictoryOpen && Time.timeScale > 0f && playerInput.currentActionMap.name == "Player";
         CursorLockMode mode = playing ? CursorLockMode.Locked : CursorLockMode.None;
@@ -169,6 +180,14 @@ public class GameFlow : MonoBehaviour
             Cursor.lockState = mode;
         if (Cursor.visible == playing)
             Cursor.visible = !playing;
+    }
+
+    /// <summary>La vie a continué au Refuge, sans reproche.</summary>
+    private static IEnumerator AnnounceAbsence(int days)
+    {
+        yield return new WaitUntil(() => !SceneManager.GetSceneByName("MenuScene").isLoaded && Time.timeSinceLevelLoad > 2f);
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.ShowQuestNotification((days == 1 ? "Un jour a passé" : $"{days} jours ont passé") + " au Refuge\nTa mère a gardé la lampe allumée");
     }
 
     private IEnumerator AnnounceProgress()
@@ -186,12 +205,25 @@ public class GameFlow : MonoBehaviour
             GlobalEmotionManager.Instance.SetDungeonEmotion(emotion);
     }
 
-    /// <summary>Au retour au Refuge, une fois tous les Cœurs ranimés.</summary>
+    /// <summary>Le héros est tombé, ou le Refuge avec lui : il rentre chez lui, et pourra réessayer.</summary>
+    public static void FallBack()
+    {
+        if (Defeated)
+            return;
+        LostWave = FinalWave.Running != null;
+        Defeated = true;
+        if (LostWave)
+            GameProgress.Data.wavesLost++;
+        Mind.Change(Mind.Defeat);
+    }
+
+    /// <summary>La vague finale est repoussée.</summary>
+    public static void CelebrateRefuge() => instance.StartCoroutine(instance.ShowVictory());
+
     private IEnumerator ShowVictory()
     {
         yield return new WaitForSecondsRealtime(1f);
         VictoryOpen = true;
-        GameProgress.Data.victoryShown = true;
         if (GameManager.Instance != null)
             GameManager.Instance.SaveGame();
 
@@ -206,11 +238,7 @@ public class GameFlow : MonoBehaviour
         // Évite qu'un appui en cours ne ferme l'écran avant qu'il ait été vu.
         yield return new WaitForSecondsRealtime(1f);
         while (!GameInput.SubmitPressed)
-        {
-            if (GameInput.CancelPressed)
-                Application.Quit();
             yield return null;
-        }
 
         Destroy(screen);
         if (hero != null)
@@ -219,6 +247,7 @@ public class GameFlow : MonoBehaviour
         VictoryOpen = false;
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("Player");
+        ScreenFader.FadeAndLoadScene("House Interior", 1f);
     }
 
     private static GameObject BuildVictoryScreen()
@@ -231,11 +260,11 @@ public class GameFlow : MonoBehaviour
         UIKit.Place(UIKit.Image(panel.transform, "Icon", UITheme.Get.gate, Color.white),
             new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(150f, 150f));
 
-        AddText(panel, "L'équilibre est rétabli", 72f, UITheme.Gold, 80f);
-        AddText(panel, "Les quatre Cœurs battent à nouveau.\n" + (GameProgress.Data.homeTidied
-            ? "Et chez toi aussi, la lumière est revenue."
-            : "Chez toi, il reste encore un peu à ranger.") + "\nMerci d'avoir joué !", 38f, UITheme.Cream, -80f);
-        AddText(panel, "Entrée / A : continuer à explorer     Échap / B : quitter le jeu", 26f, UITheme.Muted, -270f);
+        AddText(panel, "Le Refuge a tenu bon", 72f, UITheme.Gold, 80f);
+        AddText(panel, (Story.Allies > 0
+            ? "Les habitants sont restés à tes côtés."
+            : "Tu as tenu seul. La prochaine fois, tu n'y es pas obligé.") + "\nMaintenant, il reste une porte à ouvrir.", 38f, UITheme.Cream, -80f);
+        AddText(panel, "Entrée / A : rentrer à la maison", 26f, UITheme.Muted, -270f);
         return root.gameObject;
     }
 

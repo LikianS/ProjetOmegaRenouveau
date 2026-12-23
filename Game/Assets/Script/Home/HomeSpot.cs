@@ -7,6 +7,12 @@ public class HomeSpot : MonoBehaviour
     public string action;
     [TextArea] public string[] thoughts;
     public bool isBed;
+    [Tooltip("Porte d'entrée : elle ne s'ouvre qu'une fois la vague finale repoussée")]
+    public bool isFrontDoor;
+
+    [Tooltip("Pas à franchir dans la vraie vie pour que ces pensées changent, 0 si elles ne changent jamais")]
+    public int changesAtStep;
+    [TextArea] public string[] thoughtsAfter;
 
     private int next;
 
@@ -17,7 +23,13 @@ public class HomeSpot : MonoBehaviour
             HomeLife.Instance.Rest();
             return;
         }
-        HomeLife.Instance.Think(thoughts[next]);
-        next = (next + 1) % thoughts.Length;
+        if (isFrontDoor && GameProgress.Data.waveWon)
+        {
+            HomeLife.Instance.GoOutside();
+            return;
+        }
+        string[] current = changesAtStep > 0 && GameProgress.Data.stepsTaken >= changesAtStep ? thoughtsAfter : thoughts;
+        HomeLife.Instance.Think(current[next % current.Length]);
+        next++;
     }
 }

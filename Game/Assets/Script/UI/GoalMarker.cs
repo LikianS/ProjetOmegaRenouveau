@@ -20,6 +20,7 @@ public class GoalMarker : MonoBehaviour
     private Image plate, icon;
     private TextMeshProUGUI label;
     private Camera eye;
+    private bool towardsKael;
 
     public void Watch(ChunkManager world, Transform player)
     {
@@ -50,7 +51,7 @@ public class GoalMarker : MonoBehaviour
 
         Vector3 way = Target.Value - player.position;
         way.y = 0f;
-        plate.gameObject.SetActive(way.magnitude > (Story.Welcomed ? HideDistance : HideNearKael));
+        plate.gameObject.SetActive(way.magnitude > (towardsKael ? HideNearKael : HideDistance));
         label.text = $"{goal}\n{Mathf.RoundToInt(way.magnitude / 5f) * 5} m";
         plate.rectTransform.anchoredPosition = ScreenPlace(Target.Value);
     }
@@ -58,7 +59,10 @@ public class GoalMarker : MonoBehaviour
     private string FindGoal()
     {
         Target = null;
-        if (!Story.Welcomed && kael != null)
+        if (FinalWave.Running != null)
+            return "";
+        towardsKael = kael != null && (!Story.Welcomed || Story.WaveReady || Story.DoorReady);
+        if (towardsKael)
         {
             Target = kael.position + Vector3.up * 2.2f;
             icon.color = UITheme.Gold;

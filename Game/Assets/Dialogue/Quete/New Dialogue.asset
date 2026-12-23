@@ -16,8 +16,8 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: 'Lysa '
-    dialogueText: "H\xE9 toi ! Tu viens d\u2019arriver, non ? T\u2019as encore cette
-      odeur de route sur les bottes.  "
+    dialogueText: "H\xE9 ! Tu comptais partir sans dire au revoir \xE0 ta s\u0153ur
+      ? Maman n\u2019en dort plus, tu sais."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -34,10 +34,9 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 1
     speakerName: 'Lysa '
-    dialogueText: "Avant de plonger t\xEAte la premi\xE8re dans un donjon ou de t\u2019amuser
-      \xE0 d\xE9couper des mannequins, tu devrais rencontrer les gens d\u2019ici.
-      Ce village, c\u2019est plus qu\u2019un point de passage. C\u2019est un abri,
-      une forge, une famille pour ceux qui osent affronter l\u2019obscurit\xE9."
+    dialogueText: "Avant de filer dans un donjon, va voir les gens d\u2019ici. Ils
+      nous ont aid\xE9s quand on n\u2019avait rien. Et le jour o\xF9 la vague arrivera,
+      tu ne tiendras pas sans eux. Reviens me voir quand tu les auras tous rencontr\xE9s."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices: []

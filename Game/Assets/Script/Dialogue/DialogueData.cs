@@ -42,6 +42,8 @@ public class DialogueChoice
     public int nextDialogueId;
     public bool opensShop = false;
     public string shopType = "";
+    [Tooltip("Étape de l'histoire déclenchée par cette réponse")]
+    public Story.Event storyEvent;
 }
 
 [Serializable]

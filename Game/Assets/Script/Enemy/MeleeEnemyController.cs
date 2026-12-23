@@ -43,6 +43,20 @@ public class MeleeEnemyController : MonoBehaviour
 
     public bool IsDead => currentState == EnemyState.Dead;
 
+    /// <summary>Change la santé d'un ennemi déjà apparu.</summary>
+    public void SetHealth(int health) => maxHealth = currentHealth = health;
+
+    /// <summary>Envoie l'ennemi vers un lieu, au lieu de sa ronde.</summary>
+    public void MarchOn(Vector3 center, float radius, float speed)
+    {
+        patrolCenter = center;
+        patrolRadius = radius;
+        minPatrolWaitTime = maxPatrolWaitTime = 0.2f;
+        agent.speed = defaultSpeed = speed;
+        if (agent.isOnNavMesh)
+            GetNewPatrolPoint(); // tout de suite, sans finir la ronde commencée
+    }
+
     private void Awake()
     {
         if (agent == null)
@@ -135,7 +149,7 @@ public class MeleeEnemyController : MonoBehaviour
 
     private void HandlePatrolState(float distanceToPlayer)
     {
-        if (!agent.hasPath || agent.remainingDistance < 0.5f)
+        if (!agent.pathPending && (!agent.hasPath || agent.remainingDistance < 0.5f))
         {
             ChangeState(EnemyState.Wait);
             return;

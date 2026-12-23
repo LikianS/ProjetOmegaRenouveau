@@ -16,10 +16,9 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Kael
-    dialogueText: "Tiens donc... un nouveau visage, et l\u2019air d\xE9termin\xE9.
-      Bienvenue au Refuge, au centre des quatre terres. Une \xE9nergie ancienne les
-      fa\xE7onne, un \xE9quilibre fragile les relie. Et cet \xE9quilibre est en train
-      de se rompre."
+    dialogueText: "Te voil\xE0 debout. Ta m\xE8re s\u2019inqui\xE9tait. Je ne vais
+      pas te mentir : une vague de monstres se pr\xE9pare, et le Refuge n\u2019a
+      pas d\u2019arm\xE9e. Il n\u2019a que nous. Il a surtout toi."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -36,7 +35,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 1
     speakerName: Bob
-    dialogueText: "Que s\u2019est-il pass\xE9 ?"
+    dialogueText: "Moi ? Je n\u2019ai rien d\u2019un guerrier."
     isPlayerSpeaking: 1
     nextDialogueId: 6
     choices: []
@@ -122,18 +121,22 @@ MonoBehaviour:
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     - choiceText: "Je vais faire un tour au march\xE9."
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     - choiceText: "Je suis pr\xEAt pour le donjon."
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     - choiceText: Je reviendrai plus tard.
       nextDialogueId: -1
       opensShop: 0
       shopType: 
+      storyEvent: 0
     opensShop: 0
     shopType: 
     opensQuest: 0
@@ -147,10 +150,10 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 6
     speakerName: Kael
-    dialogueText: "Chaque terre porte une \xE9motion : la Col\xE8re dans le feu,
-      la Tristesse dans l\u2019eau, la Joie dans les for\xEAts, le Stress dans l\u2019air.
-      Dans un donjon oubli\xE9 de chacune, un C\u0153ur s\u2019est \xE9teint. Ranime
-      les quatre, et l\u2019\xE9quilibre reviendra."
+    dialogueText: "Personne ne na\xEEt guerrier. Quatre C\u0153urs prot\xE9geaient
+      le village, un par terre : la Col\xE8re dans le feu, la Tristesse dans l\u2019eau,
+      la Joie dans les for\xEAts, le Stress dans l\u2019air. Ils se sont \xE9teints.
+      Ranime-les avant que la vague n\u2019arrive."
     isPlayerSpeaking: 0
     nextDialogueId: 7
     choices: []

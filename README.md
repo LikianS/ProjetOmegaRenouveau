@@ -4,6 +4,21 @@ Jeu d'aventure 3D en monde ouvert : un village, quatre terres, et un Cœur à ra
 
 ## Histoire
 
+Quelqu'un ne sort plus de chez lui. Il joue, et dans son jeu un village compte sur lui : le Refuge, avec sa mère Mira et sa sœur Lysa.
+Une vague de monstres s'y prépare. Repousser cette vague l'aidera à ouvrir une autre porte, la sienne.
+
+1. **Ranimer les quatre Cœurs**, dans l'ordre voulu.
+2. **Se préparer** : chaque habitant rencontré se battra au Refuge, et l'énergie mentale en fait le courage.
+3. **Repousser la vague finale**, lancée en parlant à Kael. Perdre n'est pas la fin : le Refuge en sort plus fort.
+4. **Ouvrir la porte d'entrée**, dans la maison.
+
+- **Énergie mentale** : les réussites la font monter et déclenchent de petits pas dans la vraie vie. Trois donjons, ou une heure et demie de jeu, sans dormir : la fatigue ralentit tout. Huit heures loin du jeu reposent autant qu'une nuit.
+- **Les pas se voient** : volets ouverts, téléphone rallumé, repas chaud, photo de famille, pain. Chacun change la maison (`RealLife`).
+- **Les deux mondes se mélangent** : chaque donjon, ou chaque demi-heure de jeu, sans dormir fait passer des choses d'un monde à l'autre, en trois degrés (`Blur`, objet « Autre monde » des deux scènes). Dormir remet tout en place.
+- **Heure réelle** : le soleil du Refuge suit l'horloge de l'ordinateur, et Mira sert le repas de 12 h à 14 h et de 19 h à 22 h.
+
+### Les quatre Cœurs
+
 Quatre terres entourent le Refuge, façonnées par une énergie ancienne et reliées par un équilibre fragile, aujourd'hui menacé.
 Chacune porte une émotion. Son premier donjon garde le **Sceau** ; le briser ouvre le donjon du **Cœur**, plus loin.
 Une fois la salle résolue, le Cœur ne se ranime que si le héros porte l'aura de la même émotion.
@@ -15,7 +30,6 @@ Une fois la salle résolue, le Cœur ne se ranime que si le héros porte l'aura 
 | Forêts | Joie | Salle des Gardiens | Salle des Blasons |
 | Air | Stress | Salle des Reflets | Salle des Reflets |
 
-Le Refuge est le monde intérieur de quelqu'un qui n'arrive plus à ranger sa chambre : chaque retour à la maison y fait écho.
 Un repère mène au prochain but ; entrer dans une autre terre le change. Chaque Cœur ranimé laisse une force permanente :
 
 - Colère : 15 % de dégâts en plus
@@ -23,7 +37,7 @@ Un repère mène au prochain but ; entrer dans une autre terre le change. Chaque
 - Joie : endurance récupérée 25 % plus vite
 - Stress : compétence prête 25 % plus tôt
 
-Ces règles et ces textes sont dans `Game/Assets/Script/Story.cs`.
+Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 
 ## Ouvrir le projet
 

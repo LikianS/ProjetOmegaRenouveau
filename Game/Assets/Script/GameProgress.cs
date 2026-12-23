@@ -7,7 +7,6 @@ public class ProgressData
     public List<string> completedDungeons = new List<string>();
     public List<string> completedRooms = new List<string>();
     public List<string> collectedPickups = new List<string>();
-    public bool victoryShown;
     public string heroClass;
     public bool prologueRead;
 
@@ -19,6 +18,27 @@ public class ProgressData
 
     /// <summary>La maison est entièrement rangée.</summary>
     public bool homeTidied;
+
+    /// <summary>Énergie mentale, -1 tant qu'elle n'a pas été calculée.</summary>
+    public int energy = -1;
+
+    /// <summary>Pas déjà franchis dans la vraie vie.</summary>
+    public int stepsTaken;
+
+    public int dungeonsSinceRest;
+    public float playedSinceRest;
+
+    /// <summary>Date et heure réelles de la dernière sauvegarde.</summary>
+    public string lastPlayed;
+
+    /// <summary>Jour du dernier repas en famille.</summary>
+    public string lastMeal;
+
+    public int wavesLost;
+    public bool waveWon;
+
+    /// <summary>La porte d'entrée a été ouverte : l'histoire est finie.</summary>
+    public bool wentOutside;
 
     /// <summary>A dormi : endurance récupérée plus vite jusqu'au retour à la maison.</summary>
     public bool rested;
@@ -77,6 +97,8 @@ public static class GameProgress
             return false;
 
         Data.completedDungeons.Add(dungeon);
+        Mind.Change(Story.IsHeart(dungeon) ? Mind.Heart : Mind.Seal);
+        Data.dungeonsSinceRest++;
         return true;
     }
 }

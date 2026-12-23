@@ -3,7 +3,9 @@ using UnityEngine;
 public class DayNightCycle : MonoBehaviour
 {
     [Header("Temps")]
-    [Tooltip("Durée d'une journée complète en secondes")]
+    [Tooltip("Le soleil suit l'heure réelle de l'ordinateur")]
+    public bool useRealTime = true;
+    [Tooltip("Sinon, durée d'une journée complète en secondes")]
     public float dayDuration = 120f;
     
     [Range(0, 1)] 
@@ -22,7 +24,7 @@ public class DayNightCycle : MonoBehaviour
 
     private void Update()
     {
-        timeOfDay += Time.deltaTime / dayDuration;
+        timeOfDay = useRealTime ? GameClock.TimeOfDay : timeOfDay + Time.deltaTime / dayDuration;
         if (timeOfDay >= 1) timeOfDay -= 1;
 
         float sunAngle = (timeOfDay * 360f) - 90f;

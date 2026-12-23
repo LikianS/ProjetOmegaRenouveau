@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -21,6 +23,8 @@ public class HomeLife : MonoBehaviour
     public Color sunnyAmbient = new Color(0.55f, 0.5f, 0.44f);
     [Tooltip("Portes ouvertes quand la moitié de la chambre est rangée")]
     public GameObject[] doors;
+    public RealLife realLife;
+    public Blur blur;
 
     private static readonly string[] Milestones =
     {
@@ -33,14 +37,16 @@ public class HomeLife : MonoBehaviour
 
     private PlayerStats stats;
     private Canvas canvas;
-    private TextMeshProUGUI progressText, pointsText, thoughtText;
-    private Image fill;
+    private TextMeshProUGUI progressText, pointsText, thoughtText, mindText;
+    private Image fill, mindFill;
     private CanvasGroup thought;
     private Coroutine thinking;
+    private List<string> awaited = new List<string>();
     private int milestone;
     private int shownRemaining = -1;
     private float brightness;
     private bool resting;
+    private readonly Dictionary<string, int> stepOfThought = new Dictionary<string, int>();
 
     private static float Progress => 1f - AchievementPickup.Remaining / (float)Mathf.Max(1, AchievementPickup.Total);
     private static int CurrentMilestone => AchievementPickup.Remaining == 0 ? 4 : Mathf.FloorToInt(Progress * 4f);
@@ -62,13 +68,45 @@ public class HomeLife : MonoBehaviour
         brightness = Progress;
         OpenDoors(false);
         GameProgress.Data.homeTidied = milestone == 4;
+        realLife.Show(GameProgress.Data.stepsTaken);
+        var thoughts = new List<string> { FirstThought() };
+        AddNewSteps(thoughts);
+        if (Mind.Blur == 2)
+            thoughts.Add("De l'herbe, dans ma chambre ? Et cette musique... Elle vient de derrière le mur.");
+        if (Mind.Tired)
+            thoughts.Add("Mes yeux brûlent. Je devrais dormir un peu avant d'y retourner.");
+        Think(thoughts, 7f);
+        GameFlow.Defeated = false;
+    }
+
+    /// <summary>Ce qui lui vient en rentrant, selon ce qui s'est passé là-bas.</summary>
+    private string FirstThought()
+    {
+        if (GameFlow.Defeated)
+            return GameFlow.LostWave
+                ? "La vague a tout emporté. Et pourtant Kael a dit : « Demain est une autre chance. »"
+                : "Je suis tombé. Ce n'est pas grave. On se relève, là-bas. Ici aussi.";
+        if (Story.DoorReady)
+            return "Le Refuge a tenu bon. Il n'y a plus de vague. Juste la porte d'entrée.";
+
         Story.Land heart = GameFlow.ReturningFrom != null ? Story.LandOf(GameFlow.ReturningFrom) : null;
         if (heart != null)
-            Think(heart.heart == GameFlow.ReturningFrom ? heart.thought : "Un Sceau a cédé là-bas. Ici aussi, quelque chose se desserre.", 9f);
-        else if (milestone == 4)
-            Think("Quel calme... Un dernier coup d'œil, et je retourne au Refuge.", 7f);
-        else
-            Think(GameProgress.AllDungeonsCompleted ? "Là-bas, l'équilibre est revenu. À mon tour de finir de ranger." : Milestones[milestone], 7f);
+            return heart.heart == GameFlow.ReturningFrom ? heart.thought : "Un Sceau a cédé là-bas. Ici aussi, quelque chose se desserre.";
+        if (milestone == 4)
+            return "Quel calme... Un dernier coup d'œil, et je retourne au Refuge.";
+        return Milestones[milestone];
+    }
+
+    /// <summary>La fin de l'histoire : ouvrir la porte et sortir.</summary>
+    public void GoOutside()
+    {
+        Interlude.Open(Interlude.Epilogue, true, () =>
+        {
+            GameProgress.Data.wentOutside = true;
+            if (GameManager.Instance != null)
+                GameManager.Instance.SaveGame();
+            Think("L'air frais m'a fait du bien. Je peux retourner au Refuge quand je veux. Par envie, plus par fuite.", 8f);
+        });
     }
 
     private void BuildInterface()
@@ -85,6 +123,14 @@ public class HomeLife : MonoBehaviour
         fill = UIKit.Image(back.transform, "Fill", null, new Color(0.95f, 0.7f, 0.3f));
         UIKit.Stretch(fill, 3f);
         pointsText = AddLabel(panel, "", 24f, UITheme.Cream, -40f);
+
+        Image mind = UIKit.Image(root, "Mind", UITheme.Get.panel, Color.white);
+        UIKit.Place(mind, new Vector2(0f, 1f), new Vector2(255f, -240f), new Vector2(460f, 110f));
+        mindText = AddLabel(mind, "", 26f, UITheme.Gold, 20f);
+        Image mindBack = UIKit.Image(mind.transform, "Back", null, new Color(0f, 0f, 0f, 0.6f));
+        UIKit.Place(mindBack, Vector2.one * 0.5f, new Vector2(0f, -20f), new Vector2(390f, 24f));
+        mindFill = UIKit.Image(mindBack.transform, "Fill", null, new Color(0.45f, 0.75f, 0.95f));
+        UIKit.Stretch(mindFill, 3f);
 
         Image bubble = UIKit.Image(root, "Thought", UITheme.Get.panel, Color.white);
         UIKit.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1150f, 130f));
@@ -113,6 +159,8 @@ public class HomeLife : MonoBehaviour
         RenderSettings.ambientLight = Color.Lerp(gloomyAmbient, sunnyAmbient, brightness);
 
         pointsText.SetText("Points de succès : {0}", stats.baseStats.achievement);
+        mindText.SetText("Énergie mentale : {0} / {1}", Mind.Energy, Mind.Max);
+        mindFill.rectTransform.anchorMax = new Vector2(Mind.Energy / (float)Mind.Max, 1f);
         if (shownRemaining == AchievementPickup.Remaining)
             return;
         shownRemaining = AchievementPickup.Remaining;
@@ -138,12 +186,26 @@ public class HomeLife : MonoBehaviour
             stats.AddGold(TidyGold);
             message += $" <color=#FFD166>(+{TidyGold} or)</color>";
         }
-        Think(message, 8f);
+        Mind.Change(Mind.Tidying);
+        var thoughts = new List<string> { message };
+        AddNewSteps(thoughts);
+        Think(thoughts, 7f);
+    }
+
+    /// <summary>Les nouveaux pas : chacun se verra dans la maison au moment où il y pense.</summary>
+    private void AddNewSteps(List<string> thoughts)
+    {
+        int step = GameProgress.Data.stepsTaken;
+        foreach (string text in Mind.TakeNewSteps())
+        {
+            stepOfThought[text] = step++;
+            thoughts.Add(text);
+        }
     }
 
     private void OpenDoors(bool withSound)
     {
-        if (Progress < DoorProgress)
+        if (Progress < DoorProgress && !GameProgress.Data.waveWon)
             return;
         foreach (GameObject door in doors)
         {
@@ -153,22 +215,41 @@ public class HomeLife : MonoBehaviour
         }
     }
 
-    public void Think(string text, float duration = 5f)
+    public void Think(string text, float duration = 5f) => Think(new List<string> { text }, duration);
+
+    /// <summary>Plusieurs pensées, l'une après l'autre.</summary>
+    private void Think(List<string> texts, float duration)
     {
         if (thinking != null)
+        {
             StopCoroutine(thinking);
-        thinking = StartCoroutine(ThinkRoutine(text, duration));
+            // Pensées interrompues : ce qu'elles annonçaient est tout de même arrivé.
+            foreach (string text in awaited)
+                RevealStepOf(text);
+        }
+        awaited = texts.ToList();
+        thinking = StartCoroutine(ThinkRoutine(texts, duration));
     }
 
-    private IEnumerator ThinkRoutine(string text, float duration)
+    private IEnumerator ThinkRoutine(List<string> texts, float duration)
     {
-        thoughtText.text = text;
-        for (; thought.alpha < 1f; thought.alpha += Time.deltaTime * 4f)
-            yield return null;
-        yield return new WaitForSeconds(duration);
-        for (; thought.alpha > 0f; thought.alpha -= Time.deltaTime * 2f)
-            yield return null;
+        foreach (string text in texts)
+        {
+            thoughtText.text = text;
+            RevealStepOf(text);
+            for (; thought.alpha < 1f; thought.alpha += Time.deltaTime * 4f)
+                yield return null;
+            yield return new WaitForSeconds(duration);
+            for (; thought.alpha > 0f; thought.alpha -= Time.deltaTime * 2f)
+                yield return null;
+        }
         thinking = null;
+    }
+
+    private void RevealStepOf(string text)
+    {
+        if (stepOfThought.Remove(text, out int step))
+            realLife.Reveal(step);
     }
 
     /// <summary>Dormir : la prochaine sortie se fait avec une endurance qui revient plus vite.</summary>
@@ -189,6 +270,8 @@ public class HomeLife : MonoBehaviour
             yield return null;
         }
         GameProgress.Data.rested = true;
+        Mind.Rest();
+        blur.Refresh(true);
         if (GameManager.Instance != null)
             GameManager.Instance.SaveGame();
         yield return new WaitForSeconds(0.8f);
