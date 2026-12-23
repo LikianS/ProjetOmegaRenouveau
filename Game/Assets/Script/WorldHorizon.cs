@@ -17,11 +17,13 @@ public class WorldHorizon : MonoBehaviour
     {
         int half = Mathf.CeilToInt(map.OuterRadius / chunkSize) * chunkSize / CellSize, count = half * 2;
         var samples = new WorldMap.Sample[count + 1, count + 1];
+        var points = new GroundBuilder.Point[count + 1, count + 1];
         for (int x = 0; x <= count; x++)
             for (int z = 0; z <= count; z++)
             {
                 samples[x, z] = map.At((x - half) * CellSize, (z - half) * CellSize);
                 samples[x, z].height = Mathf.Max(samples[x, z].height, samples[x, z].biome == 3 ? WorldMap.VoidFloor : WorldMap.LiquidLevel);
+                points[x, z] = new GroundBuilder.Point(map, biomes, samples[x, z], (x - half) * CellSize, (z - half) * CellSize);
             }
 
         var builder = new GroundBuilder();
@@ -36,10 +38,11 @@ public class WorldHorizon : MonoBehaviour
                 float a = s.height, b = samples[x, z + 1].height, c = samples[x + 1, z + 1].height, d = samples[x + 1, z].height;
                 int wx = (x - half) * CellSize, wz = (z - half) * CellSize;
                 bool liquid = (a + b + c + d) * 0.25f < WorldMap.LiquidLevel + 0.8f && s.biome < 2;
-                Color color = liquid
-                    ? (s.biome == 1 ? WorldPalette.DistantLava : WorldPalette.DistantWater)
-                    : WorldPalette.Ground(map, biomes[s.biome], s, wx, wz, GroundBuilder.Steepness(a, b, c, d, CellSize));
-                builder.Quad(wx, wz, CellSize, a, b, c, d, color);
+                GroundBuilder.Point p00 = points[x, z], p01 = points[x, z + 1], p11 = points[x + 1, z + 1], p10 = points[x + 1, z];
+                if (liquid)
+                    builder.Plain(wx, wz, CellSize, p00, p01, p11, p10, s.biome, s.biome == 1 ? WorldPalette.DistantLava : WorldPalette.DistantWater);
+                else
+                    builder.Quad(wx, wz, CellSize, p00, p01, p11, p10, s.biome);
 
                 var chunk = new Vector2Int(Mathf.FloorToInt(wx / (float)chunkSize), Mathf.FloorToInt(wz / (float)chunkSize));
                 if (!quadsByChunk.TryGetValue(chunk, out List<int> list))

@@ -18,7 +18,8 @@ public class WorldChunk : MonoBehaviour
     private Vector2 origin;
     private float[,] heights;
 
-    private readonly Dictionary<GameObject, List<CombineInstance>> props = new Dictionary<GameObject, List<CombineInstance>>();
+    private readonly Dictionary<(GameObject, int), List<CombineInstance>> props = new Dictionary<(GameObject, int), List<CombineInstance>>();
+    private readonly List<CombineInstance> flora = new List<CombineInstance>();
     private readonly List<Mesh> meshes = new List<Mesh>();
     private readonly List<GameObject> details = new List<GameObject>();
     private readonly List<GameObject> enemies = new List<GameObject>();
@@ -38,7 +39,9 @@ public class WorldChunk : MonoBehaviour
         BuildGround(ground);
         BuildEntrances();
         ScatterProps(map.RandomFor(coord.x, coord.y));
+        GrowFlora(map.RandomFor(coord.x, coord.y, 3));
         CombineProps();
+        ReleaseCritters(map.RandomFor(coord.x, coord.y, 4));
     }
 
     // ---------------------------------------------------------------- Sol
@@ -46,6 +49,7 @@ public class WorldChunk : MonoBehaviour
     private void BuildGround(Material material)
     {
         var samples = new WorldMap.Sample[size + 1, size + 1];
+        var points = new GroundBuilder.Point[size + 1, size + 1];
         heights = new float[size + 1, size + 1];
         for (int x = 0; x <= size; x++)
         {
@@ -53,6 +57,7 @@ public class WorldChunk : MonoBehaviour
             {
                 samples[x, z] = map.At(origin.x + x, origin.y + z);
                 heights[x, z] = samples[x, z].height;
+                points[x, z] = new GroundBuilder.Point(map, biomes, samples[x, z], origin.x + x, origin.y + z);
             }
         }
 
@@ -75,9 +80,7 @@ public class WorldChunk : MonoBehaviour
                     abyss |= type == BiomeProfile.BiomeType.Air;
                 }
 
-                Color color = WorldPalette.Ground(map, biomes[s.biome], s, origin.x + x, origin.y + z,
-                    GroundBuilder.Steepness(heights[x, z], heights[x, z + 1], heights[x + 1, z + 1], heights[x + 1, z], 1f));
-                builder.Quad(x, z, 1f, heights[x, z], heights[x, z + 1], heights[x + 1, z + 1], heights[x + 1, z], color);
+                builder.Quad(x, z, 1f, points[x, z], points[x, z + 1], points[x + 1, z + 1], points[x + 1, z], s.biome);
             }
         }
         if (builder.IsEmpty)
@@ -202,7 +205,8 @@ public class WorldChunk : MonoBehaviour
                 if (height < -0.8f)
                     continue;
                 WorldMap.Sample s = map.At(x, z);
-                if (s.radius < map.villageRadius + 3f || s.radius > map.limitRadius || s.border < 6f || s.site < 17f || s.camp < 8.5f)
+                if (s.radius < map.villageRadius + 3f || s.radius > map.limitRadius || s.border < 6f || s.site < 17f || s.camp < 8.5f
+                    || NearSouvenir(x, z))
                     continue;
 
                 GameObject[] list = pick(biomes[s.biome], s, slope, x, z);
@@ -210,18 +214,18 @@ public class WorldChunk : MonoBehaviour
                     continue;
                 GameObject prefab = list[random.Next(list.Length)];
                 float scale = Mathf.Lerp(minScale, maxScale, (float)random.NextDouble());
-                AddProp(prefab, new Vector3(lx, height - 0.04f, lz), (float)random.NextDouble() * 360f, scale, obstacle);
+                AddProp(prefab, s.biome, new Vector3(lx, height - 0.04f, lz), (float)random.NextDouble() * 360f, scale, obstacle);
             }
         }
     }
 
-    private void AddProp(GameObject prefab, Vector3 position, float angle, float scale, float obstacle)
+    private void AddProp(GameObject prefab, int land, Vector3 position, float angle, float scale, float obstacle)
     {
         if (prefab == null)
             return;
         Mesh mesh = prefab.GetComponent<MeshFilter>().sharedMesh;
-        if (!props.TryGetValue(prefab, out List<CombineInstance> batch))
-            props[prefab] = batch = new List<CombineInstance>();
+        if (!props.TryGetValue((prefab, land), out List<CombineInstance> batch))
+            props[(prefab, land)] = batch = new List<CombineInstance>();
         batch.Add(new CombineInstance
         {
             mesh = mesh,
@@ -247,23 +251,94 @@ public class WorldChunk : MonoBehaviour
 
     private void CombineProps()
     {
-        foreach (KeyValuePair<GameObject, List<CombineInstance>> entry in props)
+        foreach (KeyValuePair<(GameObject prefab, int land), List<CombineInstance>> entry in props)
         {
-            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.CombineMeshes(entry.Value.ToArray(), true, true);
-            meshes.Add(mesh);
-
-            var holder = new GameObject(entry.Key.name + "_Batch");
-            holder.transform.SetParent(transform, false);
-            holder.AddComponent<MeshFilter>().sharedMesh = mesh;
-            holder.AddComponent<MeshRenderer>().sharedMaterial = entry.Key.GetComponent<MeshRenderer>().sharedMaterial;
-            foreach (BiomeProfile biome in biomes)
-            {
-                if (System.Array.IndexOf(biome.twigs, entry.Key) >= 0 && !details.Contains(holder))
-                    details.Add(holder);
-            }
+            GameObject prefab = entry.Key.prefab;
+            MeshRenderer view = Combine(prefab.name + "_Batch", entry.Value,
+                WorldPalette.Tinted(prefab.GetComponent<MeshRenderer>().sharedMaterial, entry.Key.land));
+            if (System.Array.IndexOf(biomes[entry.Key.land].twigs, prefab) >= 0)
+                details.Add(view.gameObject);
         }
         props.Clear();
+
+        if (flora.Count > 0)
+        {
+            MeshRenderer view = Combine("Flora", flora, WorldFlora.Material);
+            view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            details.Add(view.gameObject);
+        }
+        flora.Clear();
+    }
+
+    private MeshRenderer Combine(string title, List<CombineInstance> parts, Material material)
+    {
+        var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.CombineMeshes(parts.ToArray(), true, true);
+        meshes.Add(mesh);
+
+        var holder = new GameObject(title);
+        holder.transform.SetParent(transform, false);
+        holder.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var view = holder.AddComponent<MeshRenderer>();
+        view.sharedMaterial = material;
+        return view;
+    }
+
+    /// <summary>Petites plantes propres à chaque terre, en bouquets. Une terre au Cœur ranimé en porte deux fois plus.</summary>
+    private void GrowFlora(System.Random random)
+    {
+        const int step = 2;
+        for (int cx = 0; cx < size; cx += step)
+        {
+            for (int cz = 0; cz < size; cz += step)
+            {
+                // Tous les tirages d'abord : ranimer un Cœur ajoute des plantes sans déplacer les autres.
+                float lx = cx + (float)random.NextDouble() * step, lz = cz + (float)random.NextDouble() * step;
+                double chance = random.NextDouble(), kind = random.NextDouble();
+                float angle = (float)random.NextDouble() * 360f, scale = Mathf.Lerp(0.75f, 1.35f, (float)random.NextDouble());
+
+                float x = origin.x + lx, z = origin.y + lz, height = HeightAt(lx, lz, out float slope);
+                WorldMap.Sample s = map.At(x, z);
+                if (height < -0.7f || slope > 0.8f || s.trail < 2.8f || s.site < 17f || s.camp < 8f || s.border < 7f
+                    || s.radius < map.villageRadius + 2f || s.radius > map.limitRadius)
+                    continue;
+
+                float cluster = Mathf.SmoothStep(0f, 1f, (map.Noise(0, x, z, 0.09f) - 0.3f) / 0.35f);
+                bool awake = Story.Of(biomes[s.biome].type).HeartAwake;
+                if (chance > (0.08f + cluster * 0.42f) * (awake ? 2f : 1f))
+                    continue;
+                flora.Add(new CombineInstance
+                {
+                    mesh = WorldFlora.Pick(s.biome, height, kind),
+                    transform = Matrix4x4.TRS(new Vector3(lx, height - 0.03f, lz), Quaternion.Euler(0f, angle, 0f), Vector3.one * scale)
+                });
+            }
+        }
+    }
+
+    /// <summary>Oiseaux et papillons, là où il y a de la place. Ils reviennent en nombre quand le Cœur bat.</summary>
+    private void ReleaseCritters(System.Random random)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            float lx = 3f + (float)random.NextDouble() * (size - 6f), lz = 3f + (float)random.NextDouble() * (size - 6f);
+            double chance = random.NextDouble();
+            int variant = random.Next();
+            WorldMap.Sample s = map.At(origin.x + lx, origin.y + lz);
+            float height = HeightAt(lx, lz, out float slope);
+            if (chance > (Story.Of(biomes[s.biome].type).HeartAwake ? 0.85f : 0.5f) || height < 0f || slope > 0.6f || s.border < 14f
+                || s.site < 20f || s.camp < 16f || s.radius < map.villageRadius + 6f || s.radius > map.limitRadius - 6f)
+                continue;
+            var group = new GameObject(i == 0 ? "Oiseaux" : "Papillons");
+            group.transform.SetParent(transform, false);
+            group.transform.localPosition = new Vector3(lx, height, lz);
+            group.AddComponent<Critters>().Release(s.biome, i == 0, new System.Random(variant), p =>
+            {
+                Vector3 local = p - transform.position;
+                return HeightAt(Mathf.Clamp(local.x, 0f, size - 0.01f), Mathf.Clamp(local.z, 0f, size - 0.01f), out _);
+            });
+            details.Add(group);
+        }
     }
 
     /// <summary>Les herbes, trop petites pour se voir de loin, ne sont dessinées que près du joueur.</summary>
@@ -282,6 +357,11 @@ public class WorldChunk : MonoBehaviour
         {
             if (marker != null && Contains(m.position))
                 Instantiate(marker, m.position, Quaternion.Euler(0f, m.angle, 0f), transform);
+        }
+        foreach (WorldMap.Souvenir souvenir in map.souvenirs)
+        {
+            if (Contains(souvenir.position))
+                Souvenir.Place(transform, souvenir, Story.Of(biomes[souvenir.biome].type));
         }
         foreach (WorldMap.Camp camp in map.camps)
         {
@@ -371,6 +451,17 @@ public class WorldChunk : MonoBehaviour
 
     private bool Contains(Vector3 p) =>
         Mathf.FloorToInt(p.x / size) == Coord.x && Mathf.FloorToInt(p.z / size) == Coord.y;
+
+    private bool NearSouvenir(float x, float z)
+    {
+        foreach (WorldMap.Souvenir souvenir in map.souvenirs)
+        {
+            float dx = souvenir.position.x - x, dz = souvenir.position.z - z;
+            if (dx * dx + dz * dz < 16f)
+                return true;
+        }
+        return false;
+    }
 
     private BiomeProfile BiomeOf(BiomeProfile.BiomeType type) => System.Array.Find(biomes, b => b.type == type);
 

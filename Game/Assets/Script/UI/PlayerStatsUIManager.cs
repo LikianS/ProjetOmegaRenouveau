@@ -68,7 +68,8 @@ public class PlayerStatsUIManager : MonoBehaviour
                                $"Vitesse : {stats.movementSpeed:0.##}\n" +
                                $"Succès : {stats.achievement}\n" +
                                $"Or : {stats.gold}\n" +
-                               $"Énergie mentale : {Mind.Energy}{(Mind.Tired ? " (fatigué)" : "")}" +
+                               $"Énergie mentale : {Mind.Energy}{(Mind.Tired ? " (fatigué)" : "")}\n" +
+                               $"Souvenirs : {GameProgress.Data.souvenirs.Count} / {Souvenir.Count}" +
                                string.Concat(Story.Lands.Where(l => l.HeartAwake).Select(l => $"\n<size=75%><color=#FFD166>{l.gift}</color></size>"));
 
         WeaponStats weapon = playerStats.equippedWeapon;

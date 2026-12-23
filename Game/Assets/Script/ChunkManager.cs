@@ -83,6 +83,7 @@ public class ChunkManager : MonoBehaviour
         navMesh = new NavMeshData(NavMesh.GetSettingsByID(0).agentTypeID);
         navMeshInstance = NavMesh.AddNavMeshData(navMesh);
         Generate();
+        gameObject.AddComponent<WorldLife>();
     }
 
     /// <summary>Construit le monde de la partie en cours, en remplaçant celui affiché.</summary>
@@ -105,6 +106,7 @@ public class ChunkManager : MonoBehaviour
         }
         Map = new WorldMap(seed, villageRadius, Sites());
 
+        WorldPalette.ShowLands(biomes);
         horizon = new GameObject("Horizon").AddComponent<WorldHorizon>();
         horizon.transform.SetParent(transform, false);
         horizon.Build(Map, biomes, chunkSize, terrainMaterial);

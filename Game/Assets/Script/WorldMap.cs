@@ -24,6 +24,8 @@ public class WorldMap
     private const float WallHalfWidth = 13f;
     private const float FieldStep = 2f;
 
+    public const int SouvenirsPerLand = 3;
+
     private const int Water = 0, Fire = 1, Earth = 2, Air = 3;
 
     /// <summary>Clairière gardée, avec un coffre, au bout d'un sentier secondaire.</summary>
@@ -38,6 +40,17 @@ public class WorldMap
     {
         public Vector3 position;
         public float angle;
+    }
+
+    /// <summary>Objet de la vraie vie, égaré à l'écart d'un sentier.</summary>
+    public struct Souvenir
+    {
+        public Vector3 position;
+        public float angle;
+        public int biome;
+
+        /// <summary>Rang dans sa terre, de 0 à 2.</summary>
+        public int rank;
     }
 
     public struct Sample
@@ -61,6 +74,7 @@ public class WorldMap
     public readonly List<DungeonSite> sites;
     public readonly List<Camp> camps = new List<Camp>();
     public readonly List<Marker> markers = new List<Marker>();
+    public readonly List<Souvenir> souvenirs = new List<Souvenir>();
 
     private readonly Vector2[] noiseOffsets = new Vector2[16];
     private readonly List<List<Vector3>> trails = new List<List<Vector3>>();
@@ -92,6 +106,7 @@ public class WorldMap
         PlaceCamps(random);
         PaintTrails();
         PlaceMarkers();
+        PlaceSouvenirs();
     }
 
     // ---------------------------------------------------------------- Lecture
@@ -435,6 +450,62 @@ public class WorldMap
                 markers.Add(new Marker { position = p, angle = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg });
             }
         }
+    }
+
+    /// <summary>Trois par terre, à quelques pas d'un sentier d'où l'on peut marcher tout droit jusqu'à eux.</summary>
+    private void PlaceSouvenirs()
+    {
+        System.Random random = RandomFor(0, 0, 5);
+        List<Vector3> main = trails.SelectMany(t => t.Zip(t.Skip(1), (a, b) => a)).ToList();
+        for (int biome = 0; biome < 4; biome++)
+        {
+            int placed = 0;
+            // Bien répartis d'abord ; si la terre est trop accidentée, on accepte de les rapprocher.
+            for (int attempt = 0; attempt < 4000 && placed < SouvenirsPerLand; attempt++)
+            {
+                int i = random.Next(main.Count - 1);
+                Vector3 from = main[i], along = Flat3(main[i + 1] - from).normalized;
+                float side = random.Next(2) == 0 ? 1f : -1f, distance = Range(random, 8f, 14f), spacing = Mathf.Lerp(60f, 12f, attempt / 3000f);
+                Vector3 step = Vector3.Cross(Vector3.up, along) * side, p = from + step * distance;
+                if (biome != At(p.x, p.z).biome || !CanHoldSouvenir(from, step, distance)
+                    || souvenirs.Any(s => Distance(p.x, p.z, s.position) < spacing))
+                    continue;
+
+                p.y = At(p.x, p.z).height;
+                souvenirs.Add(new Souvenir
+                {
+                    position = p, biome = biome, rank = placed++,
+                    angle = Mathf.Atan2(-step.x, -step.z) * Mathf.Rad2Deg + Range(random, -35f, 35f)
+                });
+            }
+        }
+    }
+
+    private bool CanHoldSouvenir(Vector3 from, Vector3 step, float distance)
+    {
+        Vector3 p = from + step * distance;
+        Sample end = At(p.x, p.z);
+        if (end.trail < 7f || end.border < WallHalfWidth + 3f || end.site < SiteRadius + 8f || end.camp < CampRadius + 8f
+            || end.radius < villageRadius + 18f || end.radius > limitRadius - 8f)
+            return false;
+
+        // Un sol assez plat pour poser un meuble…
+        for (int i = 0; i < 8; i++)
+        {
+            float h = At(p.x + Mathf.Cos(i * Mathf.PI / 4f) * 2f, p.z + Mathf.Sin(i * Mathf.PI / 4f) * 2f).height;
+            if (Mathf.Abs(h - end.height) > 0.8f)
+                return false;
+        }
+        // … et un accès sans falaise, ni eau, ni lave, ni vide.
+        float last = At(from.x, from.z).height;
+        for (float d = 1f; d <= distance; d++)
+        {
+            float h = At(from.x + step.x * d, from.z + step.z * d).height;
+            if (h < DryLevel + 0.5f || Mathf.Abs(h - last) > 0.6f)
+                return false;
+            last = h;
+        }
+        return true;
     }
 
     // ---------------------------------------------------------------- Outils

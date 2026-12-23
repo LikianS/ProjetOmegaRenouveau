@@ -8,7 +8,7 @@ using UnityEngine;
 public static class Mind
 {
     public const int Max = 100;
-    public const int Seal = 5, Heart = 8, Friend = 1, Village = 4, Tidying = 5, Meal = 3, Call = 6, Defeat = -3;
+    public const int Seal = 5, Heart = 8, Friend = 1, Village = 4, Tidying = 5, Meal = 3, Call = 6, Memory = 1, AllMemories = 3, Defeat = -3;
 
     /// <summary>Temps de jeu qui éloigne autant de la vraie vie qu'un donjon.</summary>
     private const float SecondsPerDrift = 1800f;

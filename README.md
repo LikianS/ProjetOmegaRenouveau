@@ -39,6 +39,10 @@ Un repère mène au prochain but ; entrer dans une autre terre le change. Chaque
 - Joie : endurance récupérée 25 % plus vite
 - Stress : compétence prête 25 % plus tôt
 
+Chaque terre a son sol (`WorldGround.shader`), ses plantes (`WorldFlora`), ses oiseaux et papillons (`Critters`) et son air (`WorldLife`). Ranimer son Cœur la fait refleurir.
+
+**Souvenirs** : douze objets de la vraie maison, trois par terre, attendent près des sentiers sous une lueur. S'en approcher rend un peu d'énergie mentale, et davantage quand une terre est complète (`Souvenir`). Tab en donne le compte.
+
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 
 ## Ouvrir le projet

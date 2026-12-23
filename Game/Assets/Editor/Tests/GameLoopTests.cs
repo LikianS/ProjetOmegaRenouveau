@@ -684,6 +684,91 @@ public class GameLoopTests
         Assert.AreEqual(world.seed, SaveManager.LoadGame().progress.worldSeed);
     }
 
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_SouvenirsAreFoundOnceAndKept() => Flatten(SouvenirSteps());
+
+    private IEnumerator SouvenirSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var world = Object.FindAnyObjectByType<ChunkManager>();
+        List<WorldMap.Souvenir> spots = world.Map.souvenirs.Where(s => s.biome == 2).ToList();
+        int energy = Mind.Energy;
+        for (int i = 0; i < spots.Count; i++)
+        {
+            Vector3 front = Quaternion.Euler(0f, spots[i].angle, 0f) * Vector3.forward;
+            MovePlayer(spots[i].position + front * 6f + Vector3.up * 1.3f);
+            Souvenir Near() => Object.FindObjectsByType<Souvenir>(FindObjectsSortMode.None)
+                .FirstOrDefault(s => (s.transform.position - spots[i].position).magnitude < 0.1f);
+            yield return Until(() => Near() != null, "souvenir posé");
+            yield return Wait(0.3f);
+            Assert.IsFalse(Near().Found, "il faut s'approcher");
+            MovePlayer(spots[i].position + front * 2.5f + Vector3.up * 1.3f);
+            yield return Until(() => Near().Found, "souvenir retrouvé");
+        }
+        int gain = 3 * Mind.Memory + Mind.AllMemories;
+        Assert.AreEqual(energy + gain, Mind.Energy);
+        Assert.AreEqual(3, SaveManager.LoadGame().progress.souvenirs.Count);
+
+        // Au retour, ils sont toujours là, et ne rapportent plus rien.
+        yield return Travel(House);
+        yield return Travel(World);
+        MovePlayer(spots[2].position + Vector3.forward * 2.5f + Vector3.up * 1.3f);
+        yield return Wait(1f);
+        Assert.AreEqual(3, GameProgress.Data.souvenirs.Count);
+        Assert.AreEqual(energy + gain, Mind.Energy);
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator World_LandsAreAlive() => Flatten(LifeSteps());
+
+    private IEnumerator LifeSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        var world = Object.FindAnyObjectByType<ChunkManager>();
+        Assert.IsTrue(world.terrainMaterial.shader.isSupported && Resources.Load<Material>("Flore").shader.isSupported, "shaders utilisables");
+        var life = world.GetComponent<WorldLife>();
+        int Plants() => Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(m => m.name == "Flora").Sum(m => m.sharedMesh.vertexCount);
+
+        // Chaque terre a son air et ses plantes.
+        for (int land = 0; land < 4; land++)
+        {
+            MovePlayer(world.Map.souvenirs.First(s => s.biome == land).position + Vector3.right * 4f + Vector3.up * 2f);
+            yield return Until(() => life.Current == land && Get<List<Vector2Int>>(world, "pendingChunks").Count == 0, $"air de la terre {land}");
+            Assert.Greater(Plants(), 0, $"plantes de la terre {land}");
+        }
+
+        // Les oiseaux s'envolent à l'approche du héros.
+        Critters flock = null;
+        foreach (WorldMap.Souvenir spot in world.Map.souvenirs)
+        {
+            MovePlayer(spot.position + Vector3.right * 4f + Vector3.up * 2f);
+            yield return Wait(0.3f);
+            yield return Until(() => Get<List<Vector2Int>>(world, "pendingChunks").Count == 0, "zones chargées");
+            flock = Object.FindObjectsByType<Critters>(FindObjectsSortMode.None).FirstOrDefault(c => c.name == "Oiseaux" && !c.Startled);
+            if (flock != null)
+                break;
+        }
+        Assert.IsNotNull(flock, "des oiseaux quelque part");
+        MovePlayer(flock.transform.position + Vector3.up * 1.3f);
+        yield return Until(() => flock.Startled, "envol", 3f);
+
+        // Un Cœur ranimé fait refleurir sa terre, sans changer le monde.
+        MovePlayer(Vector3.up * 1.3f);
+        yield return Wait(0.3f);
+        world.Generate();
+        yield return null; // l'ancien monde disparaît à la fin de l'image
+        int before = Plants();
+        foreach (Story.Land land in Story.Lands)
+            GameProgress.Data.completedDungeons.Add(land.heart);
+        yield return null;
+        world.Generate();
+        yield return null;
+        Assert.Greater(Plants(), before * 1.3f, "plus de plantes");
+    }
+
     private static void MovePlayer(Vector3 position)
     {
         var body = Object.FindAnyObjectByType<PlayerController>().GetComponent<CharacterController>();

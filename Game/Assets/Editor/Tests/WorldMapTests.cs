@@ -94,6 +94,16 @@ public class WorldMapTests
             Assert.IsTrue(seen[half + Mathf.RoundToInt(camp.position.x), half + Mathf.RoundToInt(camp.position.z)], $"campement {camp.position}");
         Assert.GreaterOrEqual(map.camps.Count, 8, "campements placés");
 
+        // Les souvenirs : trois par terre, tous accessibles, à l'écart des combats.
+        for (int land = 0; land < 4; land++)
+            Assert.AreEqual(WorldMap.SouvenirsPerLand, map.souvenirs.Count(s => s.biome == land), $"souvenirs de la terre {land}");
+        foreach (WorldMap.Souvenir souvenir in map.souvenirs)
+        {
+            Assert.IsTrue(seen[half + Mathf.RoundToInt(souvenir.position.x), half + Mathf.RoundToInt(souvenir.position.z)], $"souvenir {souvenir.position}");
+            Assert.AreEqual(souvenir.biome, map.At(souvenir.position.x, souvenir.position.z).biome);
+            Assert.Greater(map.At(souvenir.position.x, souvenir.position.z).camp, 15f, "loin des campements");
+        }
+
         // On passe d'un biome à l'autre par les cols, pas en escaladant.
         for (int x = -half; x <= half; x++)
             for (int z = -half; z <= half; z++)
@@ -124,5 +134,6 @@ public class WorldMapTests
         }
         Assert.Greater(different, 200);
         CollectionAssert.AreEqual(a.camps.Select(p => p.position), b.camps.Select(p => p.position));
+        CollectionAssert.AreEqual(a.souvenirs.Select(p => p.position), b.souvenirs.Select(p => p.position));
     }
 }

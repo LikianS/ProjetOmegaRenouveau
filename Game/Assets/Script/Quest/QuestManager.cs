@@ -247,12 +247,12 @@ public class QuestManager : MonoBehaviour
         return title + "Reste : " + string.Join(", ", names);
     }
 
-    public void ShowQuestNotification(string message)
+    public void ShowQuestNotification(string message, float seconds = NoticeTime)
     {
         notificationText.text = message;
         SoundManager.Instance.PlayDialogueSound();
         questNotificationPanel.SetActive(true);
-        notice.Show(NoticeTime);
+        notice.Show(seconds);
     }
 
     public void SaveQuestData(SaveData saveData)

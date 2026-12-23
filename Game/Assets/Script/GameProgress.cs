@@ -8,6 +8,10 @@ public class ProgressData
     public List<string> completedRooms = new List<string>();
     public List<string> collectedPickups = new List<string>();
     public string heroClass;
+
+    /// <summary>Souvenirs de la vraie vie retrouvés dans les quatre terres.</summary>
+    public List<string> souvenirs = new List<string>();
+
     public bool prologueRead;
 
     /// <summary>A écouté Kael, qui explique l'aventure.</summary>
