@@ -121,6 +121,7 @@ public class FinalWave : RoomGoal
             GameObject enemy = Instantiate(prefabs[i % prefabs.Length], place, Quaternion.LookRotation(-new Vector3(place.x, 0f, place.z)));
             foreach (ParticleSystem aura in enemy.GetComponentsInChildren<ParticleSystem>(true))
                 aura.gameObject.SetActive(aura.name.Contains(land.biome.ToString()));
+            MonsterLook.Dress(enemy, land.emotion);
             March(enemy);
             if (giant && i == 0)
                 Enlarge(enemy);

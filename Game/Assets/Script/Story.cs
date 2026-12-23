@@ -159,6 +159,9 @@ public static class Story
     /// <summary>Terre à laquelle appartient ce donjon, ou null hors d'un donjon.</summary>
     public static Land LandOf(string dungeon) => Lands.FirstOrDefault(l => l.seal == dungeon || l.heart == dungeon);
 
+    /// <summary>Terre à laquelle appartient une salle, d'après le nom de sa scène ; aucune hors des donjons.</summary>
+    public static Land LandOfRoom(string room) => Lands.FirstOrDefault(l => l.sealRoom == room || l.heartRoom == room);
+
     public static bool IsHeart(string dungeon) => Lands.Any(l => l.heart == dungeon);
 
     /// <summary>Le donjon du Cœur reste fermé tant que le Sceau de sa terre tient.</summary>

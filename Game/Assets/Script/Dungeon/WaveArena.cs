@@ -67,6 +67,7 @@ public class WaveArena : RoomGoal
 
         var guardian = Place(skeletonPrefab, spot).GetComponent<MeleeEnemyController>();
         guardian.name = "Gardien";
+        MonsterLook.Crown(guardian.gameObject);
         guardian.maxHealth = guardianHealth;
         guardian.damage = guardianDamage;
         guardian.meleeAttackRange *= guardianScale;

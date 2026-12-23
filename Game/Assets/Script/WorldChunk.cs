@@ -426,6 +426,7 @@ public class WorldChunk : MonoBehaviour
 
         GameObject enemy = Instantiate(prefab, hit.position, Quaternion.Euler(0f, angle, 0f), transform);
         enemy.name = $"Enemy_{biome.type}_{id}";
+        MonsterLook.Dress(enemy, Story.Of(biome.type).emotion);
         foreach (ParticleSystem aura in enemy.GetComponentsInChildren<ParticleSystem>(true))
         {
             bool matches = aura.name.Contains(biome.type.ToString());

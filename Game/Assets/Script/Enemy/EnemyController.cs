@@ -601,6 +601,7 @@ public class EnemyController : MonoBehaviour
 
             case EnemyState.Stunned:
                 agent.isStopped = true;
+                animator.SetBool(animIDIsMoving, false); // sonné : il ne marche plus sur place
                 animator.SetTrigger(animIDIsStunned);
                 break;
 

@@ -57,6 +57,8 @@ Au marché, Gauche et Droite passent d'une arme à l'autre chez un même marchan
 
 Les trois héros, les douze habitants et les nouvelles armes ont été retravaillés dans Blender à partir des modèles KayKit (CC0). Le fichier source est `Blender/Personnages.blend` ; le jeu lit les FBX de `Game/Assets/Personnages`, qui partagent le squelette KayKit et une seule texture-palette.
 
+Les monstres prennent le visage de la terre où ils vivent : braise pour la Colère, larmes pour la Tristesse, fleurs trop souriantes pour la Joie, horloges pour le Stress. Le gardien d'arène porte une couronne. Le composant `MonsterLook` des préfabriqués `Assets/Prefabs/Enemy` choisit le modèle ; dans un donjon, il suit l'émotion de la salle.
+
 Ces règles sont dans `Story.cs`, `Mind.cs`, `GameClock.cs` et `FinalWave.cs`, dans `Game/Assets/Script`.
 
 ## Ouvrir le projet
