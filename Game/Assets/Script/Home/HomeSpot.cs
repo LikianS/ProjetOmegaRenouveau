@@ -9,6 +9,7 @@ public class HomeSpot : MonoBehaviour
     public bool isBed;
     [Tooltip("Porte d'entrée : elle ne s'ouvre qu'une fois la vague finale repoussée")]
     public bool isFrontDoor;
+    public bool isPhone;
 
     [Tooltip("Pas à franchir dans la vraie vie pour que ces pensées changent, 0 si elles ne changent jamais")]
     public int changesAtStep;
@@ -16,8 +17,16 @@ public class HomeSpot : MonoBehaviour
 
     private int next;
 
+    /// <summary>Ce que l'invite propose en ce moment.</summary>
+    public string Action => isPhone && FamilyCall.Ringing ? $"répondre à {FamilyCall.Caller}" : action;
+
     public void Use()
     {
+        if (isPhone && FamilyCall.Ringing)
+        {
+            HomeLife.Instance.TakeCall();
+            return;
+        }
         if (isBed)
         {
             HomeLife.Instance.Rest();

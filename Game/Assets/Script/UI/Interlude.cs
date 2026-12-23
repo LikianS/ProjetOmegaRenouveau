@@ -3,23 +3,17 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Quelques phrases plein écran, au début et à la fin : la voix de celui qui joue au Refuge.</summary>
+/// <summary>Quelques phrases plein écran, à la fin : la voix de celui qui joue au Refuge.</summary>
 public class Interlude : MonoBehaviour
 {
-    public static readonly string[] Prologue =
-    {
-        "Ça fait des semaines que je ne suis pas sorti.\nLes volets sont fermés.\nLe téléphone sonne, puis ne sonne plus.",
-        "Alors je retourne au Refuge.\nLà-bas, j'ai une mère, une sœur, un village entier.\nLà-bas, quelqu'un compte sur moi.",
-        "Une vague de monstres s'y prépare, et je n'ai rien d'un guerrier.\nMais ici non plus,\nje ne pourrai pas me cacher toujours."
-    };
-
     /// <summary>La porte d'entrée s'ouvre enfin. La dernière phrase dépend du chemin parcouru.</summary>
     public static string[] Epilogue => new[]
     {
         "La poignée est froide.\nMa main tremble un peu.",
         "Dehors il y a du vent, du bruit, des gens.\nPersonne ne me regarde de travers.",
         Mind.Energy >= 75
-            ? "J'ai marché jusqu'au parc.\nDimanche, je déjeune chez maman."
+            ? "J'ai marché jusqu'au parc.\n" + (GameProgress.Data.callsAnswered >= 3
+                ? "Dimanche, je déjeune chez maman." : "En rentrant, j'appellerai maman. C'est mon tour.")
             : "J'ai marché jusqu'au coin de la rue.\nC'est peu. Demain, j'irai un peu plus loin.",
         "Le Refuge sera toujours là.\nMoi aussi.\n\nMerci d'avoir joué."
     };

@@ -190,13 +190,11 @@ public class MenuAdditiveManager : MonoBehaviour
         }
         if (!GameProgress.Data.prologueRead && GameProgress.Data.completedDungeons.Count == 0 && FindAnyObjectByType<PlayerController>() != null)
         {
-            Interlude.Open(Interlude.Prologue, false, () =>
-            {
-                GameProgress.Data.prologueRead = true;
-                if (GameManager.Instance != null)
-                    GameManager.Instance.SaveGame();
-                OnPlayButton();
-            });
+            // L'histoire commence dans la chambre : c'est elle qui raconte.
+            closing = true;
+            GameProgress.Data.prologueRead = true;
+            GameFlow.Opening = true;
+            ScreenFader.FadeAndLoadScene(WayHome.Scene, 1f);
             return;
         }
         closing = true;

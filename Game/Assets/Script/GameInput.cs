@@ -21,6 +21,10 @@ public static class GameInput
     public static bool SkillPressed => Pad(p => p.leftShoulder) || Pressed(Key.C);
     public static string SkillLabel => Gamepad.current != null ? "LB" : "C";
 
+    /// <summary>Rentrer chez soi, à maintenir : Select, ou H.</summary>
+    public static bool HomeHeld => Gamepad.current != null && Gamepad.current.selectButton.isPressed || Held(Key.H);
+    public static string HomeLabel => Gamepad.current != null ? "Select" : "H";
+
     public static bool LeftPressed => Pad(p => p.dpad.left) || Pad(p => p.leftStick.left) || Pressed(Key.LeftArrow) || Pressed(Key.A);
     public static bool RightPressed => Pad(p => p.dpad.right) || Pad(p => p.leftStick.right) || Pressed(Key.RightArrow) || Pressed(Key.D);
 

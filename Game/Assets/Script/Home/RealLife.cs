@@ -104,6 +104,6 @@ public class RealLife : MonoBehaviour
         sky.SetPropertyBlock(skyColor);
         sunbeam.color = sunUp ? Color.Lerp(Dawn, new Color(1f, 0.93f, 0.78f), day) : new Color(0.5f, 0.62f, 1f);
         sunbeam.intensity = Opening * (sunUp ? dayIntensity : nightIntensity);
-        unread.SetActive(Shown < 2 && Time.time % 2f < 0.5f);
+        unread.SetActive(FamilyCall.Ringing ? Time.time % 0.3f < 0.15f : Shown < 2 && Time.time % 2f < 0.5f);
     }
 }

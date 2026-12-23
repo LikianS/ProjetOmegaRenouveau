@@ -60,12 +60,39 @@ public class PauseMenuManager : MonoBehaviour
             pauseMenuButtons[2].onClick.AddListener(OnSoundButton);
             pauseMenuButtons[3].onClick.AddListener(OnSaveButton);
             pauseMenuButtons[4].onClick.AddListener(OnQuitButton);
+            if (WayHome.Allowed)
+                AddWayHome();
         }
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[0] != null && UnityEngine.EventSystems.EventSystem.current != null)
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(pauseMenuButtons[0].gameObject);
 
         Time.timeScale = 0f;
+    }
+
+    /// <summary>Bouton « Rentrer chez moi », avant « Quitter », tant que le héros n'est pas chez lui.</summary>
+    private void AddWayHome()
+    {
+        var quit = (RectTransform)pauseMenuButtons[4].transform;
+        float step = ((RectTransform)pauseMenuButtons[3].transform).anchoredPosition.y - quit.anchoredPosition.y;
+        Button home = Instantiate(pauseMenuButtons[4], quit.parent);
+        home.name = "Rentrer";
+        home.onClick = new Button.ButtonClickedEvent();
+        home.onClick.AddListener(OnHomeButton);
+        home.GetComponentInChildren<TMP_Text>().text = "Rentrer chez moi";
+        pauseMenuButtons.Insert(4, home);
+        quit.anchoredPosition += Vector2.down * step;
+        ((RectTransform)pauseMenuPanel.transform).sizeDelta += Vector2.up * step;
+        foreach (Button button in pauseMenuButtons)
+            ((RectTransform)button.transform).anchoredPosition += Vector2.up * step * 0.5f;
+    }
+
+    public void OnHomeButton()
+    {
+        if (closing)
+            return;
+        ResumeGame();
+        WayHome.Go();
     }
 
     private void OnEnable()

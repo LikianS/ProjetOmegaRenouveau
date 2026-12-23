@@ -37,6 +37,7 @@ public class HomeLife : MonoBehaviour
 
     private PlayerStats stats;
     private Canvas canvas;
+    private readonly List<GameObject> counters = new List<GameObject>();
     private TextMeshProUGUI progressText, pointsText, thoughtText, mindText;
     private Image fill, mindFill;
     private CanvasGroup thought;
@@ -51,7 +52,14 @@ public class HomeLife : MonoBehaviour
     private static float Progress => 1f - AchievementPickup.Remaining / (float)Mathf.Max(1, AchievementPickup.Total);
     private static int CurrentMilestone => AchievementPickup.Remaining == 0 ? 4 : Mathf.FloorToInt(Progress * 4f);
 
-    private void Awake() => Instance = this;
+    /// <summary>Table de chevet où le téléphone est posé.</summary>
+    public Collider Phone { get; private set; }
+
+    private void Awake()
+    {
+        Instance = this;
+        Phone = FindObjectsByType<HomeSpot>(FindObjectsSortMode.None).First(s => s.isPhone).GetComponent<Collider>();
+    }
 
     private void OnDestroy()
     {
@@ -69,13 +77,22 @@ public class HomeLife : MonoBehaviour
         OpenDoors(false);
         GameProgress.Data.homeTidied = milestone == 4;
         realLife.Show(GameProgress.Data.stepsTaken);
+        if (GameFlow.Opening)
+        {
+            GameFlow.Opening = false;
+            StartCoroutine(Open());
+            return;
+        }
         var thoughts = new List<string> { FirstThought() };
         AddNewSteps(thoughts);
         if (Mind.Blur == 2)
             thoughts.Add("De l'herbe, dans ma chambre ? Et cette musique... Elle vient de derrière le mur.");
         if (Mind.Tired)
             thoughts.Add("Mes yeux brûlent. Je devrais dormir un peu avant d'y retourner.");
+        if (!string.IsNullOrEmpty(GameProgress.Data.voicemail))
+            thoughts.Insert(1, TakeVoicemail());
         Think(thoughts, 7f);
+        WayHome.ByChoice = false;
         GameFlow.Defeated = false;
     }
 
@@ -86,15 +103,68 @@ public class HomeLife : MonoBehaviour
             return GameFlow.LostWave
                 ? "La vague a tout emporté. Et pourtant Kael a dit : « Demain est une autre chance. »"
                 : "Je suis tombé. Ce n'est pas grave. On se relève, là-bas. Ici aussi.";
+        if (FamilyCall.Ringing)
+            return $"Le téléphone sonne encore. C'est {FamilyCall.Caller}.";
         if (Story.DoorReady)
             return "Le Refuge a tenu bon. Il n'y a plus de vague. Juste la porte d'entrée.";
 
         Story.Land heart = GameFlow.ReturningFrom != null ? Story.LandOf(GameFlow.ReturningFrom) : null;
         if (heart != null)
             return heart.heart == GameFlow.ReturningFrom ? heart.thought : "Un Sceau a cédé là-bas. Ici aussi, quelque chose se desserre.";
+        if (WayHome.ByChoice)
+            return "Je suis rentré. Rien ne m'y obligeait. C'est nouveau.";
         if (milestone == 4)
             return "Quel calme... Un dernier coup d'œil, et je retourne au Refuge.";
         return Milestones[milestone];
+    }
+
+    /// <summary>
+    /// Le début de l'histoire, sans rien expliquer : une chambre fermée, un téléphone qui sonne puis se tait,
+    /// et un écran où quelqu'un l'attend.
+    /// </summary>
+    private IEnumerator Open()
+    {
+        foreach (GameObject panel in counters)
+            panel.SetActive(false);
+        yield return new WaitForSeconds(1.5f);
+        FamilyCall.Instance.RingForOpening();
+        Think("...", 2f);
+        yield return new WaitWhile(() => FamilyCall.Ringing);
+        yield return new WaitForSeconds(1.5f);
+        Think(new List<string> { "Demain. Je rappellerai demain.", "Au Refuge, ils doivent se demander où je suis." }, 5f);
+    }
+
+    /// <summary>Au téléphone : la touche d'interaction fait avancer la conversation, et rien d'autre.</summary>
+    public bool Talking { get; private set; }
+    private bool nextLine;
+
+    public void NextLine() => nextLine = true;
+
+    /// <summary>Décroche le téléphone.</summary>
+    public void TakeCall()
+    {
+        if (FamilyCall.Instance.IsOpening)
+        {
+            Think("Je regarde l'écran jusqu'à ce qu'il s'éteigne.");
+            return;
+        }
+        var thoughts = new List<string>(FamilyCall.Instance.Answer());
+        SoundManager.Instance.PlayUIOpen();
+        AddNewSteps(thoughts);
+        Think(thoughts, 5f);
+        Talking = true;
+        if (GameManager.Instance != null)
+            GameManager.Instance.SaveGame();
+    }
+
+    /// <summary>Le téléphone s'est tu avant qu'il décroche, alors qu'il était là.</summary>
+    public void HearVoicemail() => Think(TakeVoicemail(), 7f);
+
+    private static string TakeVoicemail()
+    {
+        string message = GameProgress.Data.voicemail;
+        GameProgress.Data.voicemail = null;
+        return message;
     }
 
     /// <summary>La fin de l'histoire : ouvrir la porte et sortir.</summary>
@@ -131,6 +201,9 @@ public class HomeLife : MonoBehaviour
         UIKit.Place(mindBack, Vector2.one * 0.5f, new Vector2(0f, -20f), new Vector2(390f, 24f));
         mindFill = UIKit.Image(mindBack.transform, "Fill", null, new Color(0.45f, 0.75f, 0.95f));
         UIKit.Stretch(mindFill, 3f);
+
+        counters.Add(panel.gameObject);
+        counters.Add(mind.gameObject);
 
         Image bubble = UIKit.Image(root, "Thought", UITheme.Get.panel, Color.white);
         UIKit.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1150f, 130f));
@@ -228,6 +301,7 @@ public class HomeLife : MonoBehaviour
                 RevealStepOf(text);
         }
         awaited = texts.ToList();
+        Talking = false;
         thinking = StartCoroutine(ThinkRoutine(texts, duration));
     }
 
@@ -239,11 +313,14 @@ public class HomeLife : MonoBehaviour
             RevealStepOf(text);
             for (; thought.alpha < 1f; thought.alpha += Time.deltaTime * 4f)
                 yield return null;
-            yield return new WaitForSeconds(duration);
+            nextLine = false;
+            for (float t = 0f; t < duration && !nextLine; t += Time.deltaTime)
+                yield return null;
             for (; thought.alpha > 0f; thought.alpha -= Time.deltaTime * 2f)
                 yield return null;
         }
         thinking = null;
+        Talking = false;
     }
 
     private void RevealStepOf(string text)

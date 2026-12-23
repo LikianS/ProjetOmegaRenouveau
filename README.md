@@ -15,6 +15,7 @@ Une vague de monstres s'y prépare. Repousser cette vague l'aidera à ouvrir une
 - **Énergie mentale** : les réussites la font monter et déclenchent de petits pas dans la vraie vie. Trois donjons, ou une heure et demie de jeu, sans dormir : la fatigue ralentit tout. Huit heures loin du jeu reposent autant qu'une nuit.
 - **Les pas se voient** : volets ouverts, téléphone rallumé, repas chaud, photo de famille, pain. Chacun change la maison (`RealLife`).
 - **Les deux mondes se mélangent** : chaque donjon, ou chaque demi-heure de jeu, sans dormir fait passer des choses d'un monde à l'autre, en trois degrés (`Blur`, objet « Autre monde » des deux scènes). Dormir remet tout en place.
+- **Rentrer ou rester** : maintenir H (Select à la manette) ramène chez soi à tout moment, sauf pendant la vague finale ; un donjon quitté est à refaire. De 8 h à 23 h, la famille appelle cinq fois au cours de l'aventure, et il faut rentrer pour décrocher. Un appel manqué est perdu (`FamilyCall`, `WayHome`).
 - **Heure réelle** : le soleil du Refuge suit l'horloge de l'ordinateur, et Mira sert le repas de 12 h à 14 h et de 19 h à 22 h.
 
 ### Les quatre Cœurs

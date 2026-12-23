@@ -126,19 +126,31 @@ public class GameLoopTests
 
     private IEnumerator StartGame()
     {
+        string scene = SceneManager.GetActiveScene().name;
         yield return Press(Key.Enter);
         if (HeroSelect.IsOpen)
             yield return Press(Key.Enter); // première partie : valide le chevalier
-        yield return ReadPrologue();
+        yield return LeaveOpening(scene);
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
     }
 
-    private IEnumerator ReadPrologue()
+    /// <summary>Une nouvelle partie commence dans la chambre : on rejoint la scène à tester.</summary>
+    private IEnumerator LeaveOpening(string scene)
+    {
+        if (!GameFlow.Opening)
+            yield break;
+        yield return Until(() => SceneManager.GetActiveScene().name == House && !ScreenFader.IsFading, "début dans la chambre");
+        ScreenFader.FadeAndLoadScene(scene, 0.05f);
+        yield return Until(() => SceneManager.GetActiveScene().name == scene && !ScreenFader.IsFading, "départ de la chambre");
+        yield return Wait(0.3f);
+    }
+
+    private IEnumerator ReadInterlude()
     {
         for (int page = 0; page < 5 && Interlude.IsOpen; page++)
             yield return Press(Key.Enter);
-        Assert.IsFalse(Interlude.IsOpen, "le prologue se termine");
+        Assert.IsFalse(Interlude.IsOpen, "l'épilogue se termine");
     }
 
     /// <summary>Change de scène comme en jeu, puis referme le menu que GameStartup rouvre éventuellement.</summary>
@@ -756,7 +768,7 @@ public class GameLoopTests
         Assert.IsTrue(HomeLife.Instance.doors.All(d => !d.activeSelf), "la chambre est ouverte");
         Object.FindObjectsByType<HomeSpot>(FindObjectsSortMode.None).Single(h => h.isFrontDoor).Use();
         yield return null;
-        yield return ReadPrologue();
+        yield return ReadInterlude();
         Assert.IsTrue(SaveManager.LoadGame().progress.wentOutside);
         Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
         Assert.AreEqual(13 * 100 + Rooms.Length * GameProgress.DungeonGold, Stats.baseStats.gold, "or total des donjons");
@@ -854,6 +866,7 @@ public class GameLoopTests
         yield return null;
         FinalWave wave = FinalWave.Running;
         Assert.AreEqual(FinalWave.StartingCourage, wave.Courage, 1f);
+        Assert.IsFalse(WayHome.Allowed, "on ne quitte pas le Refuge pendant la vague");
         MovePlayer(new Vector3(0f, 60f, 0f));
         Object.FindAnyObjectByType<PlayerController>().enabled = false;
         float full = wave.Courage;
@@ -876,7 +889,7 @@ public class GameLoopTests
         var blur = Object.FindAnyObjectByType<Blur>();
         Assert.IsTrue(blur.levels.All(l => l.intruders.All(i => !i.activeSelf)), "reposé, le Refuge n'est que le Refuge");
 
-        // Deux donjons sans dormir : le téléphone sonne au loin et des cartons traînent ; pas encore de porte.
+        // Deux donjons sans dormir : des cartons traînent ; pas encore de porte.
         GameProgress.Data.dungeonsSinceRest = 2;
         GameProgress.Data.energy = 10;
         blur.Refresh(true);
@@ -886,10 +899,6 @@ public class GameLoopTests
         Assert.IsFalse(carton.Noticed);
         MovePlayer(carton.transform.position + new Vector3(1.8f, 1f, 0f));
         yield return Until(() => carton.Noticed, "carton remarqué");
-        var phone = Object.FindAnyObjectByType<DistantPhone>();
-        Time.timeScale = 10f;
-        yield return Until(() => phone.Rings > 0, "téléphone au loin");
-        Time.timeScale = 1f;
 
         // Chez lui, rien n'a encore bougé, mais l'herbe pousse et la musique traverse le mur.
         yield return Travel(House);
@@ -944,6 +953,111 @@ public class GameLoopTests
         life = Object.FindAnyObjectByType<RealLife>();
         Assert.AreEqual(3, life.Shown);
         Assert.AreEqual(1f, life.Opening);
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator House_OpensTheStory_WithAPhoneHeCannotAnswer() => Flatten(OpeningSteps());
+
+    private IEnumerator OpeningSteps()
+    {
+        yield return Play(World);
+        yield return Press(Key.Enter);
+        yield return Press(Key.Enter);
+        yield return Until(() => SceneManager.GetActiveScene().name == House && !ScreenFader.IsFading, "début dans la chambre");
+        Assert.AreEqual("Player", GameInput.FindPlayerInput().currentActionMap.name);
+        yield return Until(() => FamilyCall.Ringing, "le téléphone sonne");
+        yield return Wait(0.3f);
+        HomeSpot phone = Object.FindObjectsByType<HomeSpot>(FindObjectsSortMode.None).Single(h => h.isPhone);
+        StringAssert.Contains("répondre", phone.Action);
+        yield return Press(Key.E);
+        Assert.IsFalse(ScreenFader.IsFading);
+        Assert.IsTrue(FamilyCall.Ringing, "il n'arrive pas à répondre");
+        yield return Until(() => !FamilyCall.Ringing, "le téléphone se tait");
+        Assert.AreEqual(0, GameProgress.Data.callsReceived, "cet appel ne compte pas");
+        Assert.IsTrue(string.IsNullOrEmpty(GameProgress.Data.voicemail));
+
+        // Le bureau mène au Refuge, et le début ne se rejoue pas.
+        yield return Press(Key.E);
+        yield return Arrive(World);
+        yield return Travel(House);
+        yield return Wait(2.5f);
+        Assert.IsFalse(FamilyCall.Ringing);
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator House_FamilyCalls_AreAnsweredOrMissed() => Flatten(CallSteps());
+
+    private IEnumerator CallSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        GameProgress.Data.welcomed = true;
+        GameClock.Source = () => new DateTime(2026, 1, 5, 3, 0, 0);
+        GameProgress.Data.awaySinceCall = FamilyCall.FirstDelay;
+        yield return Wait(0.5f);
+        Assert.IsFalse(FamilyCall.Ringing, "personne n'appelle à 3 h du matin");
+        GameClock.Source = () => new DateTime(2026, 1, 5, 15, 0, 0);
+        yield return Until(() => FamilyCall.Ringing, "premier appel");
+        Assert.AreEqual("maman", FamilyCall.Caller);
+
+        // Un appui bref ne suffit pas ; maintenir ramène à la maison, où ça sonne encore.
+        yield return Press(Key.H);
+        yield return Wait(0.3f);
+        Assert.IsFalse(ScreenFader.IsFading);
+        Hold(Key.H);
+        yield return Until(() => ScreenFader.IsFading, "retour choisi");
+        Hold();
+        yield return Arrive(House);
+        Assert.IsTrue(FamilyCall.Ringing);
+        int energy = Mind.Energy;
+        HomeSpot phone = Object.FindObjectsByType<HomeSpot>(FindObjectsSortMode.None).Single(h => h.isPhone);
+        Assert.AreEqual("répondre à maman", phone.Action);
+        // Dès l'arrivée, devant le bureau, la touche décroche au lieu de renvoyer au Refuge.
+        yield return Press(Key.E);
+        Assert.IsFalse(ScreenFader.IsFading);
+        Assert.IsFalse(FamilyCall.Ringing);
+        Assert.AreEqual(1, GameProgress.Data.callsAnswered);
+        Assert.AreEqual(energy + Mind.Call, Mind.Energy);
+        Assert.AreEqual(phone.action, phone.Action);
+
+        // La même touche fait avancer la conversation, sans la couper ni renvoyer au Refuge.
+        Assert.IsTrue(HomeLife.Instance.Talking);
+        for (int i = 0; i < 12 && HomeLife.Instance.Talking; i++)
+        {
+            Assert.IsFalse(ScreenFader.IsFading);
+            yield return Press(Key.E);
+            yield return Wait(0.9f);
+        }
+        Assert.IsFalse(HomeLife.Instance.Talking, "conversation terminée");
+        Assert.IsFalse(ScreenFader.IsFading);
+
+        // Rester au Refuge : l'appel suivant est perdu, il n'en reste qu'un message.
+        yield return Travel(World);
+        FamilyCall.Instance.Ring();
+        Assert.AreEqual("ma sœur", FamilyCall.Caller);
+        Time.timeScale = 15f;
+        yield return Until(() => !FamilyCall.Ringing, "appel manqué");
+        Time.timeScale = 1f;
+        Assert.AreEqual(2, GameProgress.Data.callsReceived);
+        Assert.AreEqual(1, GameProgress.Data.callsAnswered);
+        Assert.AreEqual(energy + Mind.Call, Mind.Energy, "manquer un appel n'est pas puni");
+        StringAssert.Contains("ma sœur", GameProgress.Data.voicemail);
+
+        // Rentrer en plein donjon, par la pause : le donjon n'est pas validé.
+        GameProgress.CurrentDungeon = Story.Lands[2].seal;
+        yield return Travel(Story.Lands[2].sealRoom);
+        yield return Press(Key.Escape);
+        yield return Until(() => SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause");
+        yield return Wait(0.3f);
+        var menu = Object.FindAnyObjectByType<PauseMenuManager>();
+        Assert.AreEqual(6, menu.pauseMenuButtons.Count);
+        menu.pauseMenuButtons[4].onClick.Invoke();
+        yield return Arrive(House);
+        Assert.AreEqual(1f, Time.timeScale);
+        Assert.IsNull(GameProgress.CurrentDungeon);
+        Assert.IsEmpty(GameProgress.Data.completedDungeons);
+        Assert.IsTrue(string.IsNullOrEmpty(GameProgress.Data.voicemail), "message écouté");
+        Assert.IsFalse(WayHome.Allowed, "déjà chez lui");
     }
 
     private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
@@ -1033,8 +1147,8 @@ public class GameLoopTests
         Assert.IsTrue(HeroSelect.IsOpen, "le choix du héros précède la première partie");
         yield return Press(Key.RightArrow);
         yield return Press(Key.Enter);
-        Assert.IsTrue(Interlude.IsOpen, "le prologue ouvre une nouvelle partie");
-        yield return ReadPrologue();
+        Assert.IsTrue(GameFlow.Opening, "une nouvelle partie commence dans la chambre");
+        yield return LeaveOpening(World);
         yield return Until(() => !SceneManager.GetSceneByName("MenuScene").isLoaded, "menu fermé");
         Assert.AreEqual(Hero.Archer, Hero.Current.id);
         Assert.AreEqual("Arc", Stats.equippedWeapon.weaponName);

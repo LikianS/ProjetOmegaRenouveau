@@ -34,6 +34,10 @@ public class DualAnimPlayerController : MonoBehaviour
 
     public int collectiblesRestants;
 
+    private static bool OnThePhone => HomeLife.Instance != null && HomeLife.Instance.Talking;
+
+    private const float PhoneReach = 2.5f;
+
     private bool promptShown;
 
     private void Awake()
@@ -91,6 +95,11 @@ public class DualAnimPlayerController : MonoBehaviour
     {
         if (context.performed)
         {
+            if (OnThePhone)
+            {
+                HomeLife.Instance.NextLine();
+                return;
+            }
             if (interactableCollectible != null)
             {
                 interactableCollectible.Collect(playerStats);
@@ -142,6 +151,14 @@ public class DualAnimPlayerController : MonoBehaviour
     /// <summary>Objet visé devant soi, ou à défaut le plus proche de ceux que l'on touche déjà.</summary>
     private Collider FindTarget()
     {
+        // Un téléphone qui sonne passe avant le bureau : on ne repart pas au Refuge en voulant décrocher.
+        if (FamilyCall.Ringing && HomeLife.Instance != null)
+        {
+            Collider phone = HomeLife.Instance.Phone;
+            if (Vector3.Distance(phone.ClosestPoint(transform.position), transform.position) < PhoneReach)
+                return phone;
+        }
+
         Vector3 chest = transform.position + Vector3.up * 0.5f;
         if (Physics.SphereCast(chest, interactSphereRadius, transform.forward, out RaycastHit hit, interactDistance)
             && IsInteractable(hit.collider))
@@ -169,7 +186,7 @@ public class DualAnimPlayerController : MonoBehaviour
         if (ShopManager.IsOpen)
             return;
 
-        Collider target = FindTarget();
+        Collider target = OnThePhone ? null : FindTarget();
         if (target != null)
         {
             var collectible = target.GetComponent<Collectible>();
@@ -203,7 +220,7 @@ public class DualAnimPlayerController : MonoBehaviour
             if (spot != null)
             {
                 interactableSpot = spot;
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour {spot.action}");
+                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour {spot.Action}");
                 promptShown = true;
                 InteractionManager.Instance.PositionInteractionUI(target.bounds.center + Vector3.up);
                 return;

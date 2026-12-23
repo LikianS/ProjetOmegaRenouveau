@@ -1414,6 +1414,7 @@ MonoBehaviour:
   - "Les volets sont ferm\xE9s. Il doit faire jour, dehors. Ou nuit. Je ne sais plus."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 1
   thoughtsAfter:
   - "Il y a des gens qui passent. Personne ne me regarde. C'est plut\xF4t rassurant."
@@ -1490,6 +1491,7 @@ MonoBehaviour:
   - "Douze messages non lus. Je les lirai demain. Je dis \xE7a tous les jours."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 1
   changesAtStep: 2
   thoughtsAfter:
   - "\xAB Content d'avoir de tes nouvelles. \xBB Six mots. Je les ai relus dix fois."
@@ -24685,6 +24687,7 @@ MonoBehaviour:
   - "Maman, ma s\u0153ur et moi."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 4
   thoughtsAfter:
   - "Maman, ma s\u0153ur et moi. Je l'avais rang\xE9e. Je l'ai remise au mur."
@@ -32863,6 +32866,7 @@ MonoBehaviour:
   - "Pas encore. Mais bient\xF4t, j'irai voir dehors."
   isBed: 0
   isFrontDoor: 1
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!1 &3264832965150538063
@@ -35650,6 +35654,7 @@ MonoBehaviour:
   - "Je devrais faire des courses. Demain, peut-\xEAtre."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!33 &5655431494957935390
@@ -36281,6 +36286,7 @@ MonoBehaviour:
   - "\xAB Le Chevalier, l'Archer et le Mage \xBB. Je le lisais en boucle, petit."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!33 &6469011929264405430
@@ -36920,6 +36926,7 @@ MonoBehaviour:
   - "Une partie arr\xEAt\xE9e au milieu. C'\xE9tait \xE0 moi de jouer."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!4 &6962705066860395795
@@ -37336,6 +37343,7 @@ MonoBehaviour:
   - "Rien que des rediffusions. L'autre monde est plus vivant que \xE7a."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!4 &7154769223905743671
@@ -37746,6 +37754,7 @@ MonoBehaviour:
   thoughts: []
   isBed: 1
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!1 &7533889563956653841
@@ -37829,6 +37838,7 @@ MonoBehaviour:
   - "Un vrai repas chaud... \xC7a fait combien de temps ?"
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 3
   thoughtsAfter:
   - "\xC7a sent l'oignon grill\xE9. \xC7a sent chez quelqu'un."
@@ -38702,6 +38712,7 @@ MonoBehaviour:
   - Un sourire. Un petit. Mais un vrai.
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!33 &8148801909261463046
@@ -39256,6 +39267,7 @@ MonoBehaviour:
   - "On tenait \xE0 quatre l\xE0-dessus. Il faudrait que je les rappelle."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!23 &8467367709641908345
@@ -39965,6 +39977,7 @@ MonoBehaviour:
   - "Des serviettes pli\xE9es. Voil\xE0 au moins une pi\xE8ce en ordre."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!1 &8934777400652154204
@@ -40126,6 +40139,7 @@ MonoBehaviour:
   - "Des v\xEAtements propres. J'avais oubli\xE9 que j'en avais."
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!4 &9013931646215088233
@@ -40182,6 +40196,7 @@ MonoBehaviour:
   - Le bouton de saut colle toujours.
   isBed: 0
   isFrontDoor: 0
+  isPhone: 0
   changesAtStep: 0
   thoughtsAfter: []
 --- !u!23 &9035292989108767917

@@ -27,6 +27,9 @@ public class GameFlow : MonoBehaviour
 
     public static bool VictoryOpen { get; private set; }
 
+    /// <summary>Nouvelle partie : l'histoire commence dans la chambre.</summary>
+    public static bool Opening { get; set; }
+
     private static GameFlow instance;
     private int daysAway;
     private PlayerInput playerInput;
@@ -37,11 +40,14 @@ public class GameFlow : MonoBehaviour
         AnnounceDungeon = false;
         VictoryOpen = false;
         Defeated = false;
+        Opening = false;
         GameProgress.Reload();
         var host = new GameObject(nameof(GameFlow));
         DontDestroyOnLoad(host);
         instance = host.AddComponent<GameFlow>();
         instance.daysAway = Mind.WelcomeBack();
+        new GameObject(nameof(FamilyCall), typeof(FamilyCall)).transform.SetParent(host.transform);
+        host.AddComponent<WayHome>();
     }
 
     private void OnEnable()

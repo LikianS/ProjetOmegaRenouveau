@@ -34,6 +34,16 @@ public class ProgressData
     /// <summary>Jour du dernier repas en famille.</summary>
     public string lastMeal;
 
+    /// <summary>Appels de la famille : ceux qui ont eu lieu, et parmi eux ceux auxquels il a répondu.</summary>
+    public int callsReceived;
+    public int callsAnswered;
+
+    /// <summary>Temps passé loin de la maison depuis le dernier appel.</summary>
+    public float awaySinceCall;
+
+    /// <summary>Message laissé par le dernier appel manqué, vide une fois écouté.</summary>
+    public string voicemail;
+
     public int wavesLost;
     public bool waveWon;
 

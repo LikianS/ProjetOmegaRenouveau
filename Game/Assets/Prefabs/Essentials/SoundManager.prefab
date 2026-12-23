@@ -70,3 +70,4 @@ MonoBehaviour:
   shopRefuse: {fileID: 8300000, guid: c06073cb48dd38b46a4983bed1437865, type: 3}
   itemPickup: {fileID: 8300000, guid: c31296c198bb5274d834b47071ff09d4, type: 3}
   dialogueSound: {fileID: 8300000, guid: 63f9d4468f9af8043b701ea601e485cb, type: 3}
+  phoneRing: {fileID: 8300000, guid: c90b22b626813574eb1d408279523f3f, type: 3}

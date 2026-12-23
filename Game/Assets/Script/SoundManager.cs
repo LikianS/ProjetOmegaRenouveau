@@ -48,6 +48,7 @@ public class SoundManager : MonoBehaviour
     public AudioClip itemPickup;
 
     public AudioClip dialogueSound;
+    public AudioClip phoneRing;
 
     private const string MusicVolumeKey = "volume.music";
     private const string EffectsVolumeKey = "volume.effects";
