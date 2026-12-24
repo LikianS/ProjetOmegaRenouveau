@@ -65,6 +65,8 @@ public class Remedy : MonoBehaviour
             SoundManager.Instance.PlayItemPickup();
         Intruder.Say(Kinds[land].effect);
         picked?.Invoke();
+        GameProgress.Data.plantsPicked++;
+        Favors.Refresh();
         Destroy(gameObject);
     }
 

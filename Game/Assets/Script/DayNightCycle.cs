@@ -37,8 +37,6 @@ public class DayNightCycle : MonoBehaviour
     {
         sunLight.color = sunColor.Evaluate(timeOfDay);
 
-        RenderSettings.ambientSkyColor = skyColor.Evaluate(timeOfDay);
-        RenderSettings.ambientEquatorColor = equatorColor.Evaluate(timeOfDay);
         RenderSettings.fogColor = fogColor.Evaluate(timeOfDay);
 
         float intensityMultiplier = 1;
@@ -49,6 +47,10 @@ public class DayNightCycle : MonoBehaviour
             intensityMultiplier = Mathf.Clamp01((timeOfDay - 0.23f) * 50);
         else if (timeOfDay >= 0.73f) 
             intensityMultiplier = Mathf.Clamp01((0.75f - timeOfDay) * 50);
+        // Une fenêtre ouverte, chez lui : ici, la nuit n'est plus tout à fait noire.
+        float moon = Boons.ClearNights ? 1f + 0.7f * (1f - intensityMultiplier) : 1f;
+        RenderSettings.ambientSkyColor = skyColor.Evaluate(timeOfDay) * moon;
+        RenderSettings.ambientEquatorColor = equatorColor.Evaluate(timeOfDay) * moon;
         if (sunLight.intensity > 0.01f)
             sunLight.intensity = Mathf.Lerp(minIntensity, maxIntensity, intensityMultiplier);
         if (timeOfDay < 0.2f || timeOfDay > 0.8f) 

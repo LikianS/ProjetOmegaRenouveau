@@ -62,6 +62,7 @@ public class ChunkManager : MonoBehaviour
     private Vector2Int lastPlayerChunk;
     private BiomeProfile[] biomes;
     private WorldHorizon horizon;
+    private Refuge refuge;
 
     private NavMeshData navMesh;
     private NavMeshDataInstance navMeshInstance;
@@ -119,6 +120,11 @@ public class ChunkManager : MonoBehaviour
         // Un Cœur ranimé se voit de partout.
         foreach (Story.Land land in Story.Lands.Where(l => l.HeartAwake))
             Effects.Beam(horizon.transform, Sites().First(s => s.id == land.heart).position, land.color);
+
+        if (refuge != null)
+            Destroy(refuge.gameObject);
+        refuge = new GameObject("Refuge").AddComponent<Refuge>();
+        WorldAtlas.Follow(this);
 
         lastPlayerChunk = CoordOf(player.position);
         RefreshChunks();

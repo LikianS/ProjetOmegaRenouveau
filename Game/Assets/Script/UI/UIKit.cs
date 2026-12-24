@@ -145,6 +145,26 @@ public static class UIKit
         return button;
     }
 
+    /// <summary>Ajoute un bouton à un menu : les suivants descendent, et le cadre grandit d'une ligne.</summary>
+    public static Button InsertButton(List<Button> buttons, int index, string text, UnityAction action, RectTransform panel)
+    {
+        float step = ((RectTransform)buttons[index - 1].transform).anchoredPosition.y - ((RectTransform)buttons[index].transform).anchoredPosition.y;
+        Button added = Object.Instantiate(buttons[index], buttons[index].transform.parent);
+        added.name = text;
+        added.onClick = new Button.ButtonClickedEvent();
+        if (action != null)
+            added.onClick.AddListener(action);
+        added.GetComponentInChildren<TMP_Text>().text = text;
+        for (int i = index; i < buttons.Count; i++)
+            ((RectTransform)buttons[i].transform).anchoredPosition += Vector2.down * step;
+        buttons.Insert(index, added);
+        if (panel != null)
+            panel.sizeDelta += Vector2.up * step;
+        foreach (Button button in buttons)
+            ((RectTransform)button.transform).anchoredPosition += Vector2.up * step * 0.5f;
+        return added;
+    }
+
     /// <summary>Met en valeur le bouton choisi et place la flèche à sa gauche.</summary>
     public static void Highlight(IList<Button> buttons, int selected, RectTransform arrow)
     {

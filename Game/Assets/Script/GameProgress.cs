@@ -15,6 +15,17 @@ public class ProgressData
     /// <summary>Épreuves gagnées dans les quatre terres.</summary>
     public List<string> trials = new List<string>();
 
+    /// <summary>Services demandés par les habitants.</summary>
+    public List<FavorState> favors = new List<FavorState>();
+
+    /// <summary>Ce qu'ils ont déjà raconté depuis qu'un Cœur bat.</summary>
+    public List<string> newsHeard = new List<string>();
+
+    public int monstersSlain, blowsParried, plantsPicked;
+
+    /// <summary>Parties du monde déjà vues, une par caractère (voir WorldAtlas).</summary>
+    public string seenLands;
+
     public bool prologueRead;
 
     /// <summary>A écouté Kael, qui explique l'aventure.</summary>
@@ -31,6 +42,9 @@ public class ProgressData
 
     /// <summary>Pas déjà franchis dans la vraie vie.</summary>
     public int stepsTaken;
+
+    /// <summary>Forces nées de ces pas et déjà annoncées au Refuge.</summary>
+    public int boonsTold;
 
     public int dungeonsSinceRest;
     public float playedSinceRest;

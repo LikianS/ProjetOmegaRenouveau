@@ -254,7 +254,7 @@ public class PlayerController : MonoBehaviour
 
         if (isSprinting && moveDirection.magnitude > 0.1f)
         {
-            playerStats.UseStamina(playerStats.runningStaminaCost * Time.deltaTime);
+            playerStats.UseStamina(playerStats.runningStaminaCost * Boons.RunCost * Time.deltaTime);
             if (playerStats.CurrentStamina <= 0)
             {
                 isSprinting = false;
@@ -275,9 +275,11 @@ public class PlayerController : MonoBehaviour
         animator.SetBool("IsSprinting", isSprinting);
     }
 
+    private float DashCost => playerStats.dashStaminaCost * Favors.DashCost;
+
     public void OnDash(InputAction.CallbackContext context)
     {
-        if (context.performed && canDash && playerStats.CurrentStamina >= playerStats.dashStaminaCost)
+        if (context.performed && canDash && playerStats.CurrentStamina >= DashCost)
         {
             SoundManager.Instance?.PlayPlayerDash();
             Vector3 way = moveDirection.magnitude > 0.1f ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
@@ -410,7 +412,7 @@ public class PlayerController : MonoBehaviour
     /// <summary>Attente restante avant la prochaine compétence, de 1 (vient de servir) à 0 (prête).</summary>
     public float SkillWait => Mathf.Clamp01((skillReadyTime - Time.time) / SkillCooldown);
 
-    private static float SkillCooldown => Hero.Current.skillCooldown * (Story.HasGift(Emotion.Stress) ? 0.75f : 1f);
+    private static float SkillCooldown => Hero.Current.skillCooldown * (Story.HasGift(Emotion.Stress) ? 0.75f : 1f) * Favors.SkillDelay;
 
     /// <summary>Lance la compétence de la classe si elle est prête et que l'endurance suffit.</summary>
     public bool UseSkill()
@@ -472,7 +474,7 @@ public class PlayerController : MonoBehaviour
         canDash = false;
         dashCooldownTimer = dashCooldown / playerStats.SpeedMultiplier;
 
-        playerStats.UseStamina(playerStats.dashStaminaCost);
+        playerStats.UseStamina(DashCost);
 
         Vector3 dashDirection = moveDirection.magnitude > 0.1f ? moveDirection : transform.forward;
 
@@ -583,6 +585,8 @@ public class PlayerController : MonoBehaviour
             if (Time.time - parryStartTime <= parryWindow)
             {
                 animator.SetTrigger("Parry");
+                GameProgress.Data.blowsParried++;
+                Favors.Refresh();
                 return true;
             }
             if (!area)
@@ -594,7 +598,7 @@ public class PlayerController : MonoBehaviour
             return false;
         lastHurtTime = Time.time;
 
-        playerStats.TakeDamage(Mathf.RoundToInt(damage * (1f - Hero.Current.armor)));
+        playerStats.TakeDamage(Mathf.RoundToInt(damage * (1f - Hero.Current.armor) * Favors.Harm * Comfort.Harm));
 
         if (playerStats.CurrentHealth > 0)
         {

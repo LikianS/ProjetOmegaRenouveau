@@ -16,8 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Kael
-    dialogueText: "Tu as tenu. Nous avons tenu. Mais ce n\u2019est pas ici que ta
-      derni\xE8re porte t\u2019attend, et tu le sais."
+    dialogueText: "Tu as tenu. Nous avons tenu. Rentre, maintenant. On t\u2019attend."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
@@ -44,8 +43,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 1
     speakerName: Kael
-    dialogueText: "Reste autant que tu veux. Le Refuge ne t\u2019a jamais retenu
-      prisonnier."
+    dialogueText: "Reste autant que tu veux. La porte n\u2019est pas ferm\xE9e."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices: []

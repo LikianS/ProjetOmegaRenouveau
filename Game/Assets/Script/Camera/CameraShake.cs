@@ -44,6 +44,8 @@ public class CameraShake : MonoBehaviour
 
     public void ShakeCamera(float intensity, float duration)
     {
+        if (!Comfort.Shakes)
+            return;
         for (int i = 0; i < 3; i++)
         {
             if (noiseComponents[i] != null)

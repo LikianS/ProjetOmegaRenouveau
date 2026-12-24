@@ -16,9 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Kael
-    dialogueText: "Les quatre C\u0153urs battent. La vague le sait : elle marche
-      sur nous. Elle prendra le visage de tout ce que tu fuis. Quand tu diras oui,
-      il n\u2019y aura plus de retour en arri\xE8re."
+    dialogueText: "Les quatre C\u0153urs battent. La vague l\u2019a senti : elle marche sur nous. Quand tu diras oui, il n\u2019y aura plus de retour en arri\xE8re."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []

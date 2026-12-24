@@ -16,8 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Pedro
-    dialogueText: "Tiens, l\u2019enfant de Mira ! Alors c\u2019est vrai, tu prends
-      les armes ? Bienvenue au march\xE9 du Refuge."
+    dialogueText: "Tiens, l\u2019enfant de Mira ! Entre, entre. Bienvenue au march\xE9 du Refuge."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -51,8 +50,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Pedro
-    dialogueText: "Bien s\xFBr, suis-moi. Ce march\xE9, c\u2019est le c\u0153ur du
-      village. Tu trouveras tout ce qu\u2019il te faut pour am\xE9liorer ton arsenal."
+    dialogueText: "Bryn forge les \xE9p\xE9es, l\xE0-bas \xE0 gauche. En face, Maela a les arcs."
     isPlayerSpeaking: 0
     nextDialogueId: 3
     choices: []
@@ -69,10 +67,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 3
     speakerName: Pedro
-    dialogueText: "L\xE0-bas \xE0 gauche, c\u2019est le stand de l\u2019\xC9p\xE9e.
-      Le forgeron Bryn t\u2019y attend. Il peut am\xE9liorer les d\xE9g\xE2ts, la
-      vitesse d\u2019attaque\u2026 tout ce qu\u2019il faut pour d\xE9couper plus
-      vite que ton ombre."
+    dialogueText: "Syra et le vieux Toren sont au fond : des lames l\xE9g\xE8res pour elle, de tr\xE8s lourdes pour lui. Orvan fait des \xE9tincelles. Ne touche \xE0 rien chez lui."
     isPlayerSpeaking: 0
     nextDialogueId: 4
     choices: []
@@ -89,79 +84,10 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Pedro
-    dialogueText: "Juste en face, il y a l\u2019\xE9choppe de l\u2019Arc. Si tu pr\xE9f\xE8res
-      garder tes ennemis \xE0 distance, parle \xE0 Maela. Elle peut augmenter les
-      d\xE9g\xE2ts, la cadence de tir et les coups critiques de tes fl\xE8ches."
-    isPlayerSpeaking: 0
-    nextDialogueId: 5
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 5
-    speakerName: Pedro
-    dialogueText: "Un peu plus loin sur la droite, c\u2019est la boutique de la Dague.
-      Discr\xE9tion, vitesse, coups critiques\u2026 Si tu frappes vite et fort, c\u2019est
-      l\xE0 qu\u2019il faut aller."
-    isPlayerSpeaking: 0
-    nextDialogueId: 6
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 6
-    speakerName: Pedro
-    dialogueText: "\xC0 c\xF4t\xE9, tu verras le comptoir de la Grande Hache. Plus
-      lente, mais d\u2019une puissance impressionnante. Le vieux Toren peut t\u2019aider
-      \xE0 la rendre encore plus redoutable."
-    isPlayerSpeaking: 0
-    nextDialogueId: 7
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 7
-    speakerName: Pedro
-    dialogueText: "Et enfin, ici au centre, c\u2019est le Pavillon des H\xE9ros.
-      Tu peux y am\xE9liorer tes propres statistiques : sant\xE9, endurance, vitesse\u2026
-      Tout ce qui fait de toi un vrai champion."
+    dialogueText: "Et au centre, il y a Elen. Elle ne vend pas d\u2019armes. Elle s\u2019occupe de toi."
     isPlayerSpeaking: 0
     nextDialogueId: -1
-    choices:
-    - choiceText: Merci pour la visite !
-      nextDialogueId: -1
-      opensShop: 0
-      shopType: 
-      storyEvent: 0
-    - choiceText: "Tu peux me r\xE9expliquer ?"
-      nextDialogueId: 0
-      opensShop: 0
-      shopType: 
-      storyEvent: 0
+    choices: []
     opensShop: 0
     shopType: 
     opensQuest: 0

@@ -30,7 +30,7 @@ public class FinalWave : RoomGoal
     private ChunkManager world;
     private int current = -1;
 
-    public static int StartingCourage => 60 + Mind.Energy + Story.Allies * 5 + GameProgress.Data.wavesLost * 20;
+    public static int StartingCourage => 60 + Mind.Energy + Story.Allies * 5 + GameProgress.Data.wavesLost * 20 + Comfort.Courage;
 
     public override string Objective => (current < 0
             ? "Ils arrivent. Tiens-toi au centre du Refuge"
@@ -65,7 +65,7 @@ public class FinalWave : RoomGoal
         QuestManager.Instance?.UpdateQuestUI();
         QuestManager.Instance?.ShowQuestNotification(allies > 0
             ? $"La vague arrive\n{allies} habitants se battent à tes côtés"
-            : "La vague arrive\nPersonne ne te connaît assez pour te suivre");
+            : "La vague arrive\nLes volets se ferment, un à un");
         yield return new WaitForSeconds(FirstDelay);
         while (!FindGates())
             yield return new WaitForSeconds(0.5f);

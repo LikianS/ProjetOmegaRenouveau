@@ -140,6 +140,21 @@ public class PlayerStats : MonoBehaviour
 
     private float lastDamageTime;
 
+    /// <summary>Santé offerte par la vraie vie et par les habitants, déjà comptée dans le maximum.</summary>
+    private int giftedHealth;
+
+    /// <summary>Ajoute au maximum la santé offerte depuis la dernière fois.</summary>
+    public void ReceiveGifts()
+    {
+        int owed = Boons.Health + Favors.Health;
+        if (owed <= giftedHealth)
+            return;
+        int gain = owed - giftedHealth;
+        giftedHealth = owed;
+        IncreaseStat("health", gain);
+        Heal(gain);
+    }
+
     public HealthStaminaUI uiManager;
 
     /// <summary>Vrai une fois la sauvegarde (ou les valeurs de départ) appliquée.</summary>
@@ -156,7 +171,7 @@ public class PlayerStats : MonoBehaviour
     public float CurrentStamina => currentStamina;
 
     public float AttackSpeedMultiplier => equippedWeapon != null ? equippedWeapon.attackSpeed : 1f;
-    public float SpeedMultiplier => (1f + (baseStats.movementSpeed - 1f) * 0.05f) * Hero.Current.speed * (Time.time < lightUntil ? 1.2f : 1f);
+    public float SpeedMultiplier => (1f + (baseStats.movementSpeed - 1f) * 0.05f) * Hero.Current.speed * Boons.Speed * (Time.time < lightUntil ? 1.2f : 1f);
     public float DamageMultiplier => equippedWeapon != null ? equippedWeapon.damage : 1f;
     public const int CriticalMultiplier = 2;
 
@@ -166,8 +181,8 @@ public class PlayerStats : MonoBehaviour
     /// <summary>Dégâts d'un coup, doublés en cas de critique.</summary>
     public int RollDamage()
     {
-        bool critical = UnityEngine.Random.value < equippedWeapon.criticalHitRate;
-        int damage = Mathf.RoundToInt(equippedWeapon.damage * (Story.HasGift(Emotion.Colere) ? 1.15f : 1f) * (Time.time < boldUntil ? 1.25f : 1f));
+        bool critical = UnityEngine.Random.value < equippedWeapon.criticalHitRate + Favors.Critical;
+        int damage = Mathf.RoundToInt(equippedWeapon.damage * (Story.HasGift(Emotion.Colere) ? 1.15f : 1f) * Favors.Damage * (Time.time < boldUntil ? 1.25f : 1f));
         return critical ? damage * CriticalMultiplier : damage;
     }
 
@@ -223,6 +238,7 @@ public class PlayerStats : MonoBehaviour
     public void ResetToDefaults()
     {
         JsonUtility.FromJsonOverwrite(defaultStats, baseStats);
+        giftedHealth = 0;
         currentHealth = baseStats.maxHealth;
         currentStamina = baseStats.maxStamina;
         InitializeWeapons();
@@ -328,7 +344,7 @@ public class PlayerStats : MonoBehaviour
 
     private void RegenerateHealth()
     {
-        if (Time.time - lastDamageTime >= healthRegenDelay)
+        if (Time.time - lastDamageTime >= healthRegenDelay * Boons.HealingDelay)
         {
             currentHealth = Mathf.Min(baseStats.maxHealth, currentHealth + healthRegenRate * CalmBonus * Time.deltaTime);
             OnHealthChanged?.Invoke(Mathf.RoundToInt(currentHealth), baseStats.maxHealth);
@@ -338,6 +354,8 @@ public class PlayerStats : MonoBehaviour
     public void TakeDamage(int damage)
     {
         currentHealth = Mathf.Max(0, currentHealth - damage);
+        if (currentHealth <= 0f && Favors.TakeSecondChance(transform.position))
+            currentHealth = baseStats.maxHealth * Favors.SecondChanceHealth;
         lastDamageTime = Time.time;
         OnHealthChanged?.Invoke(Mathf.RoundToInt(currentHealth), baseStats.maxHealth);
     }
@@ -372,6 +390,7 @@ public class PlayerStats : MonoBehaviour
     public void SavePlayerStats(SaveData saveData)
     {
         saveData.playerStats.maxHealth = baseStats.maxHealth;
+        saveData.playerStats.giftedHealth = giftedHealth;
         saveData.playerStats.currentHealth = Mathf.RoundToInt(currentHealth);
         saveData.playerStats.maxStamina = baseStats.maxStamina;
         saveData.playerStats.currentStamina = CurrentStamina;
@@ -398,6 +417,7 @@ public class PlayerStats : MonoBehaviour
     public void LoadPlayerStats(SaveData saveData)
     {
         baseStats.maxHealth = saveData.playerStats.maxHealth > 0 ? saveData.playerStats.maxHealth : baseStats.maxHealth;
+        giftedHealth = saveData.playerStats.giftedHealth;
         currentHealth = saveData.playerStats.currentHealth > 0 ? saveData.playerStats.currentHealth : baseStats.maxHealth;
         baseStats.maxStamina = saveData.playerStats.maxStamina > 0 ? saveData.playerStats.maxStamina : baseStats.maxStamina;
         currentStamina = saveData.playerStats.currentStamina > 0 ? saveData.playerStats.currentStamina : baseStats.maxStamina;
@@ -438,6 +458,7 @@ public class PlayerStats : MonoBehaviour
             equippedWeapon = GetWeaponByName(Hero.Current.weapons[0]);
         OnWeaponChanged?.Invoke();
         IsLoaded = true;
+        ReceiveGifts();
         UpdatePlayerStatsUI();
     }
     public bool IsDead

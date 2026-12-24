@@ -88,6 +88,7 @@ public class GameFlow : MonoBehaviour
     {
         playerInput = GameInput.FindPlayerInput();
         PairDevices();
+        Comfort.TuneCameras();
         if (scene.name != "Design world")
         {
             KeepCameraInsideRoom(scene);
@@ -100,6 +101,8 @@ public class GameFlow : MonoBehaviour
 
         if (mode != LoadSceneMode.Single)
             return;
+        if (string.IsNullOrEmpty(GameProgress.CurrentDungeon))
+            Favors.RestoreSecondChance();
         Story.Land roomLand = Story.LandOfRoom(scene.name);
         if (roomLand != null)
             Species.SettleRoom(roomLand);
@@ -273,7 +276,7 @@ public class GameFlow : MonoBehaviour
         AddText(panel, "Le Refuge a tenu bon", 66f, UITheme.RedInk, 80f);
         AddText(panel, (Story.Allies > 0
             ? "Les habitants sont restés à tes côtés."
-            : "Tu as tenu seul. La prochaine fois, tu n'y es pas obligé.") + "\nMaintenant, il reste une porte à ouvrir.", 34f, UITheme.Ink, -80f);
+            : "Un volet s'ouvre. Puis un autre.") + "\nIl est temps de rentrer.", 34f, UITheme.Ink, -80f);
         AddText(panel, "Entrée / A : rentrer à la maison", 26f, UITheme.PaleInk, -270f);
         return root.gameObject;
     }

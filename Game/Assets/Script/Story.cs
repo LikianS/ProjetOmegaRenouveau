@@ -51,7 +51,7 @@ public static class Story
         {
             biome = BiomeProfile.BiomeType.Fire, emotion = Emotion.Colere, of = "de la Colère", title = "La terre de feu",
             gift = "Ardeur : 15 % de dégâts en plus",
-            thought = "Cette colère, je la gardais pour moi. Là-bas, je l'ai regardée en face. Elle me donne de la force, maintenant.",
+            thought = "J'ai écrit tout ce que je n'avais pas dit. Trois pages. Puis je les ai rangées.",
             color = new Color(1f, 0.35f, 0.1f),
             seal = "DeepFire", sealRoom = "DonjonPieges", heart = "Fire", heartRoom = Arena,
             trial = "Tiens bon jusqu'au gardien"
@@ -60,7 +60,7 @@ public static class Story
         {
             biome = BiomeProfile.BiomeType.Water, emotion = Emotion.Tristesse, of = "de la Tristesse", title = "La terre d'eau",
             gift = "Apaisement : la santé revient deux fois plus vite",
-            thought = "J'ai le droit d'être triste. Ça passe mieux quand je ne fais pas semblant.",
+            thought = "J'ai pleuré sous la douche. L'eau était chaude. C'était bien.",
             color = new Color(0.25f, 0.55f, 1f),
             seal = "DeepWater", sealRoom = "DonjonCristaux", heart = "Water", heartRoom = "DonjonRunes",
             trial = "Ne fuis pas la marée, approche-toi"
@@ -69,7 +69,7 @@ public static class Story
         {
             biome = BiomeProfile.BiomeType.Earth, emotion = Emotion.Joie, of = "de la Joie", title = "La terre des forêts",
             gift = "Élan : endurance récupérée 25 % plus vite",
-            thought = "J'ai souri tout seul en rentrant. Ça faisait longtemps.",
+            thought = "Je chantais, en faisant chauffer l'eau. Je m'en suis rendu compte au refrain.",
             color = new Color(1f, 0.85f, 0.25f),
             seal = "DeepEarth", sealRoom = "DonjonMob", heart = "Earth", heartRoom = "Armure enigme",
             trial = "Trouve un creux dans la fête"
@@ -78,7 +78,7 @@ public static class Story
         {
             biome = BiomeProfile.BiomeType.Air, emotion = Emotion.Stress, of = "du Stress", title = "La terre d'air",
             gift = "Sang-froid : compétence prête 25 % plus tôt",
-            thought = "Une chose à la fois. C'est tout ce que j'avais à faire : une chose à la fois.",
+            thought = "J'ai fait une liste. Il n'y a qu'une ligne dessus.",
             color = new Color(0.75f, 0.6f, 1f),
             seal = "DeepAir", sealRoom = "MirrorScene 1", heart = "Air", heartRoom = "MirrorScene 2",
             trial = "Une chose à la fois"
@@ -99,8 +99,14 @@ public static class Story
     /// <summary>Habitant qui raconte l'aventure au nouveau venu.</summary>
     public const string Welcomer = "Kael";
 
-    public static bool IsWelcomer(NPC npc) => npc.dialogueGroups.Any(g => g.dialogueData != null
-        && g.dialogueData.dialogueLines.Count > 0 && g.dialogueData.dialogueLines[0].speakerName == Welcomer);
+    public static bool IsWelcomer(NPC npc) => NameOf(npc) == Welcomer;
+
+    /// <summary>Prénom d'un habitant : celui qui dit la première réplique de son dialogue.</summary>
+    public static string NameOf(NPC npc)
+    {
+        DialogueGroup first = npc.dialogueGroups.FirstOrDefault(g => g.dialogueData != null && g.dialogueData.dialogueLines.Count > 0);
+        return first != null ? first.dialogueData.dialogueLines[0].speakerName.Trim() : npc.npcName;
+    }
 
     /// <summary>Ce qu'une réponse de dialogue peut déclencher.</summary>
     public enum Event { None, FinalWave, GoHome }
@@ -124,8 +130,9 @@ public static class Story
     {
         if (npc.npcName == Mother && MealServed)
             return Resources.Load<DialogueData>("Dialogue/Repas");
-        if (!IsWelcomer(npc) || !WaveReady && !DoorReady)
-            return null;
+        string name = NameOf(npc);
+        if (name != Welcomer || !WaveReady && !DoorReady)
+            return Favors.DialogueOf(name) ?? Refuge.NewsOf(name);
         return Resources.Load<DialogueData>(WaveReady ? "Dialogue/Vague" : "Dialogue/Retour");
     }
 
@@ -133,7 +140,20 @@ public static class Story
     public static void Meet(NPC npc)
     {
         if (npc.npcName != Mother || !MealServed)
+        {
+            string name = NameOf(npc);
+            if (name == Welcomer && (WaveReady || DoorReady))
+                return;
+            if (Favors.Awaits(name))
+                Favors.Talk(name);
+            else
+                Refuge.HearNews(name);
+            // Le pain d'Odon, encore chaud.
+            var hungry = name == "Odon" ? Object.FindAnyObjectByType<PlayerStats>() : null;
+            if (hungry != null)
+                hungry.Heal(hungry.baseStats.maxHealth / 3);
             return;
+        }
         GameProgress.Data.lastMeal = GameClock.Today;
         Mind.Change(Mind.Meal);
         var stats = Object.FindAnyObjectByType<PlayerStats>();

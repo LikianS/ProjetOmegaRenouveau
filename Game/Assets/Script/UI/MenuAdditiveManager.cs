@@ -23,8 +23,10 @@ public class MenuAdditiveManager : MonoBehaviour
     public string menuSceneName = "MenuScene";
 
     private const int HeroIndex = 1;
-    private const int ResetIndex = 4;
-    private const int CreditsIndex = 5;
+    private const int ComfortIndex = 4;
+    private const int ResetIndex = 5;
+    private const int CreditsIndex = 6;
+    private const int QuitIndex = 7;
 
     private int currentIndex = 0;
     private bool confirmReset;
@@ -78,6 +80,7 @@ public class MenuAdditiveManager : MonoBehaviour
         if (playerInput != null)
             playerInput.SwitchCurrentActionMap("UI");
 
+        UIKit.InsertButton(menuButtons, ComfortIndex, "Confort", null, menuPanel.transform as RectTransform);
         HighlightButton(currentIndex);
 
         // Souris : un clic sélectionne le bouton puis exécute la même action qu'au clavier ou à la manette.
@@ -96,7 +99,7 @@ public class MenuAdditiveManager : MonoBehaviour
     private void Update()
     {
         GameInput.ReleaseSelectedButton();
-        if (closing || HeroSelect.IsOpen || Interlude.IsOpen || CreditsPanel.IsOpen)
+        if (closing || HeroSelect.IsOpen || Interlude.IsOpen || CreditsPanel.IsOpen || ComfortPanel.IsOpen)
             return;
 
         // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
@@ -175,7 +178,10 @@ public class MenuAdditiveManager : MonoBehaviour
             case CreditsIndex:
                 CreditsPanel.Open();
                 break;
-            case 6:
+            case ComfortIndex:
+                ComfortPanel.Open();
+                break;
+            case QuitIndex:
                 OnQuitButton();
                 break;
         }

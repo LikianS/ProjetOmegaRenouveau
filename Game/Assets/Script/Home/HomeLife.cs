@@ -35,11 +35,11 @@ public class HomeLife : MonoBehaviour
 
     private static readonly string[] Milestones =
     {
-        "Encore ce désordre... Je n'ai pas la force. Mais là-bas, dans l'autre monde, je suis quelqu'un.",
-        "On revoit un peu le sol. Chaque victoire là-bas m'aide à avancer ici.",
-        "La moitié ! J'ose enfin ouvrir la porte de ma chambre.",
-        "Il fait plus clair, ou c'est moi ? J'ai presque envie d'inviter quelqu'un.",
-        "C'est fini. Tout est rangé. Je me sens enfin chez moi."
+        "Encore ce désordre. Demain, peut-être.",
+        "Tiens. Il y avait un tapis, là-dessous.",
+        "La poignée tourne. J'avais oublié le bruit qu'elle fait.",
+        "J'ai lavé deux tasses. Au cas où.",
+        "On entend l'horloge. Elle a toujours marché ?"
     };
 
     private PlayerStats stats;
@@ -93,10 +93,13 @@ public class HomeLife : MonoBehaviour
         }
         var thoughts = new List<string> { FirstThought() };
         AddNewSteps(thoughts);
+        string memory = GameFlow.Defeated ? null : Favors.TakeMemory();
+        if (memory != null)
+            thoughts.Add(memory);
         if (Mind.Blur == 2)
             thoughts.Add("De l'herbe, dans ma chambre ? Et cette musique... Elle vient de derrière le mur.");
         if (Mind.Tired)
-            thoughts.Add("Mes yeux brûlent. Je devrais dormir un peu avant d'y retourner.");
+            thoughts.Add("Mes yeux brûlent. Le lit est juste là.");
         if (!string.IsNullOrEmpty(GameProgress.Data.voicemail))
             thoughts.Insert(1, TakeVoicemail());
         Think(thoughts, 7f);
@@ -109,20 +112,20 @@ public class HomeLife : MonoBehaviour
     {
         if (GameFlow.Defeated)
             return GameFlow.LostWave
-                ? "La vague a tout emporté. Et pourtant Kael a dit : « Demain est une autre chance. »"
-                : "Je suis tombé. Ce n'est pas grave. On se relève, là-bas. Ici aussi.";
+                ? "Kael a dit : « Demain est une autre chance. » Il avait l'air d'y croire."
+                : "Aïe. Bon. Un verre d'eau, et on verra.";
         if (FamilyCall.Ringing)
             return $"Le téléphone sonne encore. C'est {FamilyCall.Caller}.";
         if (Story.DoorReady)
-            return "Le Refuge a tenu bon. Il n'y a plus de vague. Juste la porte d'entrée.";
+            return "C'est calme. Il y a un rai de lumière, sous la porte d'entrée.";
 
         Story.Land heart = GameFlow.ReturningFrom != null ? Story.LandOf(GameFlow.ReturningFrom) : null;
         if (heart != null)
-            return heart.heart == GameFlow.ReturningFrom ? heart.thought : "Un Sceau a cédé là-bas. Ici aussi, quelque chose se desserre.";
+            return heart.heart == GameFlow.ReturningFrom ? heart.thought : "J'ai les épaules moins hautes.";
         if (WayHome.ByChoice)
-            return "Je suis rentré. Rien ne m'y obligeait. C'est nouveau.";
+            return "J'ai posé la manette. Comme ça, sans raison.";
         if (milestone == 4)
-            return "Quel calme... Un dernier coup d'œil, et je retourne au Refuge.";
+            return "L'horloge, encore. C'est un joli bruit.";
         return Milestones[milestone];
     }
 
@@ -181,7 +184,7 @@ public class HomeLife : MonoBehaviour
             GameProgress.Data.wentOutside = true;
             if (GameManager.Instance != null)
                 GameManager.Instance.SaveGame();
-            Think("L'air frais m'a fait du bien. Je peux retourner au Refuge quand je veux. Par envie, plus par fuite.", 8f);
+            Think("Il y avait du vent. Tout à l'heure, j'irai raconter ça au Refuge.", 8f);
         });
     }
 
@@ -368,7 +371,7 @@ public class HomeLife : MonoBehaviour
             yield return null;
         }
         Destroy(shade.gameObject);
-        Think("Ça va mieux. Reposé, je récupérerai mon endurance plus vite lors de ma prochaine sortie.");
+        Think("Ça va mieux. J'ai les jambes légères.");
         resting = false;
     }
 }

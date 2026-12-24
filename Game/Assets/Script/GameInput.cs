@@ -31,6 +31,12 @@ public static class GameInput
     public static bool HomeHeld => Gamepad.current != null && Gamepad.current.selectButton.isPressed || Held(Key.H);
     public static string HomeLabel => Gamepad.current != null ? "Select" : "H";
 
+    /// <summary>Grande carte : clic du stick droit, ou la lettre M où qu'elle soit sur ce clavier.</summary>
+    public static bool MapPressed => Pad(p => p.rightStickButton)
+        || Keyboard.current != null && (Keyboard.current.FindKeyOnCurrentKeyboardLayout("m") ?? Keyboard.current[Key.M]).wasPressedThisFrame;
+    public static string MapLabel => Gamepad.current != null ? "Clic stick droit" : "M";
+    public static string CancelLabel => Gamepad.current != null ? "B" : "Échap";
+
     public static bool LeftPressed => Pad(p => p.dpad.left) || Pad(p => p.leftStick.left) || Pressed(Key.LeftArrow) || Pressed(Key.A);
     public static bool RightPressed => Pad(p => p.dpad.right) || Pad(p => p.leftStick.right) || Pressed(Key.RightArrow) || Pressed(Key.D);
 

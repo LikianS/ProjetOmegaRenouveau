@@ -319,7 +319,7 @@ public class ShopManager : MonoBehaviour
         if (item.targetStatName == EquipAction)
         {
             itemObject.transform.Find("ItemDescription").GetComponent<TextMeshProUGUI>().text = item.description;
-            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : !CanEquip ? "Autre classe" : Owned ? "Gratuit" : $"{WeaponKind.Of(currentShop.targetWeaponName).price} or";
+            itemObject.transform.Find("PriceText").GetComponent<TextMeshProUGUI>().text = IsEquipped ? "Équipée" : !CanEquip ? "Autre classe" : Owned ? "Gratuit" : $"{Boons.Price(WeaponKind.Of(currentShop.targetWeaponName).price)} or";
             itemObject.transform.Find("BuyButton").GetComponent<Button>().interactable = !IsEquipped && CanEquip;
             itemObject.transform.Find("Overlay").gameObject.SetActive(IsEquipped || !CanEquip);
             return;
@@ -357,7 +357,7 @@ public class ShopManager : MonoBehaviour
     public int Cost(ShopItem item)
     {
         float share = Mathf.Clamp01(ActualGain(item) / item.Gain);
-        return share > 0.999f ? item.price : Mathf.Max(1, Mathf.CeilToInt(item.price * share));
+        return Boons.Price(share > 0.999f ? item.price : Mathf.Max(1, Mathf.CeilToInt(item.price * share)));
     }
 
     private string DescribeGain(ShopItem item)
@@ -511,7 +511,7 @@ public class ShopManager : MonoBehaviour
 
         if (!Owned)
         {
-            int price = WeaponKind.Of(weapon.weaponName).price;
+            int price = Boons.Price(WeaponKind.Of(weapon.weaponName).price);
             if (playerStats.baseStats.gold < price)
             {
                 Refuse("Pas assez d'or !");

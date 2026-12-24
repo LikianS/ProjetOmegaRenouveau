@@ -23,6 +23,7 @@ public class PlayerStatsData
 {
     public int maxHealth;
     public int currentHealth;
+    public int giftedHealth;
     public float maxStamina;
     public float currentStamina;
     public float movementSpeed;

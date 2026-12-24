@@ -123,6 +123,7 @@ public class Collectible : MonoBehaviour
             return;
 
         GameProgress.Data.collectedPickups.Add(id);
+        Favors.Refresh();
         playerStats.AddGold(goldAmount);
         playerStats.AddAchievement(achievementPoints);
     }

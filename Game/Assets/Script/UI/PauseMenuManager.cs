@@ -73,8 +73,7 @@ public class PauseMenuManager : MonoBehaviour
             pauseMenuButtons[2].onClick.AddListener(OnSoundButton);
             pauseMenuButtons[3].onClick.AddListener(OnSaveButton);
             pauseMenuButtons[4].onClick.AddListener(OnQuitButton);
-            if (WayHome.Allowed)
-                AddWayHome();
+            AddButtons();
         }
 
         if (pauseMenuButtons != null && pauseMenuButtons.Count > 0 && pauseMenuButtons[0] != null && UnityEngine.EventSystems.EventSystem.current != null)
@@ -83,21 +82,15 @@ public class PauseMenuManager : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    /// <summary>Bouton « Rentrer chez moi », avant « Quitter », tant que le héros n'est pas chez lui.</summary>
-    private void AddWayHome()
+    /// <summary>Avant « Quitter » : la carte dans le monde ouvert, le confort, et le retour chez soi quand il est possible.</summary>
+    private void AddButtons()
     {
-        var quit = (RectTransform)pauseMenuButtons[4].transform;
-        float step = ((RectTransform)pauseMenuButtons[3].transform).anchoredPosition.y - quit.anchoredPosition.y;
-        Button home = Instantiate(pauseMenuButtons[4], quit.parent);
-        home.name = "Rentrer";
-        home.onClick = new Button.ButtonClickedEvent();
-        home.onClick.AddListener(OnHomeButton);
-        home.GetComponentInChildren<TMP_Text>().text = "Rentrer chez moi";
-        pauseMenuButtons.Insert(4, home);
-        quit.anchoredPosition += Vector2.down * step;
-        ((RectTransform)pauseMenuPanel.transform).sizeDelta += Vector2.up * step;
-        foreach (Button button in pauseMenuButtons)
-            ((RectTransform)button.transform).anchoredPosition += Vector2.up * step * 0.5f;
+        var panel = (RectTransform)pauseMenuPanel.transform;
+        if (WorldAtlas.Instance != null)
+            UIKit.InsertButton(pauseMenuButtons, 4, "Carte", WorldMapScreen.Open, panel);
+        UIKit.InsertButton(pauseMenuButtons, pauseMenuButtons.Count - 1, "Confort", ComfortPanel.Open, panel);
+        if (WayHome.Allowed)
+            UIKit.InsertButton(pauseMenuButtons, pauseMenuButtons.Count - 1, "Rentrer chez moi", OnHomeButton, panel);
     }
 
     public void OnHomeButton()
@@ -133,7 +126,7 @@ public class PauseMenuManager : MonoBehaviour
     private void Update()
     {
         GameInput.ReleaseSelectedButton();
-        if (closing)
+        if (closing || WorldMapScreen.IsOpen || ComfortPanel.IsOpen)
             return;
 
         // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.

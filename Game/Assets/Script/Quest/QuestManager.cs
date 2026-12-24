@@ -203,6 +203,9 @@ public class QuestManager : MonoBehaviour
         questListContainer.gameObject.SetActive(inWorld || activeQuests.Count > 0);
         if (inWorld)
             Instantiate(questItemPrefab, questListContainer).GetComponentInChildren<TextMeshProUGUI>().text = Story.Journal();
+        string favors = Favors.Journal();
+        if (inWorld && favors.Length > 0)
+            Instantiate(questItemPrefab, questListContainer).GetComponentInChildren<TextMeshProUGUI>().text = favors;
 
         foreach (var quest in activeQuests)
         {
@@ -217,7 +220,7 @@ public class QuestManager : MonoBehaviour
         }
 
         // Le but de l'aventure a déjà sa barre à l'écran : seules les quêtes du village rouvrent le journal.
-        string now = string.Concat(activeQuests.ConvertAll(Describe));
+        string now = favors + string.Concat(activeQuests.ConvertAll(Describe));
         if (now == journal)
             return;
         journal = now;
@@ -356,6 +359,8 @@ public class QuestManager : MonoBehaviour
     }
     public void RegisterKill(EnemyType enemyType)
     {
+        GameProgress.Data.monstersSlain++;
+        Favors.Refresh();
         // Copie : terminer une quête la retire de activeQuests.
         foreach (var quest in activeQuests.ToArray())
         {

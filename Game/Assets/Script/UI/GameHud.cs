@@ -84,6 +84,7 @@ public class GameHud : MonoBehaviour
             StartCoroutine(AnnounceLands());
             if (HomeLife.GiftToAnnounce)
                 StartCoroutine(AnnounceGift());
+            StartCoroutine(AnnounceBoons());
         }
         if (InDungeon())
             BuildObjective();
@@ -227,7 +228,7 @@ public class GameHud : MonoBehaviour
         bool inMenu = SceneManager.GetSceneByName("MenuScene").isLoaded;
         if (inMenu)
             introduced = false; // la présentation attend que le joueur regarde
-        bool visible = !GameFlow.VictoryOpen && !ShopManager.IsOpen && !HeroSelect.IsOpen && !inMenu;
+        bool visible = !GameFlow.VictoryOpen && !ShopManager.IsOpen && !HeroSelect.IsOpen && !WorldMapScreen.IsOpen && !inMenu;
         canvas.enabled = visible;
         if (questCanvas != null)
             questCanvas.enabled = visible;
@@ -316,6 +317,21 @@ public class GameHud : MonoBehaviour
         Vector3 here = player.transform.position;
         return FindObjectsByType<EnemyBody>(FindObjectsSortMode.None)
             .Any(e => !e.IsDead && Vector3.Distance(e.transform.position, here) < DangerDistance);
+    }
+
+    /// <summary>Ce qui a changé chez lui se fait sentir ici, une nouvelle à la fois.</summary>
+    private static IEnumerator AnnounceBoons()
+    {
+        yield return new WaitUntil(() => !SceneManager.GetSceneByName("MenuScene").isLoaded);
+        yield return new WaitForSeconds(HomeLife.GiftToAnnounce ? 13f : 7f);
+        while (FinalWave.Running == null && QuestManager.Instance != null)
+        {
+            string news = Refuge.TakeArrival() ?? Boons.TakeNews();
+            if (news == null)
+                yield break;
+            QuestManager.Instance.ShowQuestNotification(news, 5f);
+            yield return new WaitForSeconds(7f);
+        }
     }
 
     /// <summary>Le cadeau gagné en rangeant la maison se découvre au retour.</summary>

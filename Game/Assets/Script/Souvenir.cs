@@ -63,6 +63,8 @@ public class Souvenir : MonoBehaviour
             souvenir.shimmer = Effects.Shimmer(parent, spot.position, land.color);
     }
 
+    public static bool IsFound(int landIndex, int rank) => GameProgress.Data.souvenirs.Contains(IdOf(landIndex, rank));
+
     private static string IdOf(int landIndex, int rank) => landIndex + "/" + Thoughts[landIndex][rank].model;
 
     private void Update()
@@ -87,6 +89,7 @@ public class Souvenir : MonoBehaviour
         shimmer = null;
 
         GameProgress.Data.souvenirs.Add(id);
+        Favors.Refresh();
         Mind.Change(Mind.Memory);
         int found = Enumerable.Range(0, Thoughts[landIndex].Length).Count(rank => GameProgress.Data.souvenirs.Contains(IdOf(landIndex, rank)));
         bool all = found == Thoughts[landIndex].Length;

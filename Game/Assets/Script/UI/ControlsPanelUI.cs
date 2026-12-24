@@ -24,6 +24,7 @@ public class ControlsPanelUI : MonoBehaviour
         "Interagir, parler<pos=55%>E\n" +
         "Énigmes<pos=55%>A et R\n" +
         "Statistiques<pos=55%>Tab\n" +
+        "Carte<pos=55%>M\n" +
         "Rentrer chez soi<pos=55%>H (maintenir)\n" +
         "Pause, retour<pos=55%>Échap\n" +
         "<align=center><size=75%>Flèche droite : commandes à la manette</size></align>";
@@ -39,6 +40,7 @@ public class ControlsPanelUI : MonoBehaviour
         "Interagir, parler<pos=55%>A\n" +
         "Énigmes<pos=55%>LT et RT\n" +
         "Statistiques<pos=55%>Y\n" +
+        "Carte<pos=55%>Clic stick droit\n" +
         "Rentrer chez soi<pos=55%>Select (maintenir)\n" +
         "Pause / Retour<pos=55%>Start / B\n" +
         "<align=center><size=75%>LT ou flèche gauche : commandes au clavier</size></align>";

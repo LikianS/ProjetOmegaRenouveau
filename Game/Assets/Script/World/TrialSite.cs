@@ -127,6 +127,7 @@ public class TrialSite : MonoBehaviour
             return;
         }
         GameProgress.Data.trials.Add(Id);
+        Favors.Refresh();
         Mind.Change(Mind.Trial);
         int gold = Kind == Nightmare ? Trial.NightmareGold : Trial.EmotionGold;
         if (hero == null)

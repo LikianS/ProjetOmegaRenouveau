@@ -42,6 +42,9 @@ public partial class GameLoopTests
         saveFile = SaveManager.FileName;
         SaveManager.FileName = "saveData.test.json";
         SaveManager.DeleteSave();
+        // Les réglages du joueur sur cette machine ne changent ni ne subissent rien.
+        Comfort.Profile = "Test.";
+        Comfort.Set(false, 1f, false, true);
         background = InputSystem.settings.backgroundBehavior;
         editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -65,6 +68,9 @@ public partial class GameLoopTests
         {
             SaveManager.DeleteSave();
             SaveManager.FileName = saveFile;
+            Comfort.Set(false, 1f, false, true);
+            Comfort.Profile = "";
+            Comfort.Load();
             EditorSettings.enterPlayModeOptions = options;
             EditorSettings.enterPlayModeOptionsEnabled = optionsEnabled;
             InputSystem.settings.backgroundBehavior = background;
@@ -179,7 +185,7 @@ public partial class GameLoopTests
         yield return Play(World);
         yield return Wait(0.4f);
         var menu = Object.FindAnyObjectByType<MenuAdditiveManager>();
-        Assert.AreEqual(7, menu.menuButtons.Count);
+        Assert.AreEqual(8, menu.menuButtons.Count);
         yield return Press(Key.UpArrow); // la dernière ligne : Quitter
         yield return Wait(0.4f);
         yield return Press(Key.UpArrow);
@@ -196,7 +202,7 @@ public partial class GameLoopTests
         Assert.IsTrue(CreditsPanel.IsOpen, "le menu reste sur « Crédits »");
         yield return Press(Key.Enter);
         Assert.IsFalse(CreditsPanel.IsOpen);
-        menu.menuButtons[5].onClick.Invoke();
+        menu.menuButtons[6].onClick.Invoke();
         Assert.IsTrue(CreditsPanel.IsOpen, "la souris l'ouvre aussi");
         yield return Press(Key.Escape);
         yield return StartGameFromTop(menu);
@@ -1195,8 +1201,8 @@ public partial class GameLoopTests
         yield return Until(() => SceneManager.GetSceneByName("PauseMenu").isLoaded, "pause");
         yield return Wait(0.3f);
         var menu = Object.FindAnyObjectByType<PauseMenuManager>();
-        Assert.AreEqual(6, menu.pauseMenuButtons.Count);
-        menu.pauseMenuButtons[4].onClick.Invoke();
+        Assert.IsFalse(menu.pauseMenuButtons.Any(b => b.name == "Carte"), "pas de carte dans un donjon");
+        menu.pauseMenuButtons.Single(b => b.name == "Rentrer chez moi").onClick.Invoke();
         yield return Arrive(House);
         Assert.AreEqual(1f, Time.timeScale);
         Assert.IsNull(GameProgress.CurrentDungeon);

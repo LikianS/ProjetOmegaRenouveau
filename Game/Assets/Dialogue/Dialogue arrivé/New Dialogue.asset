@@ -16,9 +16,7 @@ MonoBehaviour:
   dialogueLines:
   - id: 0
     speakerName: Kael
-    dialogueText: "Te voil\xE0 debout. Ta m\xE8re s\u2019inqui\xE9tait. Je ne vais
-      pas te mentir : une vague de monstres se pr\xE9pare, et le Refuge n\u2019a
-      pas d\u2019arm\xE9e. Il n\u2019a que nous. Il a surtout toi."
+    dialogueText: "Te voil\xE0 debout. Ta m\xE8re s\u2019inqui\xE9tait. Une vague de monstres se pr\xE9pare, et le Refuge n\u2019a pas d\u2019arm\xE9e. Il n\u2019a que nous."
     isPlayerSpeaking: 0
     nextDialogueId: 1
     choices: []
@@ -52,30 +50,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 2
     speakerName: Kael
-    dialogueText: "Tu vois cette grande all\xE9e l\xE0-bas ? C\u2019est la Zone d\u2019Entra\xEEnement.
-      Tu peux y tester tes armes et t\u2019exercer contre des mannequins. C\u2019est
-      le meilleur moyen de ma\xEEtriser ton style de combat sans risquer ta peau."
-    isPlayerSpeaking: 0
-    nextDialogueId: 3
-    choices: []
-    opensShop: 0
-    shopType: 
-    opensQuest: 0
-    quest: {fileID: 0}
-    updatesQuestStep: 0
-    questStepId: -1
-    requiredQuests: []
-    fallbackDialogueId: -1
-    isActive: 1
-    disableDialogueId: -1
-    disableDialogueGroups: 
-  - id: 3
-    speakerName: Kael
-    dialogueText: "\xC0 gauche, tu trouveras le March\xE9. L\xE0-bas, des artisans
-      et ma\xEEtres d\u2019armes t\u2019aideront \xE0 am\xE9liorer tes \xE9quipements
-      et tes comp\xE9tences. \xC9p\xE9es, arcs, dagues, grandes haches\u2026 et m\xEAme
-      tes propres capacit\xE9s. Chaque stand est sp\xE9cialis\xE9, alors choisis
-      bien o\xF9 investir tes ressources."
+    dialogueText: "L\u2019all\xE9e, l\xE0-bas, m\xE8ne \xE0 l\u2019entra\xEEnement. \xC0 gauche, c\u2019est le march\xE9. Prends le temps qu\u2019il te faut."
     isPlayerSpeaking: 0
     nextDialogueId: 4
     choices: []
@@ -92,9 +67,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 4
     speakerName: Kael
-    dialogueText: "Quand tu seras pr\xEAt, prends un sentier et choisis ta terre
-      : rien ne t\u2019impose un ordre. Dans chacune, un premier donjon garde le
-      Sceau. Brise-le, et le donjon du C\u0153ur s\u2019ouvrira, plus loin."
+    dialogueText: "Ensuite, choisis un sentier. Dans chaque terre, un premier donjon garde le Sceau. Brise-le, et le donjon du C\u0153ur s\u2019ouvrira, plus loin."
     isPlayerSpeaking: 0
     nextDialogueId: 5
     choices: []
@@ -111,9 +84,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 5
     speakerName: Kael
-    dialogueText: "Observe avant d\u2019agir : des m\xE9canismes et des \xE9nigmes
-      scellent ces lieux. Et souviens-toi : un C\u0153ur ne r\xE9pond qu\u2019\xE0
-      sa propre \xE9motion."
+    dialogueText: "Observe avant d\u2019agir. Et souviens-toi : un C\u0153ur ne r\xE9pond qu\u2019\xE0 sa propre \xE9motion."
     isPlayerSpeaking: 0
     nextDialogueId: -1
     choices:
@@ -150,10 +121,7 @@ MonoBehaviour:
     disableDialogueGroups: 
   - id: 6
     speakerName: Kael
-    dialogueText: "Personne ne na\xEEt guerrier. Quatre C\u0153urs prot\xE9geaient
-      le village, un par terre : la Col\xE8re dans le feu, la Tristesse dans l\u2019eau,
-      la Joie dans les for\xEAts, le Stress dans l\u2019air. Ils se sont \xE9teints.
-      Ranime-les avant que la vague n\u2019arrive."
+    dialogueText: "Personne ne na\xEEt guerrier. Quatre C\u0153urs prot\xE9geaient le village : la Col\xE8re dans le feu, la Tristesse dans l\u2019eau, la Joie dans les for\xEAts, le Stress dans l\u2019air. Ils se sont \xE9teints."
     isPlayerSpeaking: 0
     nextDialogueId: 7
     choices: []
