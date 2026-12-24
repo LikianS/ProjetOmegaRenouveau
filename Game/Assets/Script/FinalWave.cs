@@ -126,7 +126,7 @@ public class FinalWave : RoomGoal
             // Une espèce de chaque terre se mêle aux rangs ; la Ribambelle, elle, laisserait des petites égarées.
             Species kind = Species.Of(land.emotion, enemy.GetComponent<EnemyController>() != null);
             if (i % 3 == 1 && kind.trait != typeof(SplitterTrait))
-                kind.Turn(enemy);
+                kind.Turn(enemy, false);
             March(enemy);
             if (giant && i == 0)
                 Enlarge(enemy);

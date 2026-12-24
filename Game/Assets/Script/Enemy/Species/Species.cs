@@ -40,6 +40,9 @@ public class Species
         new Species { name = "Minuteur", emotion = Emotion.Stress, crawls = true, health = 1.1f, trait = typeof(CountdownTrait) }
     };
 
+    // Mesuré en duel avec les trois héros : sans cela, elles tombent avant d'avoir montré leur attaque.
+    private const float Toughness = 2f, Strength = 1.5f;
+
     private const float LeaderHealth = 1.8f, LeaderDamage = 1.2f, LeaderScale = 1.22f;
 
     public Mesh Model => Resources.Load<Mesh>("Monstres/" + name);
@@ -53,14 +56,15 @@ public class Species
         prefabs.FirstOrDefault(p => p != null && (crawls ? p.GetComponent<EnemyController>() != null : p.GetComponent<MeleeEnemyController>() != null));
 
     /// <summary>Fait d'un ennemi ordinaire un membre de cette espèce.</summary>
-    public MonsterTrait Turn(GameObject enemy)
+    /// <param name="hardened">Faux dans la vague finale : le nombre y suffit, et chaque seconde coûte du courage.</param>
+    public MonsterTrait Turn(GameObject enemy, bool hardened = true)
     {
         var body = enemy.GetComponent<EnemyBody>();
         if (enemy.TryGetComponent(out MonsterLook look) && Model != null)
             look.Become(Model);
         body.Title = name;
-        body.SetHealth(Mathf.RoundToInt(body.maxHealth * health));
-        body.damage = Mathf.Max(1, Mathf.RoundToInt(body.damage * damage));
+        body.SetHealth(Mathf.RoundToInt(body.maxHealth * health * (hardened ? Toughness : 1f)));
+        body.damage = Mathf.Max(1, Mathf.RoundToInt(body.damage * damage * (hardened ? Strength : 1f)));
         enemy.transform.localScale *= scale;
         if (body is MeleeEnemyController walker && speed > 0f)
             walker.chaseSpeed = speed;

@@ -64,7 +64,7 @@ public abstract class MonsterTrait : MonoBehaviour
 
     private IEnumerator Live()
     {
-        yield return new WaitForSeconds(Pause * Random.Range(0.25f, 0.6f));
+        yield return new WaitForSeconds(Random.Range(0.3f, 1f)); // elle se présente par son attaque
         while (!body.IsDead)
         {
             while (!Ready())
