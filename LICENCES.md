@@ -47,8 +47,8 @@ Le prix est celui affiché le jour du relevé, dans la monnaie proposée par le 
 
 | Fichier | Où on l'entend | Auteur | Licence | État |
 |---|---|---|---|---|
-| `Creative Commons Music Peaceful Village…flac` | village | Stefan Grossmann | [CC BY 4.0](https://opengameart.org/content/peaceful-village) | 🟡 crédit obligatoire |
-| `Desperation sets in.mp3` | monde ouvert | Marty Opsahl / MegaPixel Music Lab | [CC BY 3.0](https://opengameart.org/content/desperation-sets-in), au choix parmi quatre licences | 🟡 crédit et lien SoundCloud |
+| `Creative Commons Music Peaceful Village…flac` | monde ouvert et village | Stefan Grossmann | [CC BY 4.0](https://opengameart.org/content/peaceful-village) ; volume remonté de 20 dB, morceau inchangé | 🟡 crédit obligatoire, modification à signaler |
+| `Desperation sets in.mp3` | maison | Marty Opsahl / MegaPixel Music Lab | [CC BY 3.0](https://opengameart.org/content/desperation-sets-in), au choix parmi quatre licences | 🟡 crédit et lien SoundCloud |
 | `Sous la pierre.ogg` | donjons | composée pour le jeu | calculée par `Outils/composer_donjon.py`, sans enregistrement ; elle remplace « Dungeon 04 », dont la licence n'a pas été retrouvée | 🟢 |
 
 ## Sons

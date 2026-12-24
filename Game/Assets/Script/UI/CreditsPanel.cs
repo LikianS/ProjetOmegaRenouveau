@@ -9,7 +9,7 @@ public class CreditsPanel : MonoBehaviour
     {
         {
             "Musiques",
-            "« Peaceful Village », Stefan Grossmann, CC BY 4.0\n" +
+            "« Peaceful Village », Stefan Grossmann, CC BY 4.0, volume modifié\n" +
             "« Desperation Sets In », Marty Opsahl / MegaPixel Music, CC BY 3.0\n" +
             "<size=20>soundcloud.com/megapixelmusic</size>\n" +
             "« Sous la pierre », composée pour le jeu"
