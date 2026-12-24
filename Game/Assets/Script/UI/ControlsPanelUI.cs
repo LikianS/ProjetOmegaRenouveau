@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Deux pages : clavier/souris et manette. Les anciens schémas (image1, image2) ne correspondaient
-/// pas aux liaisons réelles ; ils ne servent plus que de repère pour la mise en page.
+/// Deux pages : clavier/souris et manette. image1 et image2 sont vides et toujours cachées :
+/// elles ne servent que de repère pour la mise en page.
 /// </summary>
 public class ControlsPanelUI : MonoBehaviour
 {

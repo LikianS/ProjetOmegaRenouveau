@@ -701,8 +701,9 @@ public class GameLoopTests
         Assert.AreEqual(gold + world.campChestGold, Stats.baseStats.gold);
 
         // Les gardes vaincus ne reviennent pas quand on s'éloigne puis revient.
+        // Un rôdeur isolé (numéro 100) peut passer à 20 m du camp : ce n'est pas un garde.
         int Guards() => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
-            .Count(t => t.name.StartsWith("Enemy_") && (t.position - camp.position).magnitude < 25f);
+            .Count(t => t.name.StartsWith("Enemy_") && !t.name.EndsWith("_100") && (t.position - camp.position).magnitude < 25f);
         KillAll();
         yield return Until(() => Guards() == 0, "gardes vaincus", 8f);
         MovePlayer(-camp.position + Vector3.up * 30f);

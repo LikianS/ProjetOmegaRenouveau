@@ -10,7 +10,7 @@ Relevé du 24 décembre 2026, à partir des fichiers du projet et des pages d'or
 ## À régler en premier
 
 1. **Le dépôt GitHub est public.** La licence de l'Asset Store permet de vendre un jeu qui contient ses packs, pas de distribuer leurs fichiers. Les règles de Mixamo vont dans le même sens. Il faut rendre le dépôt privé, ou en retirer ces packs, historique compris.
-2. **Quatre images utilisées n'ont pas d'origine connue**, et cinq blasons sont à confirmer.
+2. **Cinq blasons et deux effets (`flame.png`, `splash.png`) sont à confirmer** : leur origine n'est pas connue.
 3. **La musique des donjons n'a pas de licence connue.** Les quatre fichiers audio qui exigent un crédit l'ont dans l'écran « Crédits » du menu principal.
 4. **Deux packs sont payants.** Il faut retrouver la facture, et une licence par personne qui travaille avec.
 5. **Des images viennent d'une IA**, dont le titre « Next Quest ». Steam demande de le déclarer.
@@ -73,10 +73,8 @@ Le prix est celui affiché le jour du relevé, dans la monnaie proposée par le 
 | `Icônes de fantasy médiévale colorées.png` | icônes | IA d'OpenAI, signée dans le fichier | 🟡 à déclarer |
 | `Interface médiévale…png` (2), `Cadre.png`, `processed_image.png` et `Sprite/Refuge` | interface | très probablement IA, d'après le style et la ressemblance avec l'image Gemini | 🟡 à confirmer, puis à déclarer |
 | `Gemini_Generated_Image…png` | jamais | IA de Google, signée dans le fichier | inutilisé |
-| `soapbubble.png`, `soapbubble2.png`, `sopabubble3.png` | aura de tristesse | inconnue | 🔴 |
-| `WhatsApp Image 2025-05-13…png` | feuilles | inconnue | 🔴 |
+| `Bulle1.png`, `Bulle2.png`, `Bulle3.png`, `Feuille.png` | aura de tristesse, feuilles des arbres | calculées par `Outils/dessiner_images.py`, sans image de départ ; elles remplacent quatre images d'origine inconnue | 🟢 |
 | Cinq blasons (`textures/*_blason.png`) | énigme des blasons | inconnue ; le style rappelle les blasons de Wikimedia Commons, dont beaucoup demandent un crédit | 🟡 à confirmer |
-| `image (1).png`, `image (2).png` | aide des commandes | photo de manette Xbox, origine inconnue ; marque de Microsoft | 🟡 à redessiner |
 | `flame.png`, `splash.png` | effets | inconnue, formes très simples | 🟡 à confirmer |
 | `SolGrains.png`, `SolMotifs.png`, `Photo.png`, `Carreaux.png` | sols, maison | faites pour le jeu | 🟢 |
 | `AppIcon.png` | icône du jeu | assemblée pour le jeu, à partir de ses images | 🟡 comme ses images |
