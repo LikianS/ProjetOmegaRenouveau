@@ -20,6 +20,9 @@ public class WaveArena : RoomGoal
 
     private const float FirstDelay = 3f, WaveDelay = 2.5f;
 
+    /// <summary>Le héros se renforce à chaque Cœur ranimé : le gardien suivant aussi.</summary>
+    private const float HealthPerHeart = 0.25f, DamagePerHeart = 0.1f;
+
     public GameObject skeletonPrefab;
     public GameObject spiderPrefab;
     public Transform[] spawnPoints;
@@ -85,8 +88,9 @@ public class WaveArena : RoomGoal
 
         var guardian = Place(skeletonPrefab, spot).GetComponent<MeleeEnemyController>();
         guardian.name = "Gardien";
-        guardian.SetHealth(guardianHealth);
-        guardian.damage = guardianDamage;
+        int hearts = Story.Lands.Count(l => l.HeartAwake && l.emotion != emotion);
+        guardian.SetHealth(Mathf.RoundToInt(guardianHealth * (1f + HealthPerHeart * hearts)));
+        guardian.damage = Mathf.RoundToInt(guardianDamage * (1f + DamagePerHeart * hearts));
         guardian.meleeAttackRange *= guardianScale;
         guardian.transform.localScale *= guardianScale;
         guardian.detectionRange = 60f; // il ne perd jamais le héros de vue dans son arène

@@ -1725,6 +1725,8 @@ public partial class GameLoopTests
         Stats.baseStats.maxHealth = 100000;
         Stats.currentHealth = 100000f;
         Assert.AreEqual(1f, body.HealthRatio, "toute sa vie au départ");
+        Assert.AreEqual(1200, body.maxHealth, "le premier gardien");
+        Assert.AreEqual(20, body.damage);
         body.TakeDamage(1, Vector3.forward, 1f);
         Assert.IsFalse(Get<bool>(body, "isInKnockback"), "un coup ordinaire ne l'arrête pas");
         yield return Until(() => Object.FindAnyObjectByType<DangerZone>() != null, "première annonce", 10f);
@@ -1822,14 +1824,19 @@ public partial class GameLoopTests
         yield return StartGame();
         GameProgress.CurrentDungeon = land.heart;
         GameProgress.CompleteRoom(land.heartRoom);
+        // Un, deux, puis trois Cœurs déjà ranimés.
+        int hearts = Array.IndexOf(Story.Lands, land);
+        foreach (Story.Land before in Story.Lands.Take(hearts))
+            GameProgress.Data.completedDungeons.Add(before.heart);
         yield return Travel(Story.RoomOf(land.heart));
         Assert.IsNull(RoomGoal.Current.reward, "le coffre revient à la Colère");
         yield return Until(() => Object.FindAnyObjectByType<GuardianBoss>() != null, "gardien apparu", 10f);
         var boss = Object.FindAnyObjectByType<GuardianBoss>();
         var body = boss.GetComponent<MeleeEnemyController>();
+        Assert.AreEqual(1200 + 300 * hearts, body.maxHealth, "plus fort à chaque Cœur");
+        Assert.AreEqual(20 + 2 * hearts, body.damage);
         Stats.baseStats.maxHealth = 100000;
         Stats.currentHealth = 100000f;
-        Assert.AreEqual(1200, body.maxHealth);
         StringAssert.Contains(land.of, boss.Objective);
 
         // Chaque attaque laisse toujours, au moment où elle s'annonce, un endroit sûr à portée de course.
