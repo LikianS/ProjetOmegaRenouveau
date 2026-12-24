@@ -10,9 +10,8 @@ Relevé du 24 décembre 2026, à partir des fichiers du projet et des pages d'or
 ## À régler en premier
 
 1. **Le dépôt GitHub est public.** La licence de l'Asset Store permet de vendre un jeu qui contient ses packs, pas de distribuer leurs fichiers. Les règles de Mixamo vont dans le même sens. Il faut rendre le dépôt privé, ou en retirer ces packs, historique compris.
-2. **La musique des donjons n'a pas de licence connue.** Les quatre fichiers audio qui exigent un crédit l'ont dans l'écran « Crédits » du menu principal.
-3. **Deux packs sont payants.** Il faut retrouver la facture, et une licence par personne qui travaille avec.
-4. **Des images viennent d'une IA**, dont le titre « Next Quest ». Steam demande de le déclarer.
+2. **Deux packs sont payants.** Il faut retrouver la facture, et une licence par personne qui travaille avec.
+3. **Des images viennent d'une IA**, dont le titre « Next Quest ». Steam demande de le déclarer.
 
 ## Modèles 3D
 
@@ -50,7 +49,7 @@ Le prix est celui affiché le jour du relevé, dans la monnaie proposée par le 
 |---|---|---|---|---|
 | `Creative Commons Music Peaceful Village…flac` | village | Stefan Grossmann | [CC BY 4.0](https://opengameart.org/content/peaceful-village) | 🟡 crédit obligatoire |
 | `Desperation sets in.mp3` | monde ouvert | Marty Opsahl / MegaPixel Music Lab | [CC BY 3.0](https://opengameart.org/content/desperation-sets-in), au choix parmi quatre licences | 🟡 crédit et lien SoundCloud |
-| `Dungeon 04.ogg` | donjons | Beau Buckley, « Emberstorm Music Collection » | non retrouvée | 🟡 auteur connu, licence à demander |
+| `Sous la pierre.ogg` | donjons | composée pour le jeu | calculée par `Outils/composer_donjon.py`, sans enregistrement ; elle remplace « Dungeon 04 », dont la licence n'a pas été retrouvée | 🟢 |
 
 ## Sons
 
@@ -90,7 +89,7 @@ Le prix est celui affiché le jour du relevé, dans la monnaie proposée par le 
 ## Crédits affichés dans le jeu
 
 Menu principal, « Crédits ». Le texte est dans `Game/Assets/Script/UI/CreditsPanel.cs` : le mettre à jour dès qu'une ressource change.
-Beau Buckley y est nommé, mais cela ne remplace pas sa licence.
+Les quatre fichiers audio qui exigent un crédit y sont nommés.
 
 ## Sources
 

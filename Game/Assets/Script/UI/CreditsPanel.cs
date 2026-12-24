@@ -12,7 +12,7 @@ public class CreditsPanel : MonoBehaviour
             "« Peaceful Village », Stefan Grossmann, CC BY 4.0\n" +
             "« Desperation Sets In », Marty Opsahl / MegaPixel Music, CC BY 3.0\n" +
             "<size=20>soundcloud.com/megapixelmusic</size>\n" +
-            "« Dungeon 04 », Beau Buckley"
+            "« Sous la pierre », composée pour le jeu"
         },
         {
             "Sons",
