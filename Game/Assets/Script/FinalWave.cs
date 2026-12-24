@@ -62,8 +62,8 @@ public class FinalWave : RoomGoal
         world = FindAnyObjectByType<ChunkManager>();
         world.OpenVillage();
         int allies = Story.Allies;
-        QuestManager.Instance.UpdateQuestUI();
-        QuestManager.Instance.ShowQuestNotification(allies > 0
+        QuestManager.Instance?.UpdateQuestUI();
+        QuestManager.Instance?.ShowQuestNotification(allies > 0
             ? $"La vague arrive\n{allies} habitants se battent à tes côtés"
             : "La vague arrive\nPersonne ne te connaît assez pour te suivre");
         yield return new WaitForSeconds(FirstDelay);
@@ -74,7 +74,7 @@ public class FinalWave : RoomGoal
         for (current = 0; current < Waves.Length; current++)
         {
             Spawn(Waves[current].enemies, current == Waves.Length - 1);
-            QuestManager.Instance.ShowQuestNotification(Waves[current].name);
+            QuestManager.Instance?.ShowQuestNotification(Waves[current].name);
             var check = new WaitForSeconds(0.3f);
             while (alive.Any(IsAlive))
                 yield return check;
@@ -117,11 +117,16 @@ public class FinalWave : RoomGoal
         for (int i = 0; i < count; i++)
         {
             (Vector3 place, Story.Land land) = gates[(first + i * gates.Count / count) % gates.Count];
-            GameObject[] prefabs = world.BiomeOf(land.biome).enemies;
+            // Rien que des monstres : les listes des terres contiennent aussi un coffre.
+            GameObject[] prefabs = world.BiomeOf(land.biome).enemies.Where(p => p != null && p.GetComponent<EnemyBody>() != null).ToArray();
             GameObject enemy = Instantiate(prefabs[i % prefabs.Length], place, Quaternion.LookRotation(-new Vector3(place.x, 0f, place.z)));
             foreach (ParticleSystem aura in enemy.GetComponentsInChildren<ParticleSystem>(true))
                 aura.gameObject.SetActive(aura.name.Contains(land.biome.ToString()));
             MonsterLook.Dress(enemy, land.emotion);
+            // Une espèce de chaque terre se mêle aux rangs ; la Ribambelle, elle, laisserait des petites égarées.
+            Species kind = Species.Of(land.emotion, enemy.GetComponent<EnemyController>() != null);
+            if (i % 3 == 1 && kind.trait != typeof(SplitterTrait))
+                kind.Turn(enemy);
             March(enemy);
             if (giant && i == 0)
                 Enlarge(enemy);
@@ -133,26 +138,19 @@ public class FinalWave : RoomGoal
     /// <summary>Leur ronde passe par le centre du Refuge ; ils n'attaquent le héros que s'il est proche.</summary>
     private static void March(GameObject enemy)
     {
-        if (enemy.TryGetComponent(out MeleeEnemyController melee))
-            melee.MarchOn(Vector3.zero, HeartRadius * 0.6f, MarchSpeed);
-        else if (enemy.TryGetComponent(out EnemyController other))
-            other.MarchOn(Vector3.zero, HeartRadius * 0.6f, MarchSpeed);
+        if (enemy.TryGetComponent(out EnemyBody body))
+            body.MarchOn(Vector3.zero, HeartRadius * 0.6f, MarchSpeed);
     }
 
     private static void Enlarge(GameObject enemy)
     {
         enemy.transform.localScale *= GiantScale;
-        if (enemy.TryGetComponent(out MeleeEnemyController melee))
-        {
-            melee.SetHealth(GiantHealth);
-            melee.damage = GiantDamage;
-            melee.meleeAttackRange *= GiantScale;
-        }
-        else if (enemy.TryGetComponent(out EnemyController other))
-        {
-            other.SetHealth(GiantHealth);
-            other.damage = GiantDamage;
-        }
+        if (!enemy.TryGetComponent(out EnemyBody body))
+            return;
+        body.SetHealth(GiantHealth);
+        body.damage = GiantDamage;
+        if (body is MeleeEnemyController)
+            body.meleeAttackRange *= GiantScale;
     }
 
     /// <summary>Les ennemis au centre entament le courage ; les habitants ripostent.</summary>

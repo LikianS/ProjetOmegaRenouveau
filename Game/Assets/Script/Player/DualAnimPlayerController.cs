@@ -108,7 +108,7 @@ public class DualAnimPlayerController : MonoBehaviour
             {
                 interactableCollectible.Collect(playerStats);
                 interactableCollectible = null;
-                InteractionManager.Instance.HideInteraction();
+                InteractionManager.Instance?.HideInteraction();
                 return;
             }
             if (interactablePickup != null)
@@ -123,11 +123,11 @@ public class DualAnimPlayerController : MonoBehaviour
                     if (GameManager.Instance != null)
                         GameManager.Instance.SaveGame();
                     interactablePickup = null;
-                    InteractionManager.Instance.HideInteraction();
+                    InteractionManager.Instance?.HideInteraction();
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction(NoStrength(interactablePickup));
+                    InteractionManager.Instance?.ShowInteraction(NoStrength(interactablePickup));
                 }
                 return;
             }
@@ -144,7 +144,7 @@ public class DualAnimPlayerController : MonoBehaviour
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction("Aucune scène cible définie !");
+                    InteractionManager.Instance?.ShowInteraction("Aucune scène cible définie !");
                 }
                 interactableTeleporter = null;
                 return;
@@ -197,9 +197,9 @@ public class DualAnimPlayerController : MonoBehaviour
             if (collectible != null)
             {
                 interactableCollectible = collectible;
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {collectible.Label}");
+                InteractionManager.Instance?.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour ramasser {collectible.Label}");
                 promptShown = true;
-                InteractionManager.Instance.PositionInteractionUI(collectible.transform.position + Vector3.up * 1.5f);
+                InteractionManager.Instance?.PositionInteractionUI(collectible.transform.position + Vector3.up * 1.5f);
                 return;
             }
             var pickup = target.GetComponent<AchievementPickup>();
@@ -208,41 +208,41 @@ public class DualAnimPlayerController : MonoBehaviour
                 interactablePickup = pickup;
                 if (playerStats.baseStats.achievement >= pickup.achievementCost)
                 {
-                    InteractionManager.Instance.ShowInteraction(
+                    InteractionManager.Instance?.ShowInteraction(
                         $"Appuyer sur {GameInput.InteractLabel} pour ranger\n<size=75%>Force : {playerStats.baseStats.achievement} (il en faut {pickup.achievementCost})</size>");
                 }
                 else
                 {
-                    InteractionManager.Instance.ShowInteraction(NoStrength(pickup));
+                    InteractionManager.Instance?.ShowInteraction(NoStrength(pickup));
                 }
                 promptShown = true;
-                InteractionManager.Instance.PositionInteractionUI(pickup.transform.position + Vector3.up * 1.5f);
+                InteractionManager.Instance?.PositionInteractionUI(pickup.transform.position + Vector3.up * 1.5f);
                 return;
             }
             var spot = target.GetComponentInParent<HomeSpot>();
             if (spot != null)
             {
                 interactableSpot = spot;
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour {spot.Action}");
+                InteractionManager.Instance?.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour {spot.Action}");
                 promptShown = true;
-                InteractionManager.Instance.PositionInteractionUI(target.bounds.center + Vector3.up);
+                InteractionManager.Instance?.PositionInteractionUI(target.bounds.center + Vector3.up);
                 return;
             }
             var teleporter = target.GetComponent<Teleporter>();
             if (teleporter != null)
             {
                 interactableTeleporter = teleporter;
-                InteractionManager.Instance.ShowInteraction(
+                InteractionManager.Instance?.ShowInteraction(
                     $"Appuyer sur {GameInput.InteractLabel} pour rejoindre {teleporter.destination}");
                 promptShown = true;
-                InteractionManager.Instance.PositionInteractionUI(teleporter.transform.position + Vector3.up * 1.5f);
+                InteractionManager.Instance?.PositionInteractionUI(teleporter.transform.position + Vector3.up * 1.5f);
                 return;
             }
         }
         if (promptShown)
         {
             promptShown = false;
-            InteractionManager.Instance.HideInteraction();
+            InteractionManager.Instance?.HideInteraction();
         }
     }
 

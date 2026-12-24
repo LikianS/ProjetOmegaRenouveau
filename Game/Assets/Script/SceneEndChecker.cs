@@ -32,7 +32,7 @@ public class SceneEndChecker : MonoBehaviour
             {
                 // L'énigme est résolue ; le gardien attend dans l'arène, même si le héros doit s'y reprendre.
                 GameProgress.CompleteRoom(room);
-                QuestManager.Instance.ShowQuestNotification($"Le gardien {land.of} t'a entendu\nIl t'attire dans son arène");
+                QuestManager.Instance?.ShowQuestNotification($"Le gardien {land.of} t'a entendu\nIl t'attire dans son arène");
                 yield return new WaitForSeconds(CallTime);
                 ScreenFader.FadeAndLoadScene(Story.Arena, 1f);
                 yield break;

@@ -180,7 +180,7 @@ public class ShopManager : MonoBehaviour
         currentShop = shelves[(shelves.IndexOf(currentShop) + step + shelves.Count) % shelves.Count];
         feedbackText.text = "";
         ShowShelf();
-        SoundManager.Instance.PlayUIMove();
+        SoundManager.Instance?.PlayUIMove();
     }
 
     private void ShowShelf()
@@ -224,7 +224,7 @@ public class ShopManager : MonoBehaviour
         ShowShelf();
         UpdateMoneyDisplay();
 
-        SoundManager.Instance.PlayUIOpen();
+        SoundManager.Instance?.PlayUIOpen();
     }
 
     private static void SetPlayerFrozen(bool frozen)
@@ -426,7 +426,7 @@ public class ShopManager : MonoBehaviour
         selectionArrow.SetActive(false);
         statsPanel.SetActive(false);
         SetPlayerFrozen(false);
-        SoundManager.Instance.PlayUIClose();
+        SoundManager.Instance?.PlayUIClose();
     }
 
     public void BuyItem(ShopItem item)
@@ -484,7 +484,7 @@ public class ShopManager : MonoBehaviour
             playerStats.IncreaseStat(item.targetStatName, item.Gain);
         item.SetPurchases(item.currentPurchases + 1);
 
-        SoundManager.Instance.PlayShopBuy();
+        SoundManager.Instance?.PlayShopBuy();
         ShowFeedback($"Vous avez acheté {item.itemName} !");
         UpdateMoneyDisplay();
         foreach (var entry in shopItemMapping)
@@ -523,7 +523,7 @@ public class ShopManager : MonoBehaviour
         }
 
         playerStats.EquipWeapon(weapon);
-        SoundManager.Instance.PlayShopBuy();
+        SoundManager.Instance?.PlayShopBuy();
         ShowFeedback($"Arme équipée : {weapon.weaponName} !");
         int line = currentItemIndex;
         DisplayShopItems(currentShop.items);
@@ -536,7 +536,7 @@ public class ShopManager : MonoBehaviour
 
     private void Refuse(string message)
     {
-        SoundManager.Instance.PlayShopRefuse();
+        SoundManager.Instance?.PlayShopRefuse();
         ShowFeedback(message);
     }
 
@@ -731,14 +731,14 @@ public class ShopManager : MonoBehaviour
             currentItemIndex = (currentItemIndex - 1 + shopItemObjects.Count) % shopItemObjects.Count;
             HighlightShopItem(currentItemIndex);
             lastInputTime = Time.time;
-            SoundManager.Instance.PlayUIMove();
+            SoundManager.Instance?.PlayUIMove();
         }
         else if (input.y < -0.7f)
         {
             currentItemIndex = (currentItemIndex + 1) % shopItemObjects.Count;
             HighlightShopItem(currentItemIndex);
             lastInputTime = Time.time;
-            SoundManager.Instance.PlayUIMove();
+            SoundManager.Instance?.PlayUIMove();
         }
         else if (Mathf.Abs(input.x) > 0.7f)
         {

@@ -55,7 +55,7 @@ public class DialogueSystem : MonoBehaviour
         playerController = FindAnyObjectByType<PlayerController>();
         dualAnimPlayerController = FindAnyObjectByType<DualAnimPlayerController>();
         playerInput = GameInput.FindPlayerInput();
-        InteractionManager.Instance.HideInteraction();
+        InteractionManager.Instance?.HideInteraction();
         dialoguePanel.SetActive(false);
         choicesPanel.SetActive(false);
     }
@@ -128,9 +128,9 @@ public class DialogueSystem : MonoBehaviour
             return;
 
         if (line.opensQuest)
-            QuestManager.Instance.AddQuest(line.quest);
+            QuestManager.Instance?.AddQuest(line.quest);
         if (line.updatesQuestStep)
-            QuestManager.Instance.UpdateQuestStep(line.quest, line.questStepId);
+            QuestManager.Instance?.UpdateQuestStep(line.quest, line.questStepId);
     }
 
     private void Update()
@@ -191,19 +191,19 @@ public class DialogueSystem : MonoBehaviour
             {
                 if (currentNPC != null)
                 {
-                    InteractionManager.Instance.HideInteraction();
+                    InteractionManager.Instance?.HideInteraction();
                 }
 
                 currentNPC = nearestNPC;
-                InteractionManager.Instance.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour parler");
-                InteractionManager.Instance.PositionInteractionUI(currentNPC.transform.position + Vector3.up * 2.0f);
+                InteractionManager.Instance?.ShowInteraction($"Appuyer sur {GameInput.InteractLabel} pour parler");
+                InteractionManager.Instance?.PositionInteractionUI(currentNPC.transform.position + Vector3.up * 2.0f);
             }
         }
         else
         {
             if (currentNPC != null)
             {
-                InteractionManager.Instance.HideInteraction();
+                InteractionManager.Instance?.HideInteraction();
                 currentNPC = null;
             }
         }
@@ -222,7 +222,7 @@ public class DialogueSystem : MonoBehaviour
         if (!GameProgress.Data.welcomed && Story.IsWelcomer(currentNPC))
         {
             GameProgress.Data.welcomed = true;
-            QuestManager.Instance.UpdateQuestUI();
+            QuestManager.Instance?.UpdateQuestUI();
         }
 
         Story.Meet(currentNPC);
@@ -245,7 +245,7 @@ public class DialogueSystem : MonoBehaviour
         if (dualAnimPlayerController != null)
             dualAnimPlayerController.SetDialogueMode(true);
 
-        InteractionManager.Instance.HideInteraction();
+        InteractionManager.Instance?.HideInteraction();
     }
 
     private void ShowDialogueLine(int dialogueId)
@@ -320,7 +320,7 @@ public class DialogueSystem : MonoBehaviour
         foreach (char letter in text.ToCharArray())
         {
             dialogueText.text += letter;
-            SoundManager.Instance.PlayPlayerDialogueLetter(); 
+            SoundManager.Instance?.PlayPlayerDialogueLetter(); 
             yield return new WaitForSeconds(typingSpeed);
         }
 
@@ -389,7 +389,7 @@ public class DialogueSystem : MonoBehaviour
         choicesPanel.SetActive(false);
 
         DialogueChoice choice = currentLine.choices[index];
-        SoundManager.Instance.PlayUIClick();
+        SoundManager.Instance?.PlayUIClick();
         ApplyQuestEffects(currentLine);
 
         if (choice.opensShop && ShopManager.Instance != null)
@@ -669,14 +669,14 @@ public class DialogueSystem : MonoBehaviour
             currentChoiceIndex = (currentChoiceIndex - 1 + choiceObjects.Count) % choiceObjects.Count;
             HighlightChoice(currentChoiceIndex);
             lastInputTime = Time.time;
-            SoundManager.Instance.PlayUIMove();
+            SoundManager.Instance?.PlayUIMove();
         }
         else if (input.y < -0.7f)
         {
             currentChoiceIndex = (currentChoiceIndex + 1) % choiceObjects.Count;
             HighlightChoice(currentChoiceIndex);
             lastInputTime = Time.time;
-            SoundManager.Instance.PlayUIMove();
+            SoundManager.Instance?.PlayUIMove();
         }
     }
 

@@ -12,6 +12,9 @@ public class ProgressData
     /// <summary>Souvenirs de la vraie vie retrouvés dans les quatre terres.</summary>
     public List<string> souvenirs = new List<string>();
 
+    /// <summary>Épreuves gagnées dans les quatre terres.</summary>
+    public List<string> trials = new List<string>();
+
     public bool prologueRead;
 
     /// <summary>A écouté Kael, qui explique l'aventure.</summary>

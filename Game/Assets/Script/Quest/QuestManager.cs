@@ -20,7 +20,9 @@ public class QuestManager : MonoBehaviour
     private Coroutine rewardRoutine;
     private const float NoticeTime = 4f;
     private Reveal notice;
-    public static QuestManager Instance { get; private set; }
+    /// <summary>Vraiment null quand il n'existe pas ou plus : « ?. » suffit alors à s'en passer.</summary>
+    public static QuestManager Instance { get => instance != null ? instance : null; private set => instance = value; }
+    private static QuestManager instance;
 
     private void Start()
     {
@@ -255,7 +257,7 @@ public class QuestManager : MonoBehaviour
         notificationText.text = message;
         if (questNotificationPanel.TryGetComponent(out HangingSign sign))
             sign.Write(message);
-        SoundManager.Instance.PlayDialogueSound();
+        SoundManager.Instance?.PlayDialogueSound();
         notice.Show(seconds);
     }
 

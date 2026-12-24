@@ -18,8 +18,7 @@ public class HitFeedback : MonoBehaviour
         if (TryGetComponent(out HeroVisual hero))
             hero.Flash(hitFlashDuration);
 
-        CameraShake cameraShake = Camera.main.GetComponent<CameraShake>();
-        if (cameraShake != null)
+        if (Camera.main != null && Camera.main.TryGetComponent(out CameraShake cameraShake))
             cameraShake.ShakeCamera(shakeIntensity, shakeDuration);
 
         if (audioSource != null && hitSound != null)

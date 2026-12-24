@@ -3,7 +3,9 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
-    public static GameManager Instance { get; private set; }
+    /// <summary>Vraiment null quand il n'existe pas ou plus : « ?. » suffit alors à s'en passer.</summary>
+    public static GameManager Instance { get => instance != null ? instance : null; private set => instance = value; }
+    private static GameManager instance;
 
     public PlayerStats playerStats;
     public QuestManager questManager;

@@ -205,7 +205,7 @@ public class WorldChunk : MonoBehaviour
                 if (height < -0.8f)
                     continue;
                 WorldMap.Sample s = map.At(x, z);
-                if (s.radius < map.villageRadius + 3f || s.radius > map.limitRadius || s.border < 6f || s.site < 17f || s.camp < 8.5f
+                if (s.radius < map.villageRadius + 3f || s.radius > map.limitRadius || s.border < 6f || s.site < 17f || s.camp < 8.5f || s.trial < 9f
                     || NearSouvenir(x, z))
                     continue;
 
@@ -299,7 +299,7 @@ public class WorldChunk : MonoBehaviour
 
                 float x = origin.x + lx, z = origin.y + lz, height = HeightAt(lx, lz, out float slope);
                 WorldMap.Sample s = map.At(x, z);
-                if (height < -0.7f || slope > 0.8f || s.trail < 2.8f || s.site < 17f || s.camp < 8f || s.border < 7f
+                if (height < -0.7f || slope > 0.8f || s.trail < 2.8f || s.site < 17f || s.camp < 8f || s.trial < 7f || s.border < 7f
                     || s.radius < map.villageRadius + 2f || s.radius > map.limitRadius)
                     continue;
 
@@ -327,7 +327,7 @@ public class WorldChunk : MonoBehaviour
             WorldMap.Sample s = map.At(origin.x + lx, origin.y + lz);
             float height = HeightAt(lx, lz, out float slope);
             if (chance > (Story.Of(biomes[s.biome].type).HeartAwake ? 0.85f : 0.5f) || height < 0f || slope > 0.6f || s.border < 14f
-                || s.site < 20f || s.camp < 16f || s.radius < map.villageRadius + 6f || s.radius > map.limitRadius - 6f)
+                || s.site < 20f || s.camp < 16f || s.trial < 14f || s.radius < map.villageRadius + 6f || s.radius > map.limitRadius - 6f)
                 continue;
             var group = new GameObject(i == 0 ? "Oiseaux" : "Papillons");
             group.transform.SetParent(transform, false);
@@ -363,6 +363,11 @@ public class WorldChunk : MonoBehaviour
             if (Contains(souvenir.position))
                 Souvenir.Place(transform, souvenir, Story.Of(biomes[souvenir.biome].type));
         }
+        foreach (WorldMap.Trial trial in map.trials)
+        {
+            if (Contains(trial.position))
+                TrialSite.Place(transform, map, trial, biomes[trial.biome]);
+        }
         foreach (WorldMap.Camp camp in map.camps)
         {
             if (!Contains(camp.position))
@@ -382,6 +387,28 @@ public class WorldChunk : MonoBehaviour
         }
     }
 
+    private const int RemedyId = 200;
+
+    /// <summary>Une plante à cueillir de temps en temps, sur un sol où l'on marche. Celles déjà prises ne repoussent qu'à la sortie suivante.</summary>
+    public void Plant(HashSet<Vector3Int> taken)
+    {
+        System.Random random = map.RandomFor(Coord.x, Coord.y, 7);
+        var id = new Vector3Int(Coord.x, Coord.y, RemedyId);
+        if (random.NextDouble() > 0.5 || taken.Contains(id))
+            return;
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            float lx = 1f + (float)random.NextDouble() * (size - 2f), lz = 1f + (float)random.NextDouble() * (size - 2f);
+            float height = HeightAt(lx, lz, out float slope);
+            WorldMap.Sample s = map.At(origin.x + lx, origin.y + lz);
+            if (height < 0f || slope > 0.45f || s.trail < 3f || s.trail > 13f || s.border < 16f || s.site < 20f || s.camp < 11f || s.trial < 10f
+                || s.radius < map.villageRadius + 8f || s.radius > map.limitRadius - 6f || NearSouvenir(origin.x + lx, origin.y + lz))
+                continue;
+            Remedy.Grow(transform, new Vector3(origin.x + lx, height, origin.y + lz), s.biome, Story.Of(biomes[s.biome].type).color, () => taken.Add(id));
+            return;
+        }
+    }
+
     /// <summary>À appeler une fois la navigation prête. Les ennemis déjà vaincus pendant cette sortie ne reviennent pas.</summary>
     public void SpawnEnemies(HashSet<Vector3Int> defeated)
     {
@@ -397,9 +424,13 @@ public class WorldChunk : MonoBehaviour
                 continue;
             float turn = (float)random.NextDouble() * 360f;
             int guards = biomes[camp.biome].campGuards;
+            // Un meneur et un second, chacun de son espèce ; les autres restent tirés au hasard.
+            int leader = map.RandomFor(i, camp.biome, 9).Next(2);
+            Species[] kinds = Species.Of(Story.Of(biomes[camp.biome].type).emotion);
             for (int g = 0; g < guards; g++)
                 SpawnEnemy(random, defeated, g, biomes[camp.biome],
-                    camp.position + Quaternion.Euler(0f, turn + g * 360f / guards, 0f) * Vector3.forward * 5.5f);
+                    camp.position + Quaternion.Euler(0f, turn + g * 360f / guards, 0f) * Vector3.forward * 5.5f,
+                    g < 2 ? kinds[(leader + g) % kinds.Length] : null, g == 0);
         }
 
         // Rôdeurs isolés, au plus un par zone.
@@ -409,23 +440,47 @@ public class WorldChunk : MonoBehaviour
         BiomeProfile biome = biomes[s.biome];
         float height = HeightAt(lx, lz, out float slope);
         if (draw < biome.enemyDensity * size * size && s.radius > biome.minVillageDistance && s.radius < map.limitRadius - 3f
-            && s.border > 15f && s.site > 25f && s.camp > 20f && height > 0f && height < 25f && slope < 0.7f
+            && s.border > 15f && s.site > 25f && s.camp > 20f && s.trial > 20f && height > 0f && height < 25f && slope < 0.7f
             && !(biome.type == BiomeProfile.BiomeType.Earth && height > 4f))
-            SpawnEnemy(random, defeated, 100, biome, new Vector3(origin.x + lx, height, origin.y + lz));
+            SpawnEnemy(random, defeated, 100, biome, new Vector3(origin.x + lx, height, origin.y + lz),
+                WandererKind(biome), false);
     }
 
-    private void SpawnEnemy(System.Random random, HashSet<Vector3Int> defeated, int id, BiomeProfile biome, Vector3 position)
+    /// <summary>Deux rôdeurs sur trois appartiennent à une espèce de leur terre.</summary>
+    private Species WandererKind(BiomeProfile biome)
+    {
+        int draw = map.RandomFor(Coord.x, Coord.y, 9).Next(3);
+        return draw < 2 ? Species.Of(Story.Of(biome.type).emotion)[draw] : null;
+    }
+
+    private void SpawnEnemy(System.Random random, HashSet<Vector3Int> defeated, int id, BiomeProfile biome, Vector3 position, Species kind, bool leads)
     {
         if (biome.enemies == null || biome.enemies.Length == 0)
             return;
         GameObject prefab = biome.enemies[random.Next(biome.enemies.Length)];
+        if (kind != null)
+            prefab = kind.BodyAmong(biome.enemies) ?? prefab;
         float angle = (float)random.NextDouble() * 360f;
         if (prefab == null || defeated.Contains(new Vector3Int(Coord.x, Coord.y, id))
             || !NavMesh.SamplePosition(position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
             return;
 
-        GameObject enemy = Instantiate(prefab, hit.position, Quaternion.Euler(0f, angle, 0f), transform);
+        GameObject enemy = Summon(prefab, hit.position, Quaternion.Euler(0f, angle, 0f), transform, biome);
         enemy.name = $"Enemy_{biome.type}_{id}";
+        if (enemy.GetComponent<EnemyBody>() != null)
+        {
+            kind?.Turn(enemy);
+            if (leads)
+                Species.Promote(enemy, Story.Of(biome.type).color);
+        }
+        enemies.Add(enemy);
+        enemyIds.Add(id);
+    }
+
+    /// <summary>Fait apparaître un ennemi aux couleurs d'une terre.</summary>
+    public static GameObject Summon(GameObject prefab, Vector3 position, Quaternion turn, Transform parent, BiomeProfile biome)
+    {
+        GameObject enemy = Instantiate(prefab, position, turn, parent);
         MonsterLook.Dress(enemy, Story.Of(biome.type).emotion);
         foreach (ParticleSystem aura in enemy.GetComponentsInChildren<ParticleSystem>(true))
         {
@@ -434,8 +489,7 @@ public class WorldChunk : MonoBehaviour
             if (matches)
                 aura.Play();
         }
-        enemies.Add(enemy);
-        enemyIds.Add(id);
+        return enemy;
     }
 
     /// <summary>Note les ennemis disparus avant que la zone soit retirée.</summary>

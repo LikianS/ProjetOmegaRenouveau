@@ -59,7 +59,7 @@ public class RealLife : MonoBehaviour
             return;
         Apply(step + 1);
         Effects.Burst(steps[step].place.position, Effects.Gold, 0.6f, 20);
-        SoundManager.Instance.PlayUIOpen();
+        SoundManager.Instance?.PlayUIOpen();
         if (step == 0)
             StartCoroutine(OpenShutters());
     }

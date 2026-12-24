@@ -8,10 +8,7 @@ public static class Combat
     /// <summary>Ennemi vivant auquel appartient ce collider, ou null.</summary>
     public static Transform LivingEnemy(Component part)
     {
-        var melee = part.GetComponentInParent<MeleeEnemyController>();
-        if (melee != null)
-            return melee.IsDead ? null : melee.transform;
-        var enemy = part.GetComponentInParent<EnemyController>();
+        var enemy = part.GetComponentInParent<EnemyBody>();
         return enemy != null && !enemy.IsDead ? enemy.transform : null;
     }
 
@@ -21,18 +18,11 @@ public static class Combat
         direction.y = 0f;
         direction.Normalize();
 
-        if (enemy.TryGetComponent(out MeleeEnemyController melee))
-        {
-            melee.TakeDamage(damage, direction, push);
-            if (stun > 0f && !melee.IsDead)
-                melee.Stun(stun);
-        }
-        else if (enemy.TryGetComponent(out EnemyController other))
-        {
-            other.TakeDamage(damage, direction, push);
-            if (stun > 0f && !other.IsDead)
-                other.Stun(stun);
-        }
+        if (!enemy.TryGetComponent(out EnemyBody body))
+            return;
+        body.TakeDamage(damage, direction, push);
+        if (stun > 0f && !body.IsDead)
+            body.Stun(stun);
     }
 
     /// <summary>Blesse une fois chaque ennemi de la zone. Renvoie le nombre d'ennemis touchés.</summary>

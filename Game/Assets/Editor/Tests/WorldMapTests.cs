@@ -104,6 +104,25 @@ public class WorldMapTests
             Assert.Greater(map.At(souvenir.position.x, souvenir.position.z).camp, 15f, "loin des campements");
         }
 
+        // Les épreuves : une émotion et un cauchemar par terre, sur un sol plat où l'on entre à pied.
+        for (int land = 0; land < 4; land++)
+            CollectionAssert.AreEqual(new[] { 0, 1 }, map.trials.Where(t => t.biome == land).Select(t => t.kind), $"épreuves de la terre {land}");
+        foreach (WorldMap.Trial trial in map.trials)
+        {
+            Vector3 p = trial.position;
+            WorldMap.Sample middle = map.At(p.x, p.z);
+            Assert.IsTrue(seen[half + Mathf.RoundToInt(p.x), half + Mathf.RoundToInt(p.z)], $"épreuve {p}");
+            Assert.AreEqual(trial.biome, middle.biome);
+            Assert.Greater(middle.camp, 20f, "loin des campements");
+            Assert.Greater(middle.site, 25f, "loin des donjons");
+            Assert.IsTrue(map.souvenirs.All(s => Vector2.Distance(new Vector2(s.position.x, s.position.z), new Vector2(p.x, p.z)) > 15f), "loin des souvenirs");
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 edge = p + Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward * TrialSite.Radius;
+                Assert.AreEqual(p.y, map.At(edge.x, edge.z).height, 0.35f, "sol plat");
+            }
+        }
+
         // On passe d'un biome à l'autre par les cols, pas en escaladant.
         for (int x = -half; x <= half; x++)
             for (int z = -half; z <= half; z++)
@@ -135,5 +154,6 @@ public class WorldMapTests
         Assert.Greater(different, 200);
         CollectionAssert.AreEqual(a.camps.Select(p => p.position), b.camps.Select(p => p.position));
         CollectionAssert.AreEqual(a.souvenirs.Select(p => p.position), b.souvenirs.Select(p => p.position));
+        CollectionAssert.AreEqual(a.trials.Select(p => p.position), b.trials.Select(p => p.position));
     }
 }

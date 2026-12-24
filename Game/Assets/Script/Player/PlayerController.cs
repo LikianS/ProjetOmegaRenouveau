@@ -71,6 +71,19 @@ public class PlayerController : MonoBehaviour
     private float stunReadyTime;
     private LockMarker lockMarker;
 
+    // Une flaque ou un sol qui colle : part de sa vitesse, et jusqu'à quand.
+    private float slowness = 1f, slowUntil;
+
+    /// <summary>Ralentit le héros pendant ce temps.</summary>
+    public void Slow(float share, float seconds)
+    {
+        slowness = share;
+        slowUntil = Time.time + seconds;
+    }
+
+    /// <summary>Repose le héros, sans l'élan de sa chute.</summary>
+    public void Land() => verticalVelocity = 0f;
+
     private bool isAttacking = false;
     private AudioSource audioSource;
     public AudioClip attackSound;
@@ -86,7 +99,8 @@ public class PlayerController : MonoBehaviour
         // Fallback if no main camera is tagged in the scene
         mainCameraTransform = (Camera.main != null) ? Camera.main.transform : transform;
         audioSource = GetComponent<AudioSource>();
-
+        if (GetComponent<SafeGround>() == null)
+            gameObject.AddComponent<SafeGround>();
     }
 
     private void Update()
@@ -114,12 +128,12 @@ public class PlayerController : MonoBehaviour
             {
                 if (isSprinting)
                 {
-                    SoundManager.Instance.PlayPlayerRun();
+                    SoundManager.Instance?.PlayPlayerRun();
                     footstepInterval = 0.25f; 
                 }
                 else
                 {
-                    SoundManager.Instance.PlayPlayerWalk();
+                    SoundManager.Instance?.PlayPlayerWalk();
                     footstepInterval = 0.5f; 
                 }
                 footstepTimer = footstepInterval;
@@ -212,7 +226,7 @@ public class PlayerController : MonoBehaviour
             moveDirection.Normalize();
 
         Vector3 lookDirection = moving ? moveDirection : Vector3.zero;
-        if (isLockedOn)
+        if (isLockedOn && currentTarget != null)
         {
             lookDirection = currentTarget.position - transform.position;
             lookDirection.y = 0;
@@ -229,6 +243,8 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat("MoveZ", step.z, 0.08f, Time.deltaTime);
 
         float currentSpeed = isSprinting ? runSpeed * playerStats.SpeedMultiplier : walkSpeed * playerStats.SpeedMultiplier;
+        if (Time.time < slowUntil)
+            currentSpeed *= slowness;
 
         Vector3 horizontalMovement = moveDirection * currentSpeed;
 
@@ -263,7 +279,7 @@ public class PlayerController : MonoBehaviour
     {
         if (context.performed && canDash && playerStats.CurrentStamina >= playerStats.dashStaminaCost)
         {
-            SoundManager.Instance.PlayPlayerDash();
+            SoundManager.Instance?.PlayPlayerDash();
             Vector3 way = moveDirection.magnitude > 0.1f ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
             animator.SetFloat("DashX", way.x);
             animator.SetFloat("DashZ", way.z);
@@ -290,7 +306,7 @@ public class PlayerController : MonoBehaviour
 
         WeaponStats weapon = playerStats.equippedWeapon;
         playerStats.UseStamina(playerStats.AttackCost);
-        SoundManager.Instance.PlayPlayerAttack();
+        SoundManager.Instance?.PlayPlayerAttack();
 
         attackCooldownTimer = attackCooldown / playerStats.AttackSpeedMultiplier;
         WeaponKind kind = WeaponKind.Of(weapon.weaponName);
@@ -388,7 +404,7 @@ public class PlayerController : MonoBehaviour
             return;
         int next = (mine.IndexOf(playerStats.equippedWeapon.weaponName) + 1) % mine.Count;
         playerStats.EquipWeapon(playerStats.GetWeaponByName(mine[next]));
-        SoundManager.Instance.PlayUIMove();
+        SoundManager.Instance?.PlayUIMove();
     }
 
     /// <summary>Attente restante avant la prochaine compétence, de 1 (vient de servir) à 0 (prête).</summary>
@@ -406,7 +422,7 @@ public class PlayerController : MonoBehaviour
         isAttacking = true;
         skillReadyTime = Time.time + SkillCooldown;
         playerStats.UseStamina(hero.skillCost);
-        SoundManager.Instance.PlayPlayerAttack();
+        SoundManager.Instance?.PlayPlayerAttack();
         animator.SetTrigger("Skill");
         StartCoroutine(SkillRoutine(hero.skill));
         return true;
@@ -563,7 +579,7 @@ public class PlayerController : MonoBehaviour
 
         if (isParrying)
         {
-            SoundManager.Instance.PlayPlayerParry();
+            SoundManager.Instance?.PlayPlayerParry();
             if (Time.time - parryStartTime <= parryWindow)
             {
                 animator.SetTrigger("Parry");
@@ -582,11 +598,12 @@ public class PlayerController : MonoBehaviour
 
         if (playerStats.CurrentHealth > 0)
         {
-            SoundManager.Instance.PlayPlayerHurt();
+            SoundManager.Instance?.PlayPlayerHurt();
             animator.SetTrigger("GetHit");
         }
 
-        GetComponent<HitFeedback>().PlayHitFeedback();
+        if (TryGetComponent(out HitFeedback feedback))
+            feedback.PlayHitFeedback();
         return false;
     }
 
@@ -607,7 +624,7 @@ public class PlayerController : MonoBehaviour
         {
             animator.SetTrigger("IsDead");
         }
-        SoundManager.Instance.PlayPlayerDeath();
+        SoundManager.Instance?.PlayPlayerDeath();
         GameProgress.CurrentDungeon = null; // le donjon n'est pas validé
         GameFlow.FallBack();
         ScreenFader.FadeAndLoadScene("House Interior", 1f);

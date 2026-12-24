@@ -24,15 +24,15 @@ public class QuestZoneTrigger : MonoBehaviour
         switch (action)
         {
             case QuestAction.Start:
-                QuestManager.Instance.AddQuest(questData);
+                QuestManager.Instance?.AddQuest(questData);
                 break;
 
             case QuestAction.Update:
-                QuestManager.Instance.UpdateQuestStep(questData, questStepId);
+                QuestManager.Instance?.UpdateQuestStep(questData, questStepId);
                 break;
 
             case QuestAction.Complete:
-                QuestManager.Instance.CompleteQuest(questData);
+                QuestManager.Instance?.CompleteQuest(questData);
                 break;
         }
         SaveData saveData = SaveManager.LoadGame();

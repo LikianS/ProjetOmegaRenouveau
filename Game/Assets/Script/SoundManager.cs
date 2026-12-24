@@ -3,7 +3,9 @@ using UnityEngine;
 
 public class SoundManager : MonoBehaviour
 {
-    public static SoundManager Instance;
+    /// <summary>Vraiment null quand il n'existe pas ou plus : « ?. » suffit alors à s'en passer.</summary>
+    public static SoundManager Instance { get => instance != null ? instance : null; private set => instance = value; }
+    private static SoundManager instance;
 
     // Créées ici, une par canal : une source empruntée à un objet de la scène disparaîtrait avec elle.
     public AudioSource ambientSource { get; private set; }

@@ -100,6 +100,9 @@ public class GameFlow : MonoBehaviour
 
         if (mode != LoadSceneMode.Single)
             return;
+        Story.Land roomLand = Story.LandOfRoom(scene.name);
+        if (roomLand != null)
+            Species.SettleRoom(roomLand);
         ReturningFrom = AnnounceDungeon ? GameProgress.Data.completedDungeons.Last() : null;
         if (scene.name == "Design world" && daysAway > 0)
         {

@@ -87,7 +87,7 @@ public class CreditsPanel : MonoBehaviour
 
     private void Close()
     {
-        SoundManager.Instance.PlayUIClose();
+        SoundManager.Instance?.PlayUIClose();
         closedFrame = Time.frameCount;
         instance = null;
         Destroy(gameObject);

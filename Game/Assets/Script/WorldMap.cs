@@ -25,6 +25,8 @@ public class WorldMap
     private const float FieldStep = 2f;
 
     public const int SouvenirsPerLand = 3;
+    public const int TrialsPerLand = 2;
+    private const float TrialRadius = 7.5f, TrialAside = 11f;
 
     private const int Water = 0, Fire = 1, Earth = 2, Air = 3;
 
@@ -53,6 +55,16 @@ public class WorldMap
         public int rank;
     }
 
+    /// <summary>Cercle de pierres au bord d'un sentier, où attend une épreuve.</summary>
+    public struct Trial
+    {
+        public Vector3 position;
+        public int biome;
+
+        /// <summary>L'émotion de la terre, ou son cauchemar.</summary>
+        public int kind;
+    }
+
     public struct Sample
     {
         public float height;
@@ -62,6 +74,7 @@ public class WorldMap
         public float trail;
         public float site;
         public float camp;
+        public float trial;
 
         /// <summary>Distance à la frontière du biome.</summary>
         public float border;
@@ -75,6 +88,7 @@ public class WorldMap
     public readonly List<Camp> camps = new List<Camp>();
     public readonly List<Marker> markers = new List<Marker>();
     public readonly List<Souvenir> souvenirs = new List<Souvenir>();
+    public readonly List<Trial> trials = new List<Trial>();
 
     private readonly Vector2[] noiseOffsets = new Vector2[16];
     private readonly List<List<Vector3>> trails = new List<List<Vector3>>();
@@ -105,8 +119,9 @@ public class WorldMap
         TraceMainTrails(random);
         PlaceCamps(random);
         PaintTrails();
-        PlaceMarkers();
         PlaceSouvenirs();
+        PlaceTrials();
+        PlaceMarkers();
     }
 
     // ---------------------------------------------------------------- Lecture
@@ -135,6 +150,15 @@ public class WorldMap
             s.camp = Mathf.Min(s.camp, d);
             if (d < CampRadius + 8f)
                 h = Mathf.Lerp(camp.position.y, h, Mathf.SmoothStep(0f, 1f, (d - CampRadius) / 8f));
+        }
+
+        s.trial = float.MaxValue;
+        foreach (Trial trial in trials)
+        {
+            float d = Distance(x, z, trial.position);
+            s.trial = Mathf.Min(s.trial, d);
+            if (d < TrialRadius + 6f)
+                h = Mathf.Lerp(trial.position.y, h, Mathf.SmoothStep(0f, 1f, (d - TrialRadius) / 6f));
         }
 
         s.site = float.MaxValue;
@@ -444,7 +468,7 @@ public class WorldMap
                 Vector3 along = Flat3(trail[i + 1] - trail[i]).normalized;
                 Vector3 p = trail[i] + Vector3.Cross(Vector3.up, along) * (n % 2 == 0 ? 3.6f : -3.6f);
                 Sample s = At(p.x, p.z);
-                if (s.site < SiteRadius || s.camp < CampRadius || s.radius < villageRadius + 6f)
+                if (s.site < SiteRadius || s.camp < CampRadius || s.trial < TrialRadius + 1f || s.radius < villageRadius + 6f)
                     continue;
                 p.y = s.height;
                 markers.Add(new Marker { position = p, angle = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg });
@@ -477,6 +501,34 @@ public class WorldMap
                     position = p, biome = biome, rank = placed++,
                     angle = Mathf.Atan2(-step.x, -step.z) * Mathf.Rad2Deg + Range(random, -35f, 35f)
                 });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Deux par terre. Le sol y est aplani à la hauteur du sentier tout proche, donc on y entre toujours à pied ;
+    /// elles restent à l'écart de tout ce qui était déjà placé, qui ne bouge pas.
+    /// </summary>
+    private void PlaceTrials()
+    {
+        System.Random random = RandomFor(0, 0, 6);
+        List<Vector3> main = trails.SelectMany(t => t.Zip(t.Skip(1), (a, b) => a)).ToList();
+        for (int biome = 0; biome < 4; biome++)
+        {
+            int placed = 0;
+            for (int attempt = 0; attempt < 6000 && placed < TrialsPerLand; attempt++)
+            {
+                int i = random.Next(main.Count - 1);
+                Vector3 from = main[i], along = Flat3(main[i + 1] - from).normalized;
+                Vector3 p = from + Vector3.Cross(Vector3.up, along) * (random.Next(2) == 0 ? TrialAside : -TrialAside);
+                float spacing = Mathf.Lerp(70f, 30f, attempt / 4000f);
+                Sample s = At(p.x, p.z);
+                if (s.biome != biome || s.border < WallHalfWidth + TrialRadius + 2f || s.site < SiteRadius + 18f || s.camp < CampRadius + 17f
+                    || s.trail < TrialAside - 1.5f || s.radius < villageRadius + 28f || s.radius > limitRadius - 14f
+                    || trials.Any(t => Distance(p.x, p.z, t.position) < spacing) || souvenirs.Any(o => Distance(p.x, p.z, o.position) < 18f))
+                    continue;
+                p.y = from.y;
+                trials.Add(new Trial { position = p, biome = biome, kind = placed++ });
             }
         }
     }

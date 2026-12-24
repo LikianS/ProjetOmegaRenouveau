@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -9,54 +7,18 @@ public enum EnemyType
     Araignee
 }
 
-public class EnemyController : MonoBehaviour
+/// <summary>L'araignée : elle tire de loin, mord de près, appelle les siennes et s'enfuit une fois quand elle va mal.</summary>
+public class EnemyController : EnemyBody
 {
-    [Header("Références")]
-    public Animator animator;
-    public NavMeshAgent agent;
-
-    [Header("Statistiques")]
-    public int maxHealth = 100;
-    private int currentHealth;
-    public int damage = 10;
-    public float meleeAttackRange = 3f;
-    public float rangedAttackRange = 15f;
-    public float attackCooldown = 2f;
-    public float detectionRange = 20f;
-    public float loseTargetRange = 25f;
-
     [Header("Zones d'attaque")]
+    public float rangedAttackRange = 15f;
+    public float loseTargetRange = 25f;
     public float meleeTransitionRange = 10f;
-
-    [Header("Patrouille")]
-    public Vector3 patrolCenter;
-    public float patrolRadius = 10f;
-    public float minPatrolWaitTime = 2f;
-    public float maxPatrolWaitTime = 5f;
-    public GameObject damageTextPrefab;
-
-    private enum EnemyState { Idle, Patrol, Wait, Chase, Search, MeleeAttack, RangedAttack, Flee, Stunned, Dead }
-    private EnemyState currentState;
-
-    private int animIDIsMoving;
-    private int animIDIsAttackingMelee;
-    private int animIDIsAttackingRanged;
-    private int animIDIsHit;
-    private int animIDIsDead;
-    private int animIDIsStunned;
-
-    private Transform playerTransform;
-    private float attackTimer;
-    private float patrolWaitTimer;
-    private Vector3 nextPatrolPoint;
-    public EnemyType enemyType;
+    public float chaseSpeed = 5f;
 
     [Header("Projectile Settings")]
     public GameObject projectilePrefab;
     public Transform projectileSpawnPoint;
-
-    private Vector3 lastKnownPlayerPosition;
-    private bool hasCalledForBackup = false;
 
     [Header("Fuite")]
     public float fleeThreshold = 0.3f;
@@ -69,614 +31,273 @@ public class EnemyController : MonoBehaviour
     public AudioClip hitSound;
     public AudioClip deathSound;
 
+    private const float ShotSpeed = 10f, BackupReach = 15f;
+    // Elle fuit un moment, puis revient se battre : sinon, coincée contre un mur, elle ne ferait plus rien.
+    private const float FleeTime = 4f, FleeThought = 0.3f;
+
+    private enum EnemyState { Idle, Patrol, Wait, Chase, MeleeAttack, RangedAttack, Flee, Stunned, Dead }
+    private EnemyState currentState;
+
+    private static readonly int MovingId = Animator.StringToHash("isMoving"), BiteId = Animator.StringToHash("isAttackingM"),
+        ShootId = Animator.StringToHash("isAttackingD"), HitId = Animator.StringToHash("isHit"),
+        DeadId = Animator.StringToHash("isDead"), StunId = Animator.StringToHash("isStunned");
+
+    private bool hasCalledForBackup, hasFled;
+    private float fleeEnd, nextFleeThought;
     private AudioSource audioSource;
 
-    private Coroutine hitCoroutine;
-    private Coroutine stunCoroutine;
-    private bool isInKnockback = false;
+    public override bool IsDead => currentState == EnemyState.Dead;
+    public override bool IsStunned => currentState == EnemyState.Stunned;
+    protected override float HitDuration => 0.5f;
 
-    public bool IsDead => currentState == EnemyState.Dead;
-
-    /// <summary>Change la santé d'un ennemi déjà apparu.</summary>
-    public void SetHealth(int health) => maxHealth = currentHealth = health;
-
-    /// <summary>Envoie l'ennemi vers un lieu, au lieu de sa ronde.</summary>
-    public void MarchOn(Vector3 center, float radius, float speed)
+    protected override void Awake()
     {
-        patrolCenter = center;
-        patrolRadius = radius;
-        minPatrolWaitTime = maxPatrolWaitTime = 0.2f;
-        agent.speed = defaultSpeed = speed;
-        if (agent.isOnNavMesh)
-            GetNewPatrolPoint(); // tout de suite, sans finir la ronde commencée
-    }
-    private float defaultSpeed = 3.5f;
-
-    private void Awake()
-    {
-        if (agent == null)
-            agent = GetComponent<NavMeshAgent>();
-
-        if (animator == null)
-            animator = GetComponent<Animator>();
-
-        currentHealth = maxHealth;
-
-        if (patrolCenter == Vector3.zero)
-            patrolCenter = transform.position;
-
         audioSource = GetComponent<AudioSource>();
-
-        playerTransform = FindAnyObjectByType<PlayerController>().transform; // le bouclier porte aussi le tag Player
-
-        AssignAnimationIDs();
-
-        defaultSpeed = agent.speed;
-
-        ChangeState(EnemyState.Patrol);
+        base.Awake();
     }
 
-    private void AssignAnimationIDs()
+    protected override void StartPatrol() => ChangeState(EnemyState.Patrol);
+
+    protected override void StopMoving()
     {
-        animIDIsMoving = Animator.StringToHash("isMoving");
-        animIDIsAttackingMelee = Animator.StringToHash("isAttackingM");
-        animIDIsAttackingRanged = Animator.StringToHash("isAttackingD");
-        animIDIsHit = Animator.StringToHash("isHit");
-        animIDIsDead = Animator.StringToHash("isDead");
-        animIDIsStunned = Animator.StringToHash("isStunned");
+        animator.SetBool(MovingId, false);
+        animator.SetBool(BiteId, false);
+        animator.SetBool(ShootId, false);
     }
 
-    private void Update()
+    protected override void Resume()
     {
-        if (currentState == EnemyState.Dead)
-            return;
+        animator.CrossFadeInFixedTime("Idle", 0.2f);
+        currentState = EnemyState.Idle;
+    }
 
-        if (isInKnockback)
-            return;
+    protected override void PlayHit() => animator.SetTrigger(HitId);
 
-        float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
+    protected override void EnterStun() => ChangeState(EnemyState.Stunned);
 
+    protected override void LeaveStun() => ChangeState(EnemyState.Chase);
+
+    protected override void Fall()
+    {
+        currentState = EnemyState.Dead;
+        StopMoving();
+        animator.SetTrigger(DeadId);
+        Destroy(gameObject, 2f);
+    }
+
+    public override void TakeDamage(int damage, Vector3 hitDirection = default, float knockbackForce = 0f)
+    {
+        base.TakeDamage(damage, hitDirection, knockbackForce);
+        if (!IsDead && TryGetComponent(out HitFeedback feedback))
+            feedback.PlayHitFeedback();
+        if (!IsDead && !acting && !hasFled && HealthRatio <= fleeThreshold)
+            ChangeState(EnemyState.Flee);
+    }
+
+    protected override void Think(float distanceToPlayer)
+    {
+        bool seen = distanceToPlayer <= detectionRange;
         switch (currentState)
         {
             case EnemyState.Idle:
-                HandleIdleState(distanceToPlayer);
+                ChangeState(seen ? EnemyState.Chase : EnemyState.Patrol);
                 break;
 
             case EnemyState.Patrol:
-                HandlePatrolState(distanceToPlayer);
+                if (seen)
+                    ChangeState(EnemyState.Chase);
+                else if (PatrolIsOver)
+                    ChangeState(EnemyState.Wait);
                 break;
 
             case EnemyState.Wait:
-                HandleWaitState(distanceToPlayer);
+                patrolWaitTimer -= Time.deltaTime;
+                if (seen)
+                    ChangeState(EnemyState.Chase);
+                else if (patrolWaitTimer <= 0f)
+                    ChangeState(EnemyState.Patrol);
                 break;
 
             case EnemyState.Chase:
-                HandleChaseState(distanceToPlayer);
+                CallForBackup();
+                if (distanceToPlayer > loseTargetRange)
+                    ChangeState(EnemyState.Patrol);
+                else if (distanceToPlayer <= meleeTransitionRange)
+                    ChangeState(EnemyState.MeleeAttack);
+                else if (distanceToPlayer <= rangedAttackRange)
+                    ChangeState(EnemyState.RangedAttack);
+                else
+                    Approach();
                 break;
 
             case EnemyState.MeleeAttack:
-                HandleMeleeAttackState(distanceToPlayer);
+                if (distanceToPlayer > meleeTransitionRange)
+                    ChangeState(distanceToPlayer <= rangedAttackRange ? EnemyState.RangedAttack : seen ? EnemyState.Chase : EnemyState.Patrol);
+                else if (distanceToPlayer > meleeAttackRange)
+                    Approach();
+                else
+                    Attack(BiteId);
                 break;
 
             case EnemyState.RangedAttack:
-                HandleRangedAttackState(distanceToPlayer);
-                break;
-
-            case EnemyState.Stunned:
-                break;
-
-            case EnemyState.Search:
-                HandleSearchState(distanceToPlayer);
+                if (distanceToPlayer <= meleeTransitionRange)
+                    ChangeState(EnemyState.MeleeAttack);
+                else if (distanceToPlayer > rangedAttackRange)
+                    ChangeState(seen ? EnemyState.Chase : EnemyState.Patrol);
+                else
+                    Attack(ShootId);
                 break;
 
             case EnemyState.Flee:
-                HandleFleeState(distanceToPlayer);
+                Flee(distanceToPlayer);
                 break;
         }
     }
 
-    private void HandleIdleState(float distanceToPlayer)
+    private void Approach()
     {
-        if (distanceToPlayer <= detectionRange)
-        {
-            ChangeState(EnemyState.Chase);
-        }
-        else
-        {
-            ChangeState(EnemyState.Patrol);
-        }
-    }
-
-    private void HandlePatrolState(float distanceToPlayer)
-    {
-        if (!agent.pathPending && (!agent.hasPath || agent.remainingDistance < 0.5f))
-        {
-            ChangeState(EnemyState.Wait);
-            return;
-        }
-
-        if (distanceToPlayer <= detectionRange)
-        {
-            ChangeState(EnemyState.Chase);
-        }
-    }
-
-    private void HandleWaitState(float distanceToPlayer)
-    {
-        patrolWaitTimer -= Time.deltaTime;
-
-        if (patrolWaitTimer <= 0)
-        {
-            ChangeState(EnemyState.Patrol);
-            return;
-        }
-
-        if (distanceToPlayer <= detectionRange)
-        {
-            ChangeState(EnemyState.Chase);
-        }
-    }
-
-    private void HandleSearchState(float distanceToPlayer)
-    {
-        if (!agent.pathPending && (agent.remainingDistance <= agent.stoppingDistance))
-        {
-            ChangeState(EnemyState.Patrol);
-            return;
-        }
-
-        if (distanceToPlayer <= detectionRange)
-        {
-            ChangeState(EnemyState.Chase);
-            return;
-        }
-
-        agent.isStopped = false;
-        agent.SetDestination(lastKnownPlayerPosition);
-        animator.SetBool(animIDIsMoving, true);
-    }
-
-    private void HandleChaseState(float distanceToPlayer)
-    {
-        if (!hasCalledForBackup)
-        {
-            CallForBackup();
-        }
-
-        if (distanceToPlayer > loseTargetRange)
-        {
-            ChangeState(EnemyState.Patrol);
-            return;
-        }
-        else if (distanceToPlayer <= meleeTransitionRange)
-        {
-            ChangeState(EnemyState.MeleeAttack);
-            return;
-        }
-        else if (distanceToPlayer <= rangedAttackRange)
-        {
-            ChangeState(EnemyState.RangedAttack);
-            return;
-        }
-
         agent.isStopped = false;
         agent.SetDestination(playerTransform.position);
-        animator.SetBool(animIDIsMoving, true);
+        animator.SetBool(BiteId, false);
+        animator.SetBool(MovingId, true);
     }
 
-    private void HandleMeleeAttackState(float distanceToPlayer)
+    /// <summary>Mord ou tire, sur place, face au héros.</summary>
+    private void Attack(int gesture)
     {
-        if (distanceToPlayer > meleeTransitionRange)
-        {
-            if (distanceToPlayer <= rangedAttackRange)
-            {
-                ChangeState(EnemyState.RangedAttack);
-            }
-            else if (distanceToPlayer <= detectionRange)
-            {
-                ChangeState(EnemyState.Chase);
-            }
-            else
-            {
-                ChangeState(EnemyState.Patrol);
-            }
-            return;
-        }
-        else if (distanceToPlayer > meleeAttackRange)
-        {
-            agent.isStopped = false;
-            agent.SetDestination(playerTransform.position);
-            animator.SetBool(animIDIsMoving, true);
-        }
-        else
-        {
-            agent.isStopped = true;
-            animator.SetBool(animIDIsMoving, false);
-            FaceTarget();
-
-            attackTimer -= Time.deltaTime;
-
-            if (attackTimer <= 0f)
-            {
-                animator.SetBool(animIDIsAttackingMelee, true);
-                attackTimer = attackCooldown;
-                if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyAttackMelee(transform.position);
-                PlaySound(meleeAttackSound);
-            }
-            else
-            {
-                animator.SetBool(animIDIsAttackingMelee, false);
-            }
-        }
-    }
-
-    private void HandleRangedAttackState(float distanceToPlayer)
-    {
-        if (distanceToPlayer <= meleeTransitionRange)
-        {
-            ChangeState(EnemyState.MeleeAttack);
-            return;
-        }
-        else if (distanceToPlayer > rangedAttackRange)
-        {
-            if (distanceToPlayer <= detectionRange)
-            {
-                ChangeState(EnemyState.Chase);
-            }
-            else
-            {
-                ChangeState(EnemyState.Patrol);
-            }
-            return;
-        }
-
         agent.isStopped = true;
-        animator.SetBool(animIDIsMoving, false);
-        FaceTarget();
-
+        animator.SetBool(MovingId, false);
+        FaceHero();
         attackTimer -= Time.deltaTime;
+        bool now = attackTimer <= 0f;
+        animator.SetBool(gesture, now);
+        if (!now)
+            return;
 
-        if (attackTimer <= 0f)
-        {
-            animator.SetBool(animIDIsAttackingRanged, true);
+        attackTimer = attackCooldown;
+        bool bite = gesture == BiteId;
+        if (!bite)
             LaunchProjectile();
-            attackTimer = attackCooldown;
-            if (SoundManager.Instance != null)
-                SoundManager.Instance.PlayEnemyAttackRanged(transform.position);
-            PlaySound(rangedAttackSound);
-        }
-        else
+        if (SoundManager.Instance != null)
         {
-            animator.SetBool(animIDIsAttackingRanged, false);
+            if (bite)
+                SoundManager.Instance.PlayEnemyAttackMelee(transform.position);
+            else
+                SoundManager.Instance?.PlayEnemyAttackRanged(transform.position);
         }
-    }
-
-    private void PlaySound(AudioClip clip)
-    {
+        AudioClip clip = bite ? meleeAttackSound : rangedAttackSound;
         if (audioSource != null && clip != null)
             audioSource.PlayOneShot(clip);
     }
 
-    private void FaceTarget()
-    {
-        if (isInKnockback) return; // Ne pas tourner pendant le knockback
-        Vector3 direction = (playerTransform.position - transform.position).normalized;
-        Quaternion lookRotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.z));
-        transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 5f);
-    }
-
     public void LaunchProjectile()
     {
-        if (projectilePrefab != null && projectileSpawnPoint != null)
-        {
-            GameObject projectile = Instantiate(projectilePrefab, projectileSpawnPoint.position, Quaternion.identity);
-            Projectile projectileScript = projectile.GetComponent<Projectile>();
-            if (projectileScript != null)
-            {
-                float launchSpeed = 10f;
-                projectileScript.Initialize(playerTransform.position, launchSpeed);
-            }
-        }
+        if (projectilePrefab == null || projectileSpawnPoint == null || playerTransform == null)
+            return;
+        GameObject shot = Instantiate(projectilePrefab, projectileSpawnPoint.position, Quaternion.identity);
+        if (shot.TryGetComponent(out Projectile projectile))
+            projectile.Initialize(playerTransform.position, ShotSpeed);
     }
 
-    // Ajout du knockback
-    public void TakeDamage(int damage, Vector3 hitDirection = default, float knockbackForce = 0f)
+    private void Flee(float distanceToPlayer)
     {
-        if (currentState == EnemyState.Dead)
-            return;
-
-        currentHealth -= damage;
-        EnemyHealthBar.Show(this, currentHealth, maxHealth);
-        SoundManager.Instance.PlayEnemyHurt(transform.position);
-        GetComponent<HitFeedback>()?.PlayHitFeedback();
-        ShowDamageText(damage);
-
-        if (currentHealth <= 0)
+        if (Time.time >= fleeEnd || distanceToPlayer >= loseTargetRange)
         {
-            SoundManager.Instance.PlayEnemyDeath(transform.position);
-            Die();
+            ChangeState(EnemyState.Idle);
             return;
         }
-        if (currentHealth <= maxHealth * fleeThreshold)
-        {
-            ChangeState(EnemyState.Flee);
+        if (Time.time < nextFleeThought)
             return;
-        }
-
-        animator.SetTrigger(animIDIsHit);
-
-        // Immobilisation totale pendant le knockback + anim de hit
-        if (hitCoroutine != null)
-            StopCoroutine(hitCoroutine);
-        hitCoroutine = StartCoroutine(HitStunAndKnockbackCoroutine(hitDirection, knockbackForce));
-    }
-
-    private IEnumerator HitStunAndKnockbackCoroutine(Vector3 hitDirection, float knockbackForce)
-    {
-        isInKnockback = true;
-        // La vitesse n'est pas modifiée : deux coups rapprochés la laisseraient à zéro.
-        HaltAgent();
-
-        // Knockback
-        if (hitDirection != Vector3.zero && knockbackForce > 0f)
-        {
-            float knockbackTime = 0.15f;
-            Vector3 start = transform.position;
-            Vector3 end = start + hitDirection.normalized * knockbackForce;
-            float elapsed = 0f;
-            while (elapsed < knockbackTime)
-            {
-                transform.position = Vector3.Lerp(start, end, elapsed / knockbackTime);
-                elapsed += Time.deltaTime;
-                yield return null;
-            }
-            transform.position = end;
-        }
-
-        // Attendre un temps fixe pour simuler la durée de l'animation de hit
-        float hitAnimationDuration = 0.5f; // Durée de l'animation de hit en secondes
-        yield return new WaitForSeconds(hitAnimationDuration);
-
-        // === RESTAURE LA VITESSE ET LE MOUVEMENT ===
-        if (currentState != EnemyState.Dead && currentState != EnemyState.Stunned && agent.isOnNavMesh)
-            agent.isStopped = false;
-        isInKnockback = false;
-    }
-
-    private void HaltAgent()
-    {
-        if (!agent.isOnNavMesh)
-            return;
-        agent.isStopped = true;
-        agent.velocity = Vector3.zero;
-    }
-
-
-    private void HandleFleeState(float distanceToPlayer)
-    {
-        Vector3 fleeDirection = (transform.position - playerTransform.position).normalized;
-        Vector3 fleeTarget = transform.position + fleeDirection * fleeDistance;
-
-        NavMeshHit hit;
-        if (NavMesh.SamplePosition(fleeTarget, out hit, fleeDistance, NavMesh.AllAreas))
-        {
-            agent.isStopped = false;
-            agent.speed = fleeSpeed;
+        nextFleeThought = Time.time + FleeThought;
+        Vector3 away = transform.position - playerTransform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.01f)
+            away = -transform.forward;
+        if (NavMesh.SamplePosition(transform.position + away.normalized * fleeDistance, out NavMeshHit hit, fleeDistance, NavMesh.AllAreas))
             agent.SetDestination(hit.position);
-            animator.SetBool(animIDIsMoving, true);
-
-            if (distanceToPlayer >= loseTargetRange)
-            {
-                ChangeState(EnemyState.Patrol);
-            }
-        }
-        else
-        {
-            ChangeState(EnemyState.Patrol);
-        }
     }
 
     public void CallForBackup()
     {
         if (hasCalledForBackup)
             return;
-
         hasCalledForBackup = true;
-
-        Collider[] hitColliders = Physics.OverlapSphere(transform.position, 15f);
-        foreach (var hitCollider in hitColliders)
+        foreach (Collider part in Physics.OverlapSphere(transform.position, BackupReach))
         {
-            EnemyController ally = hitCollider.GetComponent<EnemyController>();
-            if (ally != null && ally != this)
-            {
-                ally.ReceiveBackupCall(playerTransform.position);
-            }
+            if (part.TryGetComponent(out EnemyController ally) && ally != this)
+                ally.ReceiveBackupCall();
         }
     }
 
-    public void ReceiveBackupCall(Vector3 playerPosition)
+    public void ReceiveBackupCall()
     {
-        if (currentState == EnemyState.Patrol || currentState == EnemyState.Wait || currentState == EnemyState.Search)
-        {
-            lastKnownPlayerPosition = playerPosition;
+        if (currentState == EnemyState.Patrol || currentState == EnemyState.Wait)
             ChangeState(EnemyState.Chase);
-        }
-    }
-
-    private void Die()
-    {
-        animator.SetTrigger(animIDIsDead);
-        currentState = EnemyState.Dead;
-        StopAllCoroutines(); // la fin d'un étourdissement ne doit pas le relever
-        HaltAgent();
-
-        if (QuestManager.Instance != null)
-            QuestManager.Instance.RegisterKill(enemyType);
-
-        StartCoroutine(DieAfterAnimation());
-    }
-
-    private IEnumerator DieAfterAnimation()
-    {
-        yield return new WaitForSeconds(2f);
-
-        Destroy(gameObject);
-    }
-
-    private void GetNewPatrolPoint()
-    {
-        Vector2 randomCircle = Random.insideUnitCircle * patrolRadius;
-        Vector3 randomDirection = new Vector3(randomCircle.x, 0, randomCircle.y);
-
-        Vector3 targetPosition = patrolCenter + randomDirection;
-
-        if (NavMesh.SamplePosition(targetPosition, out NavMeshHit hit, patrolRadius, NavMesh.AllAreas))
-        {
-            nextPatrolPoint = hit.position;
-            agent.SetDestination(nextPatrolPoint);
-        }
-        else
-        {
-            nextPatrolPoint = transform.position;
-        }
     }
 
     private void ChangeState(EnemyState newState)
     {
-        if (currentState == newState || currentState == EnemyState.Dead)
-            return;
-        
-        // Safety check: ensure agent is enabled before trying to control it
-        if (agent == null || !agent.isOnNavMesh || !agent.enabled)
+        if (currentState == newState || currentState == EnemyState.Dead || !agent.isOnNavMesh)
             return;
 
-        animator.SetBool(animIDIsAttackingMelee, false);
-        animator.SetBool(animIDIsAttackingRanged, false);
+        StopMoving();
+        bool moves = newState == EnemyState.Patrol || newState == EnemyState.Chase || newState == EnemyState.MeleeAttack || newState == EnemyState.Flee;
+        agent.isStopped = !moves;
+        agent.stoppingDistance = 0f;
+        animator.SetBool(MovingId, moves);
+        SoundManager sound = SoundManager.Instance;
 
         switch (newState)
         {
-            case EnemyState.Idle:
-                agent.isStopped = true;
-                break;
-
             case EnemyState.Patrol:
-                agent.isStopped = false;
                 agent.speed = defaultSpeed;
-                agent.stoppingDistance = 0f;
-                animator.SetBool(animIDIsMoving, true);
-                if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyWalk(transform.position);
+                if (sound != null)
+                    sound.PlayEnemyWalk(transform.position);
                 GetNewPatrolPoint();
                 break;
 
             case EnemyState.Wait:
-                agent.isStopped = true;
                 patrolWaitTimer = Random.Range(minPatrolWaitTime, maxPatrolWaitTime);
                 break;
 
             case EnemyState.Chase:
-                agent.isStopped = false;
-                agent.speed = 5f;
-                agent.stoppingDistance = meleeTransitionRange;
-                if (SoundManager.Instance != null)
-                    SoundManager.Instance.PlayEnemyRun(transform.position);
-                animator.SetBool(animIDIsMoving, true);
+                agent.speed = chaseSpeed;
+                agent.stoppingDistance = Mathf.Min(meleeTransitionRange, rangedAttackRange) * 0.9f;
+                if (sound != null)
+                    sound.PlayEnemyRun(transform.position);
                 break;
 
             case EnemyState.MeleeAttack:
-                agent.isStopped = false;
-                agent.speed = 5f;
-                agent.stoppingDistance = meleeAttackRange;
-                animator.SetBool(animIDIsMoving, true);
+                agent.speed = chaseSpeed;
+                agent.stoppingDistance = meleeAttackRange * 0.9f;
                 attackTimer = attackCooldown;
                 break;
 
             case EnemyState.RangedAttack:
-                agent.isStopped = true;
-                agent.stoppingDistance = rangedAttackRange;
-                animator.SetBool(animIDIsMoving, false);
                 attackTimer = attackCooldown;
                 break;
 
-            case EnemyState.Stunned:
-                agent.isStopped = true;
-                animator.SetBool(animIDIsMoving, false); // sonné : il ne marche plus sur place
-                animator.SetTrigger(animIDIsStunned);
-                break;
-
-            case EnemyState.Dead:
-                agent.isStopped = true;
-                animator.SetTrigger(animIDIsDead);
-                Collider enemyCollider = GetComponent<Collider>();
-                enemyCollider.enabled = false;
-                break;
-
-            case EnemyState.Search:
-                agent.isStopped = false;
-                animator.SetBool(animIDIsMoving, true);
-                break;
-
             case EnemyState.Flee:
-                agent.isStopped = false;
+                hasFled = true;
+                fleeEnd = Time.time + FleeTime;
+                nextFleeThought = 0f;
                 agent.speed = fleeSpeed;
-                animator.SetBool(animIDIsMoving, true);
+                break;
+
+            case EnemyState.Stunned:
+                animator.SetTrigger(StunId);
                 break;
         }
-
         currentState = newState;
     }
 
-    public void Stun(float duration)
+    protected override void OnDrawGizmosSelected()
     {
-        if (currentState == EnemyState.Dead)
-            return;
-
-        if (stunCoroutine != null)
-            StopCoroutine(stunCoroutine);
-        stunCoroutine = StartCoroutine(StunCoroutine(duration));
-    }
-
-    private IEnumerator StunCoroutine(float duration)
-    {
-        ChangeState(EnemyState.Stunned);
-
-        yield return new WaitForSeconds(duration);
-
-        if (currentState == EnemyState.Stunned)
-            ChangeState(EnemyState.Chase);
-    }
-    private void ShowDamageText(int damage)
-    {
-        if (damageTextPrefab != null)
-        {
-            GameObject damageTextInstance = Instantiate(damageTextPrefab, transform.position + Vector3.up * 2f, Quaternion.identity);
-
-            DamageText damageText = damageTextInstance.GetComponent<DamageText>();
-            if (damageText != null)
-            {
-                damageText.SetDamageText(damage.ToString());
-            }
-        }
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(patrolCenter, patrolRadius);
-
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
-
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, meleeAttackRange);
-
+        base.OnDrawGizmosSelected();
         Gizmos.color = Color.magenta;
         Gizmos.DrawWireSphere(transform.position, rangedAttackRange);
-
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, meleeTransitionRange);
-
         Gizmos.color = Color.blue;
         Gizmos.DrawWireSphere(transform.position, loseTargetRange);
     }

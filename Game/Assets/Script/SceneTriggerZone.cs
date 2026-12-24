@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 public class SceneTrigger : MonoBehaviour
@@ -13,9 +14,17 @@ public class SceneTrigger : MonoBehaviour
         if (ScreenFader.IsFading || !other.CompareTag("Player") || sceneNames == null || sceneNames.Length == 0)
             return;
 
+        // L'eau et le vide rechargeaient tout le monde pour y ramener le héros : sa dernière terre ferme suffit.
+        if (string.IsNullOrEmpty(dungeonId) && sceneNames.Contains(gameObject.scene.name))
+        {
+            var safe = other.GetComponentInParent<SafeGround>();
+            if (safe != null && safe.Rescue())
+                return;
+        }
+
         if (Story.IsSealed(dungeonId))
         {
-            QuestManager.Instance.ShowQuestNotification($"Le Cœur {Story.LandOf(dungeonId).of} est scellé\nBrise d'abord son Sceau, plus près du Refuge");
+            QuestManager.Instance?.ShowQuestNotification($"Le Cœur {Story.LandOf(dungeonId).of} est scellé\nBrise d'abord son Sceau, plus près du Refuge");
             return;
         }
 

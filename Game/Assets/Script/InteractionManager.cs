@@ -4,7 +4,9 @@ using UnityEngine.UI;
 
 public class InteractionManager : MonoBehaviour
 {
-    public static InteractionManager Instance;
+    /// <summary>Vraiment null quand il n'existe pas ou plus : « ?. » suffit alors à s'en passer.</summary>
+    public static InteractionManager Instance { get => instance != null ? instance : null; private set => instance = value; }
+    private static InteractionManager instance;
 
     [Header("Interaction Prompt UI")]
     public GameObject interactionPrompt;

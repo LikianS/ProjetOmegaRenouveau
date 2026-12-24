@@ -155,7 +155,7 @@ public class HomeLife : MonoBehaviour
             return;
         }
         var thoughts = new List<string>(FamilyCall.Instance.Answer());
-        SoundManager.Instance.PlayUIOpen();
+        SoundManager.Instance?.PlayUIOpen();
         AddNewSteps(thoughts);
         Think(thoughts, 5f);
         Talking = true;
@@ -255,7 +255,7 @@ public class HomeLife : MonoBehaviour
     public void OnTidied(Vector3 position)
     {
         Effects.Burst(position, Effects.Gold, 1f, 25);
-        SoundManager.Instance.PlayItemPickup();
+        SoundManager.Instance?.PlayItemPickup();
         if (CurrentMilestone <= milestone)
             return;
 
@@ -292,7 +292,7 @@ public class HomeLife : MonoBehaviour
         foreach (GameObject door in doors)
         {
             if (withSound && door.activeSelf)
-                SoundManager.Instance.PlayUIOpen();
+                SoundManager.Instance?.PlayUIOpen();
             door.SetActive(false);
         }
     }

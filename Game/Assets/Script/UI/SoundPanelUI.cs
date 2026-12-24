@@ -20,6 +20,8 @@ public class SoundPanelUI : MonoBehaviour
 
     private void Start()
     {
+        if (SoundManager.Instance == null)
+            return;
         musicSlider.value = SoundManager.Instance.MusicVolume;
         effectsSlider.value = SoundManager.Instance.EffectsVolume;
         voiceSlider.value = SoundManager.Instance.VoiceVolume;

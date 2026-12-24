@@ -56,7 +56,7 @@ public class RuneSequence : RoomGoal
         foreach (int rune in sequence)
         {
             plates[rune].Light(ShowTime);
-            SoundManager.Instance.PlayUIMove();
+            SoundManager.Instance?.PlayUIMove();
             yield return new WaitForSeconds(ShowTime + PauseTime);
         }
         lastPlate = null;
@@ -77,7 +77,7 @@ public class RuneSequence : RoomGoal
         }
 
         plate.Light(0.4f);
-        SoundManager.Instance.PlayUIClick();
+        SoundManager.Instance?.PlayUIClick();
         if (++step < sequence.Count)
             return;
 
@@ -94,7 +94,7 @@ public class RuneSequence : RoomGoal
 
     private void Fail(RunePlate plate)
     {
-        SoundManager.Instance.PlayShopRefuse();
+        SoundManager.Instance?.PlayShopRefuse();
         Effects.Burst(plate.transform.position + Vector3.up * 0.3f, Effects.Fire, 2f);
         if (enemy == null || Combat.LivingEnemy(enemy.transform) == null)
             enemy = Instantiate(enemyPrefab, enemySpot.position, enemySpot.rotation);

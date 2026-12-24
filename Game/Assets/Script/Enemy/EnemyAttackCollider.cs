@@ -19,9 +19,8 @@ public class EnemyAttackCollider : MonoBehaviour
             return;
 
         lastHitTime = Time.time;
-        if (enemyController != null && !enemyController.IsDead && player.TakeDamage(enemyController.damage))
-            enemyController.Stun(PlayerController.ParryStunDuration);
-        if (meleeEnemyController != null && !meleeEnemyController.IsDead && player.TakeDamage(meleeEnemyController.damage))
-            meleeEnemyController.Stun(PlayerController.ParryStunDuration);
+        EnemyBody body = enemyController != null ? enemyController : meleeEnemyController;
+        if (body != null && !body.IsDead && player.TakeDamage(body.damage))
+            body.Stun(PlayerController.ParryStunDuration);
     }
 }

@@ -132,7 +132,7 @@ public class MenuAdditiveManager : MonoBehaviour
 
     private void MoveSelection(int direction)
     {
-        SoundManager.Instance.PlayUIMove();
+        SoundManager.Instance?.PlayUIMove();
         currentIndex = (currentIndex + direction + menuButtons.Count) % menuButtons.Count;
         HighlightButton(currentIndex);
     }
@@ -154,7 +154,7 @@ public class MenuAdditiveManager : MonoBehaviour
 
     private void ValidateSelection()
     {
-        SoundManager.Instance.PlayUIMove();
+        SoundManager.Instance?.PlayUIMove();
         switch (currentIndex)
         {
             case 0:

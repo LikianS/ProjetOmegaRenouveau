@@ -141,7 +141,7 @@ public class HeroSelect : MonoBehaviour
     private void Move(int step)
     {
         current = (current + step + Hero.All.Length) % Hero.All.Length;
-        SoundManager.Instance.PlayUIMove();
+        SoundManager.Instance?.PlayUIMove();
         Refresh();
     }
 
@@ -159,7 +159,7 @@ public class HeroSelect : MonoBehaviour
 
     private void Choose()
     {
-        SoundManager.Instance.PlayUIClick();
+        SoundManager.Instance?.PlayUIClick();
         var stats = FindAnyObjectByType<PlayerStats>();
         if (stats != null)
             stats.ChooseHero(Hero.All[current].id);

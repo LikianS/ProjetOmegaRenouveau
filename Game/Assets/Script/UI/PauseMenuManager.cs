@@ -235,7 +235,7 @@ public class PauseMenuManager : MonoBehaviour
 
     public void OnSaveButton()
     {
-        GameManager.Instance.SaveGame();
+        GameManager.Instance?.SaveGame();
         if (saveFeedback == null)
             saveFeedback = StartCoroutine(ShowSaved());
     }

@@ -44,6 +44,14 @@ public class MonsterLook : MonoBehaviour
         look.crowned = true;
     }
 
+    /// <summary>Donne à cet ennemi le corps d'une espèce, qu'il garde partout.</summary>
+    public void Become(Mesh model)
+    {
+        body.sharedMesh = model;
+        body.updateWhenOffscreen = true;
+        crowned = true;
+    }
+
     public Mesh GuardianOf(Emotion emotion) => emotion switch
     {
         Emotion.Tristesse => guardianSadness,

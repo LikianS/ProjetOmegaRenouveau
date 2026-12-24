@@ -14,7 +14,7 @@ public class CrystalGate : RoomGoal
     public void Collect(Crystal crystal)
     {
         found++;
-        SoundManager.Instance.PlayItemPickup();
+        SoundManager.Instance?.PlayItemPickup();
         Effects.Burst(crystal.transform.position, crystal.color, 2f);
         Destroy(crystal.gameObject);
         if (found < crystals.Length)

@@ -28,15 +28,15 @@ public class AmbianceManager : MonoBehaviour
 
         if (sceneName == "Design world")
         {
-            SoundManager.Instance.PlayVillageAmbience();
+            SoundManager.Instance?.PlayVillageAmbience();
         }
         else if (sceneName.StartsWith("Donjon") || sceneName == "Armure enigme" || sceneName.StartsWith("MirrorScene"))
         {
-            SoundManager.Instance.PlayDungeonAmbience();
+            SoundManager.Instance?.PlayDungeonAmbience();
         }
         else if (sceneName == "House Interior")
         {
-            SoundManager.Instance.PlayWorldAmbience();
+            SoundManager.Instance?.PlayWorldAmbience();
         }
     }
 }

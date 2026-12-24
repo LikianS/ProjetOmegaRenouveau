@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 /// Joue réellement le jeu dans l'éditeur, au clavier et sans manette.
 /// Toute exception ou erreur dans la console fait échouer le test.
 /// </summary>
-public class GameLoopTests
+public partial class GameLoopTests
 {
     private const string World = "Design world";
     private const string House = "House Interior";
@@ -688,8 +688,9 @@ public class GameLoopTests
         int seed = world.seed;
         WorldMap.Camp camp = world.Map.camps[0];
         MovePlayer(camp.position + Vector3.up * 1.3f);
-        yield return Until(() => Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None).Length
-            + Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Length >= 3, "gardes du campement");
+        yield return Until(() => Object.FindObjectsByType<EnemyBody>(FindObjectsSortMode.None).Length >= 2, "gardes du campement");
+        Assert.AreEqual(1, Object.FindObjectsByType<EnemyBody>(FindObjectsSortMode.None)
+            .Count(e => (e.Title ?? "").EndsWith("meneur") && (e.transform.position - camp.position).magnitude < 25f), "un meneur");
         yield return Wait(0.5f);
         foreach (var agent in Object.FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None))
             Assert.IsTrue(agent.isOnNavMesh, agent.name + " posé sur la navigation");
@@ -704,8 +705,11 @@ public class GameLoopTests
         // Un rôdeur isolé (numéro 100) peut passer à 20 m du camp : ce n'est pas un garde.
         int Guards() => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
             .Count(t => t.name.StartsWith("Enemy_") && !t.name.EndsWith("_100") && (t.position - camp.position).magnitude < 25f);
-        KillAll();
-        yield return Until(() => Guards() == 0, "gardes vaincus", 8f);
+        yield return Until(() =>
+        {
+            KillAll();
+            return Guards() == 0;
+        }, "gardes vaincus", 8f);
         MovePlayer(-camp.position + Vector3.up * 30f);
         yield return Wait(1f);
         MovePlayer(camp.position + Vector3.up * 1.3f);
@@ -1299,10 +1303,16 @@ public class GameLoopTests
 
     private static void KillAll()
     {
-        foreach (var enemy in Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None))
-            enemy.TakeDamage(100000);
-        foreach (var enemy in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
-            enemy.TakeDamage(100000, Vector3.zero, 0f);
+        for (int pass = 0; pass < 2; pass++) // la Ribambelle laisse des petites
+            foreach (var enemy in Object.FindObjectsByType<EnemyBody>(FindObjectsSortMode.None))
+                enemy.TakeDamage(100000);
+    }
+
+    /// <summary>Rend leur conduite ordinaire aux espèces de la salle.</summary>
+    private static void Calm()
+    {
+        foreach (var trait in Object.FindObjectsByType<MonsterTrait>(FindObjectsSortMode.None))
+            Object.DestroyImmediate(trait);
     }
 
     /// <summary>Accomplit l'objectif de la salle par ses propres règles : vagues, cristaux ou runes.</summary>
@@ -1392,6 +1402,7 @@ public class GameLoopTests
         Assert.AreEqual(Hero.Archer, Hero.Current.id, "la classe suit le joueur");
         foreach (var other in Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
             other.gameObject.SetActive(false);
+        Calm();
         var enemies = Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None);
         foreach (var other in enemies.Skip(1))
             other.gameObject.SetActive(false);
@@ -1560,6 +1571,8 @@ public class GameLoopTests
         var player = Object.FindAnyObjectByType<PlayerController>();
         var melees = Object.FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None);
         var spider = Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None)[0];
+        Assert.Greater(Object.FindObjectsByType<MonsterTrait>(FindObjectsSortMode.None).Length, 1, "des espèces de la terre dans la salle");
+        Calm();
 
         // Garde : bloque dès le premier coup, plus rien une fois relâchée.
         int hit = Mathf.RoundToInt(10 * (1f - Hero.Current.armor));

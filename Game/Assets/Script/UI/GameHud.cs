@@ -205,17 +205,16 @@ public class GameHud : MonoBehaviour
             if (!land.HeartAwake && Story.Guided != land)
             {
                 GameProgress.Data.guidedLand = land.seal;
-                QuestManager.Instance.UpdateQuestUI();
+                QuestManager.Instance?.UpdateQuestUI();
             }
             string state = land.HeartAwake ? "Son Cœur bat à nouveau" : land.SealBroken ? "Son Cœur attend, au loin" : "Son Cœur est scellé";
-            QuestManager.Instance.ShowQuestNotification($"{land.title}\n{state}");
+            QuestManager.Instance?.ShowQuestNotification($"{land.title}\n{state}");
         }
     }
 
     private static string DescribeRemaining()
     {
-        int enemies = FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None).Count(e => !e.IsDead)
-            + FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Count(e => !e.IsDead);
+        int enemies = FindObjectsByType<EnemyBody>(FindObjectsSortMode.None).Count(e => !e.IsDead);
         int chests = GameObject.FindGameObjectsWithTag("Collectible").Length;
         if (enemies == 0)
             return chests == 0 ? "" : $"Coffres à ouvrir : {chests}";
@@ -235,7 +234,7 @@ public class GameHud : MonoBehaviour
         if (!visible || stats == null || player == null)
             return;
 
-        if (FinalWave.Running != null && objectivePanel == null)
+        if ((FinalWave.Running != null || RoomGoal.Current != null) && objectivePanel == null)
             BuildObjective();
 
         Hero hero = Hero.Current;
@@ -308,17 +307,15 @@ public class GameHud : MonoBehaviour
             points.SetText("{0}", shownPoints);
             purse.Show(4f);
         }
-        if (journal != null && Time.unscaledTime - QuestManager.Instance.JournalChangedAt < 8f)
+        if (journal != null && QuestManager.Instance != null && Time.unscaledTime - QuestManager.Instance.JournalChangedAt < 8f)
             journal.Show(0.3f);
     }
 
     private bool EnemyNear()
     {
         Vector3 here = player.transform.position;
-        return FindObjectsByType<MeleeEnemyController>(FindObjectsSortMode.None)
-                .Any(e => !e.IsDead && Vector3.Distance(e.transform.position, here) < DangerDistance)
-            || FindObjectsByType<EnemyController>(FindObjectsSortMode.None)
-                .Any(e => !e.IsDead && Vector3.Distance(e.transform.position, here) < DangerDistance);
+        return FindObjectsByType<EnemyBody>(FindObjectsSortMode.None)
+            .Any(e => !e.IsDead && Vector3.Distance(e.transform.position, here) < DangerDistance);
     }
 
     /// <summary>Le cadeau gagné en rangeant la maison se découvre au retour.</summary>
@@ -326,6 +323,6 @@ public class GameHud : MonoBehaviour
     {
         yield return new WaitForSeconds(7f);
         HomeLife.GiftToAnnounce = false;
-        QuestManager.Instance.ShowQuestNotification($"Chez toi, tout est rangé\n+{HomeLife.TidyGold} or");
+        QuestManager.Instance?.ShowQuestNotification($"Chez toi, tout est rangé\n+{HomeLife.TidyGold} or");
     }
 }

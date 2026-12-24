@@ -64,7 +64,7 @@ public abstract class GuardianBoss : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<MeleeEnemyController>();
-        body.Steady = true;
+        body.Steady = body.Unstoppable = true;
         body.chaseSpeed = chaseSpeed;
         player = FindAnyObjectByType<PlayerController>();
     }
@@ -125,11 +125,12 @@ public abstract class GuardianBoss : MonoBehaviour
             yield break;
         body.BeginAction();
         body.Steady = false;
+        body.Unstoppable = false;
         Breathless = true;
         Play("Sonné", 1f);
         yield return Hold(breathless);
         Breathless = false;
-        body.Steady = true;
+        body.Steady = body.Unstoppable = true;
         body.EndAction();
     }
 

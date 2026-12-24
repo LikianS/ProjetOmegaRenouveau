@@ -9,6 +9,8 @@ using UnityEngine.InputSystem.Controls;
 public static class GameInput
 {
     public static bool SubmitPressed => Pad(p => p.buttonSouth) || Pressed(Key.Enter) || Pressed(Key.NumpadEnter);
+    /// <summary>Agir sur ce qui est tout près.</summary>
+    public static bool InteractPressed => Pad(p => p.buttonSouth) || Pressed(Key.E);
     public static bool CancelPressed => Pad(p => p.buttonEast) || Pressed(Key.Escape);
 
     /// <summary>Gâchette gauche, ou A (AZERTY) / Q (QWERTY).</summary>

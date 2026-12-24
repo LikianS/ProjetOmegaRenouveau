@@ -50,6 +50,12 @@ public class ChunkManager : MonoBehaviour
 
     public WorldMap Map { get; private set; }
 
+    /// <summary>Plan du monde ouvert où l'on se trouve, null dans une salle ou à la maison.</summary>
+    public static WorldMap CurrentMap => current != null ? current.Map : null;
+    private static ChunkManager current;
+
+    private void Awake() => current = this;
+
     private readonly Dictionary<Vector2Int, WorldChunk> activeChunks = new Dictionary<Vector2Int, WorldChunk>();
     private readonly List<Vector2Int> pendingChunks = new List<Vector2Int>();
     private readonly HashSet<Vector3Int> defeatedEnemies = new HashSet<Vector3Int>();
@@ -196,6 +202,7 @@ public class ChunkManager : MonoBehaviour
         chunk.transform.SetParent(transform, false);
         chunk.Build(Map, biomes, coord, chunkSize, terrainMaterial);
         chunk.Furnish(campfirePrefab, chestPrefab, markerPrefab, campChestGold);
+        chunk.Plant(defeatedEnemies);
         chunk.ShowDetails(IsNear(coord));
         activeChunks[coord] = chunk;
         awaitingEnemies.Add(chunk);

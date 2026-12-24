@@ -113,7 +113,7 @@ public class Collectible : MonoBehaviour
                 ApplyStatBoost(playerStats);
                 break;
         }
-        InteractionManager.Instance.HideInteraction();
+        InteractionManager.Instance?.HideInteraction();
         Destroy(gameObject);
     }
 
@@ -167,7 +167,7 @@ public class Collectible : MonoBehaviour
     {
         if (collectEffect != null)
             Instantiate(collectEffect, transform.position, Quaternion.identity);
-        SoundManager.Instance.PlayItemPickup();
+        SoundManager.Instance?.PlayItemPickup();
     }
 
 }

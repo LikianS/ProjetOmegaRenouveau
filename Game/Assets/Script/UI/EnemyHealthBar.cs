@@ -44,6 +44,8 @@ public class EnemyHealthBar : MonoBehaviour
         UIKit.Stretch(bar.fill, 2f);
         bar.fill.type = Image.Type.Filled;
         bar.fill.fillMethod = Image.FillMethod.Horizontal;
+        if (enemy.TryGetComponent(out EnemyBody owner) && !string.IsNullOrEmpty(owner.Title))
+            UIKit.Place(UIKit.Outlined(host.transform, "Name", owner.Title, 20f, UITheme.Cream), new Vector2(0.5f, 1f), new Vector2(0f, 15f), new Vector2(240f, 28f));
         return bar;
     }
 

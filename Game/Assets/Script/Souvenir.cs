@@ -94,9 +94,9 @@ public class Souvenir : MonoBehaviour
             Mind.Change(Mind.AllMemories);
 
         Effects.Ring(transform.position + Vector3.up * 0.2f, land.color, 3f);
-        QuestManager.Instance.ShowQuestNotification($"« {thought} »\n<size=75%><color=#8F330F>"
+        QuestManager.Instance?.ShowQuestNotification($"« {thought} »\n<size=75%><color=#8F330F>"
             + (all ? $"{land.title} n'a plus rien à cacher. Tu te sens plus léger." : $"Souvenir {found}/{Thoughts[landIndex].Length} : {land.title}")
             + "</color></size>", ReadingTime);
-        GameManager.Instance.SaveGame();
+        GameManager.Instance?.SaveGame();
     }
 }

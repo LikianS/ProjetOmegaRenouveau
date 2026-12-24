@@ -77,9 +77,9 @@ public class WaveArena : RoomGoal
         alive.Clear();
         int spot = UnityEngine.Random.Range(0, spawnPoints.Length);
         for (int i = 0; i < wave.skeletons; i++)
-            Place(skeletonPrefab, spot++);
+            Mix(Place(skeletonPrefab, spot++), i);
         for (int i = 0; i < wave.spiders; i++)
-            Place(spiderPrefab, spot++);
+            Mix(Place(spiderPrefab, spot++), i);
         if (!wave.guardian)
             return;
 
@@ -91,6 +91,13 @@ public class WaveArena : RoomGoal
         guardian.transform.localScale *= guardianScale;
         guardian.detectionRange = 60f; // il ne perd jamais le héros de vue dans son arène
         boss = GuardianBoss.Awaken(guardian.gameObject, emotion);
+    }
+
+    /// <summary>Un ennemi sur deux de chaque sorte appartient à une espèce de la terre.</summary>
+    private void Mix(GameObject enemy, int rank)
+    {
+        if (rank % 2 == 1)
+            Species.Of(emotion, enemy.GetComponent<EnemyController>() != null).Turn(enemy);
     }
 
     private GameObject Place(GameObject prefab, int index)

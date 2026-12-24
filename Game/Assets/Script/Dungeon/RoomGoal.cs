@@ -33,6 +33,6 @@ public abstract class RoomGoal : MonoBehaviour
             return;
         reward.SetActive(true);
         Effects.Burst(reward.transform.position + Vector3.up * 0.5f, Effects.Gold, 2f, 50);
-        SoundManager.Instance.PlayDialogueSound();
+        SoundManager.Instance?.PlayDialogueSound();
     }
 }

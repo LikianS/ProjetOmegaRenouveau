@@ -26,7 +26,7 @@ public class BiomeHeart : RoomGoal
         heart.transform.position = eye + way * room;
         heart.orb = Effects.Orb(heart.transform, land.color);
         Effects.Burst(heart.transform.position, land.color, 1f);
-        SoundManager.Instance.PlayDialogueSound();
+        SoundManager.Instance?.PlayDialogueSound();
         heart.StartCoroutine(heart.Await());
         return heart;
     }
@@ -42,7 +42,7 @@ public class BiomeHeart : RoomGoal
         main.startSize = 1.6f;
         Effects.Burst(transform.position, land.color, 3f, 80);
         Effects.Ring(transform.position + Vector3.down * 1.4f, land.color, 6f);
-        SoundManager.Instance.PlayItemPickup();
+        SoundManager.Instance?.PlayItemPickup();
         yield return new WaitForSeconds(AwakeTime);
         Complete();
     }

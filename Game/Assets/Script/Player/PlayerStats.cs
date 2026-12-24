@@ -156,7 +156,7 @@ public class PlayerStats : MonoBehaviour
     public float CurrentStamina => currentStamina;
 
     public float AttackSpeedMultiplier => equippedWeapon != null ? equippedWeapon.attackSpeed : 1f;
-    public float SpeedMultiplier => (1f + (baseStats.movementSpeed - 1f) * 0.05f) * Hero.Current.speed;
+    public float SpeedMultiplier => (1f + (baseStats.movementSpeed - 1f) * 0.05f) * Hero.Current.speed * (Time.time < lightUntil ? 1.2f : 1f);
     public float DamageMultiplier => equippedWeapon != null ? equippedWeapon.damage : 1f;
     public const int CriticalMultiplier = 2;
 
@@ -167,7 +167,7 @@ public class PlayerStats : MonoBehaviour
     public int RollDamage()
     {
         bool critical = UnityEngine.Random.value < equippedWeapon.criticalHitRate;
-        int damage = Mathf.RoundToInt(equippedWeapon.damage * (Story.HasGift(Emotion.Colere) ? 1.15f : 1f));
+        int damage = Mathf.RoundToInt(equippedWeapon.damage * (Story.HasGift(Emotion.Colere) ? 1.15f : 1f) * (Time.time < boldUntil ? 1.25f : 1f));
         return critical ? damage * CriticalMultiplier : damage;
     }
 
@@ -285,8 +285,34 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
+    // Effets des plantes cueillies ; ils ne survivent pas au changement de scène.
+    private float boldUntil = float.NegativeInfinity, freshUntil = float.NegativeInfinity, lightUntil = float.NegativeInfinity;
+
+    /// <summary>Frappe plus fort pendant ce temps.</summary>
+    public void Embolden(float seconds) => boldUntil = Time.time + seconds;
+
+    /// <summary>Se déplace plus vite pendant ce temps.</summary>
+    public void Lighten(float seconds) => lightUntil = Time.time + seconds;
+
+    /// <summary>Ne dépense plus d'endurance pendant ce temps.</summary>
+    public void Refresh(float seconds)
+    {
+        freshUntil = Time.time + seconds;
+        RestoreStamina(baseStats.maxStamina);
+    }
+
+    public void Heal(int amount)
+    {
+        if (IsDead || amount <= 0)
+            return;
+        currentHealth = Mathf.Min(baseStats.maxHealth, currentHealth + amount);
+        OnHealthChanged?.Invoke(Mathf.RoundToInt(currentHealth), baseStats.maxHealth);
+    }
+
     public void UseStamina(float amount)
     {
+        if (Time.time < freshUntil)
+            return;
         currentStamina = Mathf.Max(0, currentStamina - amount);
         lastStaminaUseTime = Time.time;
         OnStaminaChanged?.Invoke(currentStamina, baseStats.maxStamina);
