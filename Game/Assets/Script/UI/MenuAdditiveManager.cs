@@ -24,6 +24,7 @@ public class MenuAdditiveManager : MonoBehaviour
 
     private const int HeroIndex = 1;
     private const int ResetIndex = 4;
+    private const int CreditsIndex = 5;
 
     private int currentIndex = 0;
     private bool confirmReset;
@@ -95,7 +96,7 @@ public class MenuAdditiveManager : MonoBehaviour
     private void Update()
     {
         GameInput.ReleaseSelectedButton();
-        if (closing || HeroSelect.IsOpen || Interlude.IsOpen)
+        if (closing || HeroSelect.IsOpen || Interlude.IsOpen || CreditsPanel.IsOpen)
             return;
 
         // Sous-panneau ouvert : seul Annuler agit, il ramène au menu.
@@ -171,7 +172,10 @@ public class MenuAdditiveManager : MonoBehaviour
             case ResetIndex:
                 OnResetSaveButton();
                 break;
-            case 5:
+            case CreditsIndex:
+                CreditsPanel.Open();
+                break;
+            case 6:
                 OnQuitButton();
                 break;
         }

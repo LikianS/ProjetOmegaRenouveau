@@ -172,6 +172,47 @@ public class GameLoopTests
     private static PlayerStats Stats => Object.FindAnyObjectByType<PlayerStats>();
 
     [UnityTest, Timeout(180000)]
+    public IEnumerator Menu_ShowsCredits_AndComesBack() => Flatten(CreditsSteps());
+
+    private IEnumerator CreditsSteps()
+    {
+        yield return Play(World);
+        yield return Wait(0.4f);
+        var menu = Object.FindAnyObjectByType<MenuAdditiveManager>();
+        Assert.AreEqual(7, menu.menuButtons.Count);
+        yield return Press(Key.UpArrow); // la dernière ligne : Quitter
+        yield return Wait(0.4f);
+        yield return Press(Key.UpArrow);
+        yield return Press(Key.Enter);
+        Assert.IsTrue(CreditsPanel.IsOpen, "Entrée sur « Crédits » ouvre l'écran");
+
+        string shown = string.Join("\n", GameObject.Find("CreditsPanel").GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text));
+        foreach (string owed in new[] { "Stefan Grossmann", "Marty Opsahl", "megapixelmusic", "NenadSimic", "by/4.0", "by/3.0", "Kalinowski" })
+            StringAssert.Contains(owed, shown);
+
+        yield return Press(Key.Escape);
+        Assert.IsFalse(CreditsPanel.IsOpen, "Échap ferme l'écran");
+        yield return Press(Key.Enter);
+        Assert.IsTrue(CreditsPanel.IsOpen, "le menu reste sur « Crédits »");
+        yield return Press(Key.Enter);
+        Assert.IsFalse(CreditsPanel.IsOpen);
+        menu.menuButtons[5].onClick.Invoke();
+        Assert.IsTrue(CreditsPanel.IsOpen, "la souris l'ouvre aussi");
+        yield return Press(Key.Escape);
+        yield return StartGameFromTop(menu);
+    }
+
+    private IEnumerator StartGameFromTop(MenuAdditiveManager menu)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            yield return Wait(0.4f);
+            yield return Press(Key.DownArrow);
+        }
+        yield return StartGame();
+    }
+
+    [UnityTest, Timeout(180000)]
     public IEnumerator Keyboard_MovesPlayerAndPauses() => Flatten(Keyboard_MovesPlayerAndPausesSteps());
 
     private IEnumerator Keyboard_MovesPlayerAndPausesSteps()

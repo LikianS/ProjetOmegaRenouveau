@@ -11,7 +11,7 @@ Relevé du 24 décembre 2026, à partir des fichiers du projet et des pages d'or
 
 1. **Le dépôt GitHub est public.** La licence de l'Asset Store permet de vendre un jeu qui contient ses packs, pas de distribuer leurs fichiers. Les règles de Mixamo vont dans le même sens. Il faut rendre le dépôt privé, ou en retirer ces packs, historique compris.
 2. **Quatre images utilisées n'ont pas d'origine connue**, et cinq blasons sont à confirmer.
-3. **Cinq fichiers audio demandent un crédit** ou une preuve, et le jeu n'a pas encore d'écran de crédits.
+3. **La musique des donjons n'a pas de licence connue.** Les quatre fichiers audio qui exigent un crédit l'ont dans l'écran « Crédits » du menu principal.
 4. **Deux packs sont payants.** Il faut retrouver la facture, et une licence par personne qui travaille avec.
 5. **Des images viennent d'une IA**, dont le titre « Next Quest ». Steam demande de le déclarer.
 
@@ -90,17 +90,10 @@ Le prix est celui affiché le jour du relevé, dans la monnaie proposée par le 
 - Quatre noms apparaissent dans l'historique du dépôt. Chaque contributeur garde ses droits sur son travail : il faut l'accord écrit de chacun avant de vendre.
 - Les textes, scripts, modèles ou sons faits avec l'aide d'une IA entrent aussi dans la question de Steam dès que le joueur les voit ou les entend.
 
-## Crédits à afficher dans le jeu
+## Crédits affichés dans le jeu
 
-> Musique : « Peaceful Village », Stefan Grossmann, CC BY 4.0
-> Musique : « Desperation Sets In », Marty Opsahl / MegaPixel Music (soundcloud.com/megapixelmusic), CC BY 3.0
-> Musique : « Dungeon 04 », Beau Buckley (licence à confirmer)
-> Sons : « Menu Selection Click » et « Picked Coin Echo 2 », NenadSimic, CC BY 3.0
-> Sons : VoiceBosch
-> Personnages d'après KayKit, Kay Lousberg, CC0
-> Police : MedievalSharp, Wojciech Kalinowski, SIL Open Font License
-
-Les licences CC BY demandent aussi un lien vers la licence, et de signaler toute modification.
+Menu principal, « Crédits ». Le texte est dans `Game/Assets/Script/UI/CreditsPanel.cs` : le mettre à jour dès qu'une ressource change.
+Beau Buckley y est nommé, mais cela ne remplace pas sa licence.
 
 ## Sources
 
