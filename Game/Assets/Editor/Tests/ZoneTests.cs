@@ -291,6 +291,44 @@ public partial class GameLoopTests
     }
 
     [UnityTest, Timeout(180000)]
+    public IEnumerator World_CliffsAreNotSafeGround() => Flatten(CliffSteps());
+
+    private IEnumerator CliffSteps()
+    {
+        yield return Play(World);
+        yield return StartGame();
+        yield return GoToTrial(3, TrialSite.Emotion);
+        yield return Wait(1f);
+        var ground = Player.GetComponent<SafeGround>();
+        Vector3 firm = Player.transform.position;
+        int held = 0;
+        for (float reach = 8f; reach < 40f && held < 3; reach += 1f)
+            for (int turn = 0; turn < 360 && held < 3; turn += 10)
+            {
+                Vector3 above = firm + Quaternion.Euler(0f, turn, 0f) * Vector3.forward * reach + Vector3.up * 40f;
+                if (!Physics.Raycast(above, Vector3.down, out RaycastHit wall, 80f, ~0, QueryTriggerInteraction.Ignore)
+                    || Vector3.Angle(wall.normal, Vector3.up) < 60f || !wall.collider.name.Contains("Chunk"))
+                    continue;
+                Heal();
+                MovePlayer(wall.point + wall.normal * 0.6f + Vector3.up * 0.7f);
+                bool touched = false;
+                for (float end = Time.time + 0.7f; Time.time < end;)
+                {
+                    touched |= Player.characterController.isGrounded;
+                    yield return null;
+                }
+                if (!touched)
+                    continue;
+                held++;
+                Assert.IsTrue(ground.Rescue());
+                Assert.IsTrue(Physics.Raycast(Player.transform.position, Vector3.down, out RaycastHit floor, 3f, ~0, QueryTriggerInteraction.Ignore), "un sol sous le héros");
+                Assert.LessOrEqual(Vector3.Angle(floor.normal, Vector3.up), 45f, "jamais ramené sur une paroi");
+                yield return Wait(0.5f);
+            }
+        Assert.Greater(held, 0, "aucune paroi essayée");
+    }
+
+    [UnityTest, Timeout(180000)]
     public IEnumerator World_NobodyStaysLost() => Flatten(LostSteps());
 
     private IEnumerator LostSteps()

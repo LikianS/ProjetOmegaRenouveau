@@ -29,7 +29,7 @@ public class SafeGround : MonoBehaviour
         bool wild = map != null && new Vector2(here.x, here.z).magnitude > map.villageRadius;
         WorldMap.Sample ground = wild ? map.At(here.x, here.z) : default;
 
-        if (hero.characterController.isGrounded && !hero.IsDashing && Time.time >= nextNote && (!wild || ground.height > WorldMap.DryLevel + 0.6f))
+        if (hero.characterController.isGrounded && !hero.IsDashing && Time.time >= nextNote && (!wild || ground.height > WorldMap.DryLevel + 0.6f) && CanWalk(here, wild))
         {
             nextNote = Time.time + NoteDelay;
             firm = here;
@@ -46,6 +46,18 @@ public class SafeGround : MonoBehaviour
             return;
         sinking = 0f;
         Bring(liquid, ground.biome);
+    }
+
+    /// <summary>
+    /// Une paroi raide où l'on glisse n'est pas un sol sûr : y ramener le héros le ferait retomber sans fin.
+    /// Dans le monde ouvert, il faut aussi que les monstres puissent y marcher.
+    /// </summary>
+    private bool CanWalk(Vector3 here, bool wild)
+    {
+        if (!Physics.Raycast(here, Vector3.down, out RaycastHit floor, 2f, ~0, QueryTriggerInteraction.Ignore)
+            || Vector3.Angle(floor.normal, Vector3.up) > hero.characterController.slopeLimit)
+            return false;
+        return !wild || NavMesh.SamplePosition(floor.point, out _, 0.5f, NavMesh.AllAreas);
     }
 
     /// <summary>Tombé dans un lac, la lave ou le vide du monde ouvert. Faux s'il n'y a nulle part où le ramener.</summary>
