@@ -30,7 +30,8 @@ Shader "Custom/ToonLavaComplete" {
         _ImpactSize ("Impact Width", Range(0, 1)) = 0.3
     }
     SubShader {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
+        // Dessinée après les solides : elle lit leur profondeur pour son liseré.
+        Tags { "RenderType"="Opaque" "Queue"="Transparent-300" "RenderPipeline"="UniversalPipeline" }
         LOD 100
 
         Pass {

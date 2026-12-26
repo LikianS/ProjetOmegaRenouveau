@@ -9,7 +9,12 @@ public static class Comfort
     /// <summary>Courage ajouté au Refuge pendant la vague finale, en difficulté « Histoire ».</summary>
     public const int StoryCourage = 60;
 
-    private const string EasyKey = "Confort.Histoire", LookKey = "Confort.Camera", InvertKey = "Confort.CameraInverse", ShakeKey = "Confort.Tremblements";
+    private const string EasyKey = "Confort.Histoire", LookKey = "Confort.Camera", InvertKey = "Confort.CameraInverse", ShakeKey = "Confort.Tremblements", ImageKey = "Confort.Image";
+
+    /// <summary>Niveaux d'image, dans l'ordre de la liste « Quality » du projet.</summary>
+    public static readonly string[] Images = { "Légère", "Moyenne", "Belle" };
+
+    private static readonly int EffectSteps = Shader.PropertyToID("_EffectSteps");
 
     /// <summary>« Histoire » : les combats passent au second plan.</summary>
     public static bool Easy { get; private set; }
@@ -18,6 +23,9 @@ public static class Comfort
     public static float Look { get; private set; } = 1f;
     public static bool Inverted { get; private set; }
     public static bool Shakes { get; private set; } = true;
+
+    /// <summary>Niveau d'image choisi, ou celui qui convient à la carte graphique tant que le joueur n'a rien choisi.</summary>
+    public static int Image { get; private set; } = Images.Length - 1;
 
     public static float Harm => Easy ? 0.5f : 1f;
     public static int Courage => Easy ? StoryCourage : 0;
@@ -32,6 +40,29 @@ public static class Comfort
         Look = Mathf.Clamp(PlayerPrefs.GetFloat(Profile + LookKey, 1f), MinLook, MaxLook);
         Inverted = PlayerPrefs.GetInt(Profile + InvertKey, 0) == 1;
         Shakes = PlayerPrefs.GetInt(Profile + ShakeKey, 1) == 1;
+        Image = Mathf.Clamp(PlayerPrefs.GetInt(Profile + ImageKey, FittingImage()), 0, Images.Length - 1);
+        ShowImage();
+    }
+
+    public static void SetImage(int level)
+    {
+        Image = Mathf.Clamp(level, 0, Images.Length - 1);
+        PlayerPrefs.SetInt(Profile + ImageKey, Image);
+        ShowImage();
+    }
+
+    /// <summary>Une puce graphique intégrée au processeur commence avec l'image légère.</summary>
+    private static int FittingImage() => !Application.isEditor && IsModest(SystemInfo.graphicsDeviceName) ? 0 : Images.Length - 1;
+
+    public static bool IsModest(string card) =>
+        card.Contains("Intel") && !card.Contains("Arc") || card.Contains("Radeon") && card.TrimEnd().EndsWith("Graphics");
+
+    private static void ShowImage()
+    {
+        if (QualitySettings.GetQualityLevel() != Image)
+            QualitySettings.SetQualityLevel(Image, true);
+        // Nuages et fumée se calculent par tranches : moins il y en a, plus c'est rapide.
+        Shader.SetGlobalFloat(EffectSteps, Image == 0 ? 0.4f : Image == 1 ? 0.7f : 1f);
     }
 
     public static void Set(bool easy, float look, bool inverted, bool shakes)

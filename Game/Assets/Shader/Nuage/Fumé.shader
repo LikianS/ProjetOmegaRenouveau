@@ -55,6 +55,7 @@ Shader "Custom/VolumetricSmokeInside"
             sampler3D _NoiseTex;
             float _Density;
             int _StepCount;
+            float _EffectSteps; // part des tranches calculées, écrite par Comfort
             float4 _Speed;
             float _NoiseScale;
             float _EdgeFade; // Nouveau paramètre
@@ -97,6 +98,7 @@ Shader "Custom/VolumetricSmokeInside"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                int steps = max(8, _StepCount * (_EffectSteps > 0 ? _EffectSteps : 1));
                 // 1. Calcul Rayon en Espace Objet (Local)
                 // Position caméra convertie en espace local du cube
                 float3 camPosObj = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz;
@@ -118,7 +120,7 @@ Shader "Custom/VolumetricSmokeInside"
                 float distToTravel = tFar - tCurrent;
                 if (distToTravel <= 0.0) discard; // Sécurité
 
-                float stepSize = distToTravel / float(_StepCount);
+                float stepSize = distToTravel / float(steps);
                 
                 float4 accumulatedColor = float4(0,0,0,0);
                 
@@ -131,11 +133,11 @@ Shader "Custom/VolumetricSmokeInside"
                 tFar = min(tFar, sceneDepthLinear / max(0.001, dot(rayWorld, -UNITY_MATRIX_V[2].xyz)));
                 distToTravel = tFar - tCurrent;
                 if (distToTravel <= 0.0) discard;
-                stepSize = distToTravel / float(_StepCount);
+                stepSize = distToTravel / float(steps);
                 tCurrent += stepSize * frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453);
                 float3 air = saturate(ShadeSH9(half4(0, 1, 0, 1)) * 1.4 + _LightColor0.rgb * 0.35);
                 [loop]
-                for(int k=0; k < _StepCount; k++)
+                for(int k=0; k < steps; k++)
                 {
                     // Calcul position actuelle
                     float3 p = rayOrigin + rayDir * tCurrent;

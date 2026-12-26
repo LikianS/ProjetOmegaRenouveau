@@ -211,6 +211,15 @@ public partial class GameLoopTests
         Assert.AreEqual(seen.Count(c => c == '1'), Data.seenLands.Zip(seen, (a, b) => a == '1' && b == '1').Count(b => b), "rien n'est oublié");
     }
 
+    [Test]
+    public void Comfort_KnowsModestCards()
+    {
+        foreach (string card in new[] { "Intel(R) UHD Graphics", "Intel(R) Iris(R) Xe Graphics", "AMD Radeon(TM) Graphics", "AMD Radeon 780M Graphics" })
+            Assert.IsTrue(Comfort.IsModest(card), card);
+        foreach (string card in new[] { "NVIDIA GeForce RTX 5070 Laptop GPU", "AMD Radeon RX 7800 XT", "Intel(R) Arc(TM) A770 Graphics" })
+            Assert.IsFalse(Comfort.IsModest(card), card);
+    }
+
     [UnityTest, Timeout(180000)]
     public IEnumerator Comfort_ChangesFromBothMenus() => Flatten(ComfortSteps());
 
@@ -233,6 +242,20 @@ public partial class GameLoopTests
         yield return Press(Key.RightArrow);
         yield return Press(Key.RightArrow);
         Assert.AreEqual(1.4f, Comfort.Look, 0.01f);
+        for (int i = 0; i < 2; i++)
+            yield return Press(Key.UpArrow);
+        for (int level = 0; level < 3; level++)
+        {
+            // Après « Belle », la liste reprend à « Légère ».
+            yield return Press(Key.RightArrow);
+            Assert.AreEqual(level, Comfort.Image, "l'image change");
+            Assert.AreEqual(level, QualitySettings.GetQualityLevel(), "et s'applique aussitôt");
+            Assert.That(TextOf("ComfortPanel"), Does.Contain(Comfort.Images[level]));
+        }
+        Comfort.SetImage(1);
+        Comfort.Load();
+        Assert.AreEqual(1, Comfort.Image, "elle est retenue d'une partie à l'autre");
+        Comfort.SetImage(2);
         yield return Press(Key.Escape);
         yield return null;
         Assert.IsFalse(ComfortPanel.IsOpen);

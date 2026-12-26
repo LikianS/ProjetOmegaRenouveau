@@ -45,6 +45,7 @@ public partial class GameLoopTests
         // Les réglages du joueur sur cette machine ne changent ni ne subissent rien.
         Comfort.Profile = "Test.";
         Comfort.Set(false, 1f, false, true);
+        Comfort.SetImage(2);
         background = InputSystem.settings.backgroundBehavior;
         editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -69,6 +70,7 @@ public partial class GameLoopTests
             SaveManager.DeleteSave();
             SaveManager.FileName = saveFile;
             Comfort.Set(false, 1f, false, true);
+            Comfort.SetImage(2);
             Comfort.Profile = "";
             Comfort.Load();
             EditorSettings.enterPlayModeOptions = options;

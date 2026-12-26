@@ -106,8 +106,19 @@ Shader "Custom/ToonWaterComplete"
                 float3 normal = normalize(float3(-slope.x, 1.0 / max(_Relief * lerp(0.15, 1, closeUp), 0.01), -slope.y));
 
                 // Hauteur d'eau réelle sous ce point, quel que soit l'angle de vue.
-                float sceneZ = LinearEyeDepth(SampleSceneDepth(i.screenPos.xy / i.screenPos.w), _ZBufferParams);
-                float3 bed = _WorldSpaceCameraPos + (i.positionWS - _WorldSpaceCameraPos) * (sceneZ / i.screenPos.w);
+                float rawZ = SampleSceneDepth(i.screenPos.xy / i.screenPos.w);
+                float3 bed;
+                if (unity_OrthoParams.w > 0.5)
+                {
+                    // La mini-carte regarde sans perspective : la profondeur y est déjà linéaire.
+                    #if UNITY_REVERSED_Z
+                        rawZ = 1.0 - rawZ;
+                    #endif
+                    float sceneZ = lerp(_ProjectionParams.y, _ProjectionParams.z, rawZ);
+                    bed = i.positionWS - UNITY_MATRIX_V[2].xyz * (sceneZ + TransformWorldToView(i.positionWS).z);
+                }
+                else
+                    bed = _WorldSpaceCameraPos + (i.positionWS - _WorldSpaceCameraPos) * (LinearEyeDepth(rawZ, _ZBufferParams) / i.screenPos.w);
                 float depth = max(0, i.positionWS.y - bed.y);
 
                 float4 water = lerp(_ShallowColor, _DeepColor, 1.0 - exp(-depth / _DepthFactor));

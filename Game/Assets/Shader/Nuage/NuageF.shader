@@ -53,6 +53,7 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                 float3 _Speed;
                 int _Steps;
             CBUFFER_END
+            float _EffectSteps; // part des tranches calculées, écrite par Comfort
             float4 _SkyCloud; // lumière du moment sur les nuages, écrite par DayNightCycle
 
             float hash(float3 p) {
@@ -135,7 +136,8 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                 float dist = tEnd - tStart;
                 if(dist <= 0) discard;
 
-                float stepSize = dist / float(_Steps);
+                int steps = max(8, _Steps * (_EffectSteps > 0 ? _EffectSteps : 1));
+                float stepSize = dist / float(steps);
                 float dither = hash2D(input.positionCS.xy);
                 float t = tStart + dither * stepSize; 
 
@@ -144,7 +146,7 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                 float transmittance = 1.0; 
 
                 [loop]
-                for(int i = 0; i < _Steps; i++) {
+                for(int i = 0; i < steps; i++) {
                     if(transmittance < 0.01 || t > tEnd) break;
 
                     float den = GetDensity(p);

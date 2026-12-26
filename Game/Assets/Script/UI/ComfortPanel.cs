@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Écran des réglages de confort : difficulté, caméra, tremblements. Au clavier, à la manette ou à la souris.</summary>
+/// <summary>Écran des réglages de confort : difficulté, caméra, tremblements, image. Au clavier, à la manette ou à la souris.</summary>
 public class ComfortPanel : MonoBehaviour
 {
     private class Row
@@ -71,12 +71,18 @@ public class ComfortPanel : MonoBehaviour
             change = _ => Comfort.Set(Comfort.Easy, Comfort.Look, Comfort.Inverted, !Comfort.Shakes),
             help = "L'image tremble quand un coup porte"
         });
+        rows.Add(new Row
+        {
+            title = "Image", value = () => Comfort.Images[Comfort.Image],
+            change = way => Comfort.SetImage((Comfort.Image + way + Comfort.Images.Length) % Comfort.Images.Length),
+            help = "Légère : plus fluide sur un ordinateur modeste ou sur batterie"
+        });
 
         Image shade = UIKit.Image(transform, "Shade", null, new Color(0.03f, 0.03f, 0.05f, real ? 0.55f : 0.82f));
         UIKit.Stretch(shade);
         UIKit.Clickable(shade, Close);
         Image sheet = UIKit.Image(transform, "Sheet", UITheme.Get.panel, Color.white);
-        UIKit.Place(sheet, Vector2.one * 0.5f, Vector2.zero, new Vector2(1080f, 760f));
+        UIKit.Place(sheet, Vector2.one * 0.5f, Vector2.zero, new Vector2(1080f, 850f));
         sheet.raycastTarget = true; // un clic à côté d'une ligne ne ferme pas l'écran
         var top = new Vector2(0.5f, 1f);
         UIKit.Place(UIKit.Text(sheet.transform, "Title", "Confort", 52f, UITheme.RedInk), top, new Vector2(0f, -105f), new Vector2(600f, 70f));

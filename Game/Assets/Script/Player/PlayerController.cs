@@ -45,7 +45,7 @@ public class PlayerController : MonoBehaviour
     private bool isLockedOn;
 
     /// <summary>Un appui donné un peu trop tôt n'est pas perdu : il part dès que le geste en cours le permet.</summary>
-    private const float Patience = 0.35f, AttackPatience = 0.55f;
+    private const float Patience = 0.35f;
     private float attackAsked = float.NegativeInfinity, dashAsked = float.NegativeInfinity, skillAsked = float.NegativeInfinity;
 
     // Le héros s'élance et s'arrête en un clin d'œil, sans à-coup.
@@ -181,6 +181,9 @@ public class PlayerController : MonoBehaviour
         if (Time.time - attackAsked <= AttackPatience && CanAttack)
             HandleAttack();
     }
+
+    /// <summary>Un appui donné dès que le coup a porté reste valable, au rythme de l'arme : une arme lente l'attend plus longtemps.</summary>
+    private float AttackPatience => Mathf.Max(Patience, 0.75f * attackCooldown / playerStats.AttackSpeedMultiplier);
 
     private void ForgetRequests() => attackAsked = dashAsked = skillAsked = float.NegativeInfinity;
 
