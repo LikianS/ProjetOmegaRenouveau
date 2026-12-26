@@ -31,24 +31,25 @@ Material:
     m_Floats:
     - _CellSoftness: 0.02
     - _CellThreshold: 0.141
-    - _ExplosionFrequency: 0.96
+    - _ExplosionFrequency: 0.93
     - _ExplosionHeight: 0.42
     - _ExplosionScale: 6
     - _ExplosionSpeed: 1
     - _ImpactSize: 0.389
     - _ImpactThreshold: 0
     - _ImpactWidth: 0.5
-    - _NoiseScale: 0.3
+    - _NoiseScale: 0.16
     - _OutlineWidth: 0.03
     - _Radius: 0.5
     - _RimPower: 1
     - _Scale: 0.38
     - _Smoothness: 0.0075
     - _Speed: 0.5
-    - _Threshold: 0.661
+    - _Threshold: 0.78
     - _WaveHeight: 0.32
     - _WaveSpeed: 1
     m_Colors:
+    - _CrustColor: {r: 0.2, g: 0.07, b: 0.06, a: 1}
     - _CellColor: {r: 1, g: 0.23014274, b: 0.09803921, a: 1}
     - _ColorBright: {r: 1, g: 0.8, b: 0, a: 1}
     - _ColorDark: {r: 1, g: 0, b: 0, a: 1}
@@ -58,9 +59,9 @@ Material:
     - _FoamColor: {r: 1, g: 0.9, b: 0.5, a: 1}
     - _LavaColor: {r: 1, g: 0.29999998, b: 0, a: 1}
     - _MainColor: {r: 1, g: 0.8000001, b: 0.098039225, a: 1}
-    - _OutlineColor: {r: 0.9245283, g: 0.81593317, b: 0.6672303, a: 1}
+    - _OutlineColor: {r: 1, g: 0.7, b: 0.22, a: 1}
     - _RimColor: {r: 1, g: 1, b: 0.5, a: 1}
     - _RockColor: {r: 0.09999997, g: 0.049999982, b: 0.049999982, a: 1}
-    - _SurfaceColor: {r: 1, g: 0.6, b: 0, a: 1}
+    - _SurfaceColor: {r: 1, g: 0.42, b: 0.05, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

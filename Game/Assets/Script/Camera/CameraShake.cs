@@ -7,6 +7,7 @@ public class CameraShake : MonoBehaviour
 
     private float shakeTimer;
     private float shakeIntensity;
+    private float shakeDuration = 1f;
     private CinemachineBasicMultiChannelPerlin[] noiseComponents = new CinemachineBasicMultiChannelPerlin[3];
 
     private void Awake()
@@ -28,17 +29,7 @@ public class CameraShake : MonoBehaviour
         if (shakeTimer > 0)
         {
             shakeTimer -= Time.deltaTime;
-
-            if (shakeTimer <= 0)
-            {
-                for (int i = 0; i < 3; i++)
-                {
-                    if (noiseComponents[i] != null)
-                    {
-                        noiseComponents[i].m_AmplitudeGain = 0f;
-                    }
-                }
-            }
+            SetAmplitude(shakeIntensity * Mathf.Clamp01(shakeTimer / shakeDuration)); // s'éteint en douceur
         }
     }
 
@@ -46,15 +37,27 @@ public class CameraShake : MonoBehaviour
     {
         if (!Comfort.Shakes)
             return;
-        for (int i = 0; i < 3; i++)
-        {
-            if (noiseComponents[i] != null)
-            {
-                noiseComponents[i].m_AmplitudeGain = intensity;
-            }
-        }
-
-        shakeTimer = duration;
+        // Un petit coup n'interrompt pas une grosse secousse.
+        if (shakeTimer > 0f && shakeIntensity * shakeTimer / shakeDuration > intensity)
+            return;
+        shakeTimer = shakeDuration = duration;
         shakeIntensity = intensity;
+        SetAmplitude(intensity);
+    }
+
+    /// <summary>Secoue la caméra du jeu, s'il y en a une.</summary>
+    public static void Kick(float intensity, float duration)
+    {
+        if (Camera.main != null && Camera.main.TryGetComponent(out CameraShake shake))
+            shake.ShakeCamera(intensity, duration);
+    }
+
+    private void SetAmplitude(float amplitude)
+    {
+        foreach (CinemachineBasicMultiChannelPerlin noise in noiseComponents)
+        {
+            if (noise != null)
+                noise.m_AmplitudeGain = amplitude;
+        }
     }
 }

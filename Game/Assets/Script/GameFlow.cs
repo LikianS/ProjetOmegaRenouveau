@@ -89,6 +89,8 @@ public class GameFlow : MonoBehaviour
         playerInput = GameInput.FindPlayerInput();
         PairDevices();
         Comfort.TuneCameras();
+        if (mode == LoadSceneMode.Single)
+            RoomMood.Settle(scene, Story.LandOfRoom(scene.name));
         if (scene.name != "Design world")
         {
             KeepCameraInsideRoom(scene);

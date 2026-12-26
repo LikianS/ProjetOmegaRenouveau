@@ -52,7 +52,7 @@ Shader "Custom/WorldFlora"
                 o.positionCS = TransformWorldToHClip(w);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = v.color;
-                o.glowFog = float2(v.motion.y, ComputeFogFactor(o.positionCS.z));
+                o.glowFog = float2(v.motion.y, ComputeFogFactorZ0ToFar(-TransformWorldToView(w).z));
                 return o;
             }
 

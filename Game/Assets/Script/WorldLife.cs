@@ -8,6 +8,7 @@ public class WorldLife : MonoBehaviour
     private ChunkManager world;
     private readonly ParticleSystem[] airs = new ParticleSystem[4];
     private ParticleSystem[] leaves;
+    private Color[] leafColors;
     private float nextLook;
 
     /// <summary>Terre dont l'air entoure le héros, -1 au village.</summary>
@@ -17,6 +18,10 @@ public class WorldLife : MonoBehaviour
     {
         world = GetComponent<ChunkManager>();
         leaves = System.Array.FindAll(FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None), p => p.name.StartsWith("LeafEmitter"));
+        leafColors = System.Array.ConvertAll(leaves, l => l.main.startColor.color);
+        // Une feuille qui frôle la caméra ne doit pas barrer l'écran.
+        foreach (ParticleSystem system in leaves)
+            system.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.05f;
     }
 
     private void Update()
@@ -30,6 +35,13 @@ public class WorldLife : MonoBehaviour
         if (Time.time < nextLook)
             return;
         nextLook = Time.time + 0.5f;
+        for (int i = 0; i < leaves.Length; i++)
+        {
+            // Leur matière ignore la lumière : la nuit, elles s'assombrissent ici.
+            Color shade = Color.Lerp(new Color(0.22f, 0.28f, 0.42f), Color.white, DayNightCycle.Daylight);
+            ParticleSystem.MainModule main = leaves[i].main;
+            main.startColor = leafColors[i] * shade;
+        }
 
         WorldMap.Sample here = world.Map.At(hero.x, hero.z);
         int land = here.radius < world.villageRadius ? -1 : here.biome;

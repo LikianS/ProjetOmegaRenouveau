@@ -63,7 +63,7 @@ Shader "Custom/WorldGround"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.data = v.data;
                 o.color = v.color;
-                o.fog = ComputeFogFactor(o.positionCS.z);
+                o.fog = ComputeFogFactorZ0ToFar(-TransformWorldToView(o.positionWS).z);
                 return o;
             }
 
@@ -122,7 +122,7 @@ Shader "Custom/WorldGround"
                 else if (land == 2) // Forêts : herbe, feuilles tombées, terre nue
                 {
                     float soil = smoothstep(0.42, 0.3, broad + (grain.r - 0.5) * 0.25);
-                    float3 grass = lerp(color, Luma(color) * float3(0.55, 1.25, 0.32), 0.45 + 0.35 * life) * lerp(1, blades, closeUp);
+                    float3 grass = lerp(color, Luma(color) * float3(0.62, 1.3, 0.3), 0.6 + 0.3 * life) * lerp(1, blades, closeUp);
                     color = lerp(grass, color * lerp(0.75, 1.1, grain.r), soil);
                     float fallen = max(step(0.05, motif.a), step(0.05, motif2.a) * step(0.5, broad));
                     float tone = max(motif.a, motif2.a);
@@ -132,7 +132,7 @@ Shader "Custom/WorldGround"
                 else // Air : prairie pâle parcourue de vent, fractures qui s'apaisent
                 {
                     float gust = sin(dot(p, float2(0.16, 0.11)) + broad * 7.0 - _Time.y * lerp(2.2, 0.9, life));
-                    color = lerp(color, Luma(color) * float3(0.95, 0.95, 1.3), 0.35) * lerp(1, blades, closeUp * 0.85);
+                    color = lerp(color, Luma(color) * float3(0.82, 0.92, 1.45), 0.5) * lerp(1, blades, closeUp * 0.85);
                     color *= 1.0 + 0.22 * smoothstep(0.35, 1.0, gust);
                     float fracture = pow(abs(1.0 - smoothstep(0.0, 0.07, motif2.r)), 2.0) * smoothstep(0.52, 0.66, broad);
                     color *= 1.0 - 0.6 * fracture;
@@ -142,8 +142,10 @@ Shader "Custom/WorldGround"
                 // Parois : des strates, sans herbe ni motif de sol.
                                 // Vues de face, elles lisent leur grain à la verticale : sinon il s'étire en rideaux.
                 float rough = SAMPLE_TEXTURE2D(_Grains, sampler_Grains, float2(p.x + p.y, y * 1.4) / 7.0).r;
-                float3 rock = lerp(base, 0.5 * Luma(base), 0.4) * 0.85;
-                color = lerp(rock * lerp(0.75, 1.15, 0.5 + 0.5 * sin(y * 2.2 + rough * 5.0)) * lerp(0.75, 1.25, rough), color, flat01);
+                // La pierre a sa teinte propre : celle du sol, étirée sur la hauteur, y ferait des rideaux.
+                float3 stone = land == 0 ? float3(0.17, 0.19, 0.21) : land == 1 ? float3(0.13, 0.075, 0.07) : land == 2 ? float3(0.24, 0.2, 0.145) : float3(0.17, 0.165, 0.25);
+                float3 rock = stone * lerp(0.45, 1.0, saturate(Luma(base) * 6.0)) * lerp(0.85, 1.1, broad);
+                color = lerp(rock * lerp(0.95, lerp(0.75, 1.15, 0.5 + 0.5 * sin(y * 2.2 + rough * 5.0)), closeUp) * lerp(0.75, 1.25, rough), color, flat01);
                 light *= lerp(0.5, 1.0, flat01);
 
                 float ragged = (broad - 0.5) * 2.2 + (grain.r - 0.5) * 1.3;
@@ -176,7 +178,7 @@ Shader "Custom/WorldGround"
                 light = lerp(light, glow * saturate(ring) * pulse * 1.6, court);
 
                 // Une terre endormie est plus terne ; son Cœur ranimé lui rend ses couleurs.
-                color = lerp(Luma(color).xxx, color, lerp(0.78, 1.18, life));
+                color = lerp(Luma(color).xxx, color, lerp(0.9, 1.2, life));
 
                 // Eau et lave vues de loin : unies.
                 float plain = step(i.color.a, 0.5);

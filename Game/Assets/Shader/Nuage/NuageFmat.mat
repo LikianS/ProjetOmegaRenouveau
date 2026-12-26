@@ -27,18 +27,18 @@ Material:
     m_Floats:
     - _BottomCut: 0.7
     - _BottomHardness: 0.48
-    - _Coverage: 0.37
+    - _Coverage: 0.42
     - _Density: 20
     - _EdgeFade: 0.2
     - _HeightFade: 0.2
-    - _LightBoost: 2.06
+    - _LightBoost: 1.15
     - _Scale: 25
-    - _Steps: 128
+    - _Steps: 64
     - _VerticalFade: 0.056
     - _VerticalStretch: 0.2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _BottomColor: {r: 0.39999998, g: 0.45, b: 0.6, a: 1}
+    - _BottomColor: {r: 0.62, g: 0.68, b: 0.8, a: 1}
     - _ShadowColor: {r: 0.5, g: 0.54999995, b: 0.65, a: 1}
     - _Speed: {r: 0.2, g: 0, b: 0, a: 0}
     - _TopColor: {r: 1, g: 1, b: 1, a: 1}

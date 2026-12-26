@@ -1,6 +1,7 @@
 Shader "Custom/ToonLavaComplete" {
     Properties {
         [Header(Colors)]
+        _CrustColor ("Crust Color", Color) = (0.09, 0.02, 0.02, 1)
         _DeepColor ("Deep Color (Red)", Color) = (0.7, 0.1, 0, 1)
         _OutlineColor ("Outline Color (White)", Color) = (1, 1, 0.8, 1)
         _SurfaceColor ("Surface Color (Orange)", Color) = (1, 0.6, 0.0, 1)
@@ -29,15 +30,18 @@ Shader "Custom/ToonLavaComplete" {
         _ImpactSize ("Impact Width", Range(0, 1)) = 0.3
     }
     SubShader {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
         LOD 100
 
         Pass {
+            Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 4.5
-            #include "UnityCG.cginc"
+            #pragma target 3.0
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             struct appdata {
                 float4 vertex : POSITION;
@@ -48,16 +52,16 @@ Shader "Custom/ToonLavaComplete" {
                 float4 pos : SV_POSITION;
                 float4 screenPos : TEXCOORD0;
                 float3 worldPos : TEXCOORD1;
-                float explosionVal : TEXCOORD3; // Pour passer l'info explosion au pixel shader
+                float fog : TEXCOORD2;
             };
 
-            sampler2D _CameraDepthTexture;
-            // Variables fusionnées
-            float4 _DeepColor, _SurfaceColor, _FoamColor, _OutlineColor, _ExplosionColor;
+            CBUFFER_START(UnityPerMaterial)
+            float4 _CrustColor, _DeepColor, _SurfaceColor, _FoamColor, _OutlineColor, _ExplosionColor;
             float2 _FlowDirection;
             float _Speed, _NoiseScale, _Threshold, _Smoothness, _ImpactSize, _OutlineWidth;
             float _WaveHeight, _WaveSpeed;
             float _ExplosionScale, _ExplosionSpeed, _ExplosionFrequency, _ExplosionHeight;
+            CBUFFER_END
 
             // -- OUTILS MATHS (Pour les explosions) --
             float2 hash2(float2 p) {
@@ -119,57 +123,49 @@ Shader "Custom/ToonLavaComplete" {
 
             v2f vert (appdata v) {
                 v2f o;
-                o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.worldPos = TransformObjectToWorld(v.vertex.xyz);
 
                 // 1. Calcul de l'explosion (Hauteur)
                 float2 explodeUV = o.worldPos.xz * _ExplosionScale * 0.2;
                 float boom = explosionLayer(explodeUV);
-                o.explosionVal = boom; // On envoie l'info au Pixel Shader
 
                 // 2. Calcul des vagues (Hauteur)
-                float wave = sin(v.vertex.x * 2.0 + _Time.y * _WaveSpeed) * cos(v.vertex.z * 1.5 + _Time.y * _WaveSpeed * 0.8);
+                float wave = sin(o.worldPos.x * 0.9 + _Time.y * _WaveSpeed) * cos(o.worldPos.z * 0.7 + _Time.y * _WaveSpeed * 0.8);
                 
                 // 3. Application de la hauteur totale (Vague + Explosion)
                 v.vertex.y += wave * _WaveHeight + (boom * _ExplosionHeight);
 
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex.xyz);
                 o.screenPos = ComputeScreenPos(o.pos);
+                o.fog = ComputeFogFactorZ0ToFar(-TransformWorldToView(o.worldPos).z);
                 return o;
             }
 
-            fixed4 frag (v2f i) : SV_Target {
-                // --- A. FLUX ET BRUIT DE LAVE ---
+            half4 frag (v2f i) : SV_Target {
+                // Croûte sombre qui dérive, fendue de veines : plus la fente est proche, plus elle brûle.
                 float2 flow = normalize(_FlowDirection) * _Time.y * _Speed;
-                float n1 = noise(i.worldPos.xz * _NoiseScale + flow);
-                float n2 = noise(i.worldPos.xz * (_NoiseScale * 1.5) - flow * 0.5);
-                float finalNoise = n1 * 0.7 + n2 * 0.3;
-                finalNoise = finalNoise * 0.5 + 0.5;
+                float2 p = i.worldPos.xz * _NoiseScale;
+                float2 warp = float2(noise(p * 0.7 + flow * 0.2), noise(p * 0.7 + 17.0 - flow * 0.2)) * 0.35;
+                float n = noise(p + warp + flow * 0.35) * 0.7 + noise(p * 2.1 + warp - flow * 0.25) * 0.3;
+                float vein = 1.0 - abs(n);
+                float broad = noise(p * 0.35 - flow * 0.1) * 0.12;
 
-                // --- B. COULEURS DE BASE (Avec Outline) ---
-                // Masque contour
-                float borderMask = smoothstep(_Threshold - _OutlineWidth, (_Threshold - _OutlineWidth) + _Smoothness, finalNoise);
-                // Masque surface
-                float surfaceMask = smoothstep(_Threshold, _Threshold + _Smoothness, finalNoise);
+                float3 col = lerp(_CrustColor.rgb, _DeepColor.rgb, smoothstep(_Threshold - 0.15, _Threshold + 0.1, vein + broad));
+                col = lerp(col, _SurfaceColor.rgb * 1.5, smoothstep(_Threshold + 0.1, _Threshold + 0.24, vein + broad));
+                col = lerp(col, _OutlineColor.rgb * 1.7, smoothstep(0.93, 1.03, vein + broad) * 0.55);
+                col *= 0.9 + 0.1 * sin(_Time.y * 1.4 + n * 6.0);
 
-                float3 col = _DeepColor.rgb; // 1. Fond
-                col = lerp(col, _OutlineColor.rgb, borderMask); // 2. Ajout Contour Blanc
-                col = lerp(col, _SurfaceColor.rgb, surfaceMask); // 3. Ajout Surface Orange
+                // Bulles qui crèvent à la surface.
+                float boom = saturate(explosionLayer(i.worldPos.xz * _ExplosionScale * 0.2));
+                col = lerp(col, _ExplosionColor.rgb * 1.3, boom * 0.25);
 
-                // --- C. AJOUT EXPLOSION (Par dessus la lave) ---
-                float2 explodeUV = i.worldPos.xz * _ExplosionScale * 0.2;
-                float boom = explosionLayer(explodeUV); // Recalcul pour netteté
-                col = lerp(col, _ExplosionColor.rgb, boom);
+                // Liseré brûlant au contact des roches.
+                float sceneZ = LinearEyeDepth(SampleSceneDepth(i.screenPos.xy / i.screenPos.w), _ZBufferParams);
+                float diff = sceneZ - i.screenPos.w;
+                float edge = step(0.0, diff) * (1.0 - smoothstep(_ImpactSize * 0.4, _ImpactSize * 1.6, diff + n * 0.2));
+                col = lerp(col, _FoamColor.rgb * 1.6, edge);
 
-                // --- D. IMPACT OBJETS (Le plus fort, tout à la fin) ---
-                float sceneZ = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screenPos)));
-                float partZ = i.screenPos.w;
-                float diff = sceneZ - partZ;
-
-                if(diff > 0 && diff < _ImpactSize) {
-                    col = _FoamColor.rgb; 
-                }
-
-                return fixed4(col, 1.0);
+                return half4(MixFog(col, i.fog), 1.0);
             }
             ENDHLSL
         }

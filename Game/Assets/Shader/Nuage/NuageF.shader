@@ -53,6 +53,7 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                 float3 _Speed;
                 int _Steps;
             CBUFFER_END
+            float4 _SkyCloud; // lumière du moment sur les nuages, écrite par DayNightCycle
 
             float hash(float3 p) {
                 p = frac(p * 0.3183099 + .1);
@@ -94,7 +95,7 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                 noiseVal *= edgeMask;
                 
                 float d = noiseVal - (1.0 - _Coverage);
-                d = smoothstep(0.0, 0.1, d);
+                d = smoothstep(0.0, 0.22, d);
                 return d * _Density;
             }
 
@@ -153,17 +154,20 @@ Shader "Custom/ToonSkyCloud_FinalPro"
                         float3 cloudColor = lerp(_BottomColor.rgb, _TopColor.rgb, heightFactor);
                         cloudColor *= _LightBoost;
 
-                        float alpha = 1.0 - exp(-den * 5.0 * stepSize); 
-                        col.rgb += cloudColor * alpha * transmittance;
-                        transmittance *= (1.0 - alpha);
+                        float veil = 1.0 - exp(-den * 5.0 * stepSize); 
+                        col.rgb += cloudColor * veil * transmittance;
+                        transmittance *= (1.0 - veil);
                     }
                     
                     p += rd * stepSize;
                     t += stepSize;
                 }
 
-                col.a = 1.0 - transmittance;
-                return col;
+                // La couleur accumulée est déjà pesée par l'opacité : on la rend pure avant le mélange.
+                float alpha = 1.0 - transmittance;
+                float3 shown = col.rgb / max(alpha, 0.001) * (dot(_SkyCloud.rgb, 1) > 0 ? _SkyCloud.rgb : 1);
+                float3 way = normalize(input.positionWS - _WorldSpaceCameraPos);
+                return half4(shown, alpha * smoothstep(0.04, 0.3, way.y));
             }
             ENDHLSL
         }

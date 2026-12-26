@@ -44,6 +44,20 @@ public class PlayerController : MonoBehaviour
     private bool canAttack = true;
     private bool isLockedOn;
 
+    /// <summary>Un appui donné un peu trop tôt n'est pas perdu : il part dès que le geste en cours le permet.</summary>
+    private const float Patience = 0.35f, AttackPatience = 0.55f;
+    private float attackAsked = float.NegativeInfinity, dashAsked = float.NegativeInfinity, skillAsked = float.NegativeInfinity;
+
+    // Le héros s'élance et s'arrête en un clin d'œil, sans à-coup.
+    private const float Impetus = 45f;
+    private Vector3 stride;
+
+    // Sans verrouillage, un coup se tourne de lui-même vers l'ennemi presque en face.
+    private const float MeleeAssist = 60f, ShotAssist = 10f;
+
+    private const float HitPause = 0.05f, KillPause = 0.09f;
+    private float pauseEnd;
+
     private Vector3 moveDirection;
     private float dashCooldownTimer;
     private float attackCooldownTimer;
@@ -147,12 +161,45 @@ public class PlayerController : MonoBehaviour
         HandleCooldowns();
         UpdateLock();
         HandleMovement();
+        HonourRequests();
+        if (pauseEnd > 0f && Time.unscaledTime >= pauseEnd)
+            ResumeGesture();
         if (GameInput.SwapPressed && Time.timeScale > 0f)
             SwapWeapon();
 
         if (GameInput.SkillPressed && Time.timeScale > 0f)
-            UseSkill();
+            skillAsked = Time.time;
+        if (Time.time - skillAsked <= Patience && UseSkill())
+            skillAsked = float.NegativeInfinity;
     }
+
+    /// <summary>Exécute les appuis mémorisés dès que c'est possible.</summary>
+    private void HonourRequests()
+    {
+        if (Time.time - dashAsked <= Patience && CanDash)
+            Dash();
+        if (Time.time - attackAsked <= AttackPatience && CanAttack)
+            HandleAttack();
+    }
+
+    private void ForgetRequests() => attackAsked = dashAsked = skillAsked = float.NegativeInfinity;
+
+    /// <summary>Suspend un instant le geste du héros quand son coup porte : on sent l'impact, sans arrêter le jeu.</summary>
+    private void PauseGesture(float duration)
+    {
+        if (animator == null)
+            return;
+        animator.speed = 0.05f;
+        pauseEnd = Time.unscaledTime + duration;
+    }
+
+    private void ResumeGesture()
+    {
+        pauseEnd = 0f;
+        if (animator != null)
+            animator.speed = 1f;
+    }
+
     public void PlayAttackSound()
     {
         if (audioSource != null && attackSound != null)
@@ -168,6 +215,8 @@ public class PlayerController : MonoBehaviour
         if (isInDialogue)
         {
             moveInput = Vector2.zero;
+            stride = Vector3.zero;
+            ForgetRequests();
             characterController.enabled = false;
         }
         else
@@ -222,6 +271,8 @@ public class PlayerController : MonoBehaviour
         moveDirection = forward * moveInput.y + right * moveInput.x;
 
         bool moving = moveDirection.magnitude > 0.1f;
+        // Un stick à peine poussé fait marcher plus doucement.
+        float push = Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(0.1f, 0.9f, moveDirection.magnitude));
         if (moving)
             moveDirection.Normalize();
 
@@ -246,11 +297,11 @@ public class PlayerController : MonoBehaviour
         if (Time.time < slowUntil)
             currentSpeed *= slowness;
 
-        Vector3 horizontalMovement = moveDirection * currentSpeed;
+        stride = Vector3.MoveTowards(stride, moving ? moveDirection * (currentSpeed * push) : Vector3.zero, Impetus * Time.deltaTime);
 
         Vector3 verticalMovement = new Vector3(0, verticalVelocity, 0);
 
-        characterController.Move((horizontalMovement + verticalMovement) * Time.deltaTime);
+        characterController.Move((stride + verticalMovement) * Time.deltaTime);
 
         if (isSprinting && moveDirection.magnitude > 0.1f)
         {
@@ -279,32 +330,44 @@ public class PlayerController : MonoBehaviour
 
     public void OnDash(InputAction.CallbackContext context)
     {
-        if (context.performed && canDash && playerStats.CurrentStamina >= DashCost)
-        {
-            SoundManager.Instance?.PlayPlayerDash();
-            Vector3 way = moveDirection.magnitude > 0.1f ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
-            animator.SetFloat("DashX", way.x);
-            animator.SetFloat("DashZ", way.z);
-            animator.SetTrigger("Dash");
-            StartCoroutine(DashCoroutine());
-        }
+        if (!context.performed || inDialogueMode || !enabled)
+            return;
+        dashAsked = Time.time;
+        if (CanDash)
+            Dash();
+    }
+
+    private bool CanDash => canDash && !isDashing && playerStats.CurrentStamina >= DashCost;
+
+    private void Dash()
+    {
+        dashAsked = float.NegativeInfinity;
+        ResumeGesture();
+        SoundManager.Instance?.PlayPlayerDash();
+        Vector3 way = moveDirection.magnitude > 0.1f ? transform.InverseTransformDirection(moveDirection) : Vector3.forward;
+        animator.SetFloat("DashX", way.x);
+        animator.SetFloat("DashZ", way.z);
+        animator.SetTrigger("Dash");
+        StartCoroutine(DashCoroutine());
     }
 
     public void OnAttack(InputAction.CallbackContext context)
     {
-        if (!inDialogueMode && context.performed && canAttack && playerStats.CurrentStamina >= playerStats.AttackCost)
-        {
+        if (!context.performed || inDialogueMode || !enabled)
+            return;
+        attackAsked = Time.time;
+        if (CanAttack)
             HandleAttack();
-        }
     }
+
+    private bool CanAttack => canAttack && !isAttacking && playerStats.CurrentStamina >= playerStats.AttackCost;
 
     private void HandleAttack()
     {
-        if (isAttacking)
-            return;
-
+        attackAsked = float.NegativeInfinity;
         isAttacking = true;
         canAttack = false;
+        FaceNearestFoe();
 
         WeaponStats weapon = playerStats.equippedWeapon;
         playerStats.UseStamina(playerStats.AttackCost);
@@ -316,6 +379,31 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat("AttackSpeed", GestureSpeed);
         animator.SetTrigger("Attack");
         StartCoroutine(Strike(weapon, kind));
+    }
+
+    /// <summary>Se tourne vers l'ennemi le plus en face, s'il est à portée. Le verrouillage, lui, décide seul.</summary>
+    private void FaceNearestFoe()
+    {
+        if (isLockedOn)
+            return;
+        WeaponStats weapon = playerStats.equippedWeapon;
+        float reach = weapon.IsRanged ? weapon.range : weapon.range + 1.5f, best = weapon.IsRanged ? ShotAssist : MeleeAssist;
+        Vector3 facing = moveDirection.sqrMagnitude > 0.01f ? moveDirection : transform.forward, chosen = Vector3.zero;
+        foreach (Collider part in Physics.OverlapSphere(transform.position, reach, enemyLayer))
+        {
+            Transform enemy = Combat.LivingEnemy(part);
+            if (enemy == null)
+                continue;
+            Vector3 way = enemy.position - transform.position;
+            way.y = 0f;
+            float turn = Vector3.Angle(facing, way);
+            if (turn >= best || way.sqrMagnitude < 0.01f)
+                continue;
+            best = turn;
+            chosen = way;
+        }
+        if (chosen != Vector3.zero)
+            transform.rotation = Quaternion.LookRotation(chosen);
     }
 
     /// <summary>Une arme plus rapide accélère le geste ; une arme lente garde un geste normal et fait seulement attendre plus.</summary>
@@ -374,6 +462,8 @@ public class PlayerController : MonoBehaviour
         if (hits == 0)
             return;
 
+        PauseGesture(HitPause);
+        CameraShake.Kick(0.15f, 0.1f);
         if (stun > 0f)
             stunReadyTime = Time.time + WeaponKind.StunDelay;
         playerStats.RestoreStamina(kind.energy * hits);
@@ -568,6 +658,9 @@ public class PlayerController : MonoBehaviour
         SetTarget(null);
         StopAllCoroutines();
         isAttacking = isDashing = false;
+        stride = Vector3.zero;
+        ForgetRequests();
+        ResumeGesture();
     }
 
     /// <summary>
@@ -585,10 +678,15 @@ public class PlayerController : MonoBehaviour
             if (Time.time - parryStartTime <= parryWindow)
             {
                 animator.SetTrigger("Parry");
+                Effects.Burst(transform.position + transform.forward * 0.8f + Vector3.up * 0.3f, Effects.Gold, 1.2f, 22);
+                Effects.Ring(transform.position + Vector3.down * 0.8f, Effects.Gold, 2f);
+                CameraShake.Kick(0.35f, 0.15f);
+                PauseGesture(KillPause);
                 GameProgress.Data.blowsParried++;
                 Favors.Refresh();
                 return true;
             }
+            Effects.Burst(transform.position + transform.forward * 0.7f, Effects.Steel, 0.6f, 8);
             if (!area)
                 return false;
             damage /= 2;
@@ -624,6 +722,7 @@ public class PlayerController : MonoBehaviour
 
     private void Die()
     { 
+        ResumeGesture();
         if (animator != null)
         {
             animator.SetTrigger("IsDead");

@@ -38,6 +38,7 @@ Shader "Custom/VolumetricSmokeInside"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "UnityLightingCommon.cginc"
 
             struct appdata
             {
@@ -124,9 +125,15 @@ Shader "Custom/VolumetricSmokeInside"
                 // Pré-calcul collision Depth Buffer (Z-Buffer)
                 float sceneDepthNonLinear = SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screenPos));
                 float sceneDepthLinear = LinearEyeDepth(sceneDepthNonLinear);
-                // Note: La collision précise profondeur scène vs rayon objet est complexe à faire parfaitement
-                // sans repasser en WorldSpace. Ici on garde simple.
-
+                // La fumée s'arrête à la première surface : elle ne recouvre plus ce qui est devant elle.
+                float3 rayWorld = mul((float3x3)unity_ObjectToWorld, rayDir);
+                float worldPerStep = length(rayWorld);
+                tFar = min(tFar, sceneDepthLinear / max(0.001, dot(rayWorld, -UNITY_MATRIX_V[2].xyz)));
+                distToTravel = tFar - tCurrent;
+                if (distToTravel <= 0.0) discard;
+                stepSize = distToTravel / float(_StepCount);
+                tCurrent += stepSize * frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453);
+                float3 air = saturate(ShadeSH9(half4(0, 1, 0, 1)) * 1.4 + _LightColor0.rgb * 0.35);
                 [loop]
                 for(int k=0; k < _StepCount; k++)
                 {
@@ -148,11 +155,12 @@ Shader "Custom/VolumetricSmokeInside"
                     {
                         // Echantillonnage Texture 3D
                         float3 uv = p + 0.5; // Remap -0.5/0.5 -> 0/1
-                        float3 noiseUV = (uv * _NoiseScale) + (_Time.y * _Speed.xyz);
+                        // Lue dans le monde, la texture ne se répète pas d'une zone à l'autre.
+                        float3 noiseUV = mul(unity_ObjectToWorld, float4(p, 1)).xyz * _NoiseScale / 60.0 + _Time.y * _Speed.xyz * 0.12;
                         float dens = tex3D(_NoiseTex, noiseUV).r;
                         
                         // Application de la densité et du masque de bord
-                        dens *= _Density * edgeMask;
+                        dens = smoothstep(0.25, 0.8, dens) * _Density * edgeMask * smoothstep(3.0, 16.0, tCurrent * worldPerStep);
                         
                         if(dens > 0.01)
                         {
@@ -164,7 +172,7 @@ Shader "Custom/VolumetricSmokeInside"
                                 float heat = (_FireThreshold - heightInfo) / _FireThreshold;
                                 colIdx = lerp(_ColorBot.rgb, _FireColor.rgb * _FireIntensity, heat * heat);
                             } else {
-                                colIdx = lerp(_ColorBot.rgb, _ColorTop.rgb, heightInfo);
+                                colIdx = lerp(_ColorBot.rgb, _ColorTop.rgb, heightInfo) * air;
                             }
 
                             // Alpha Blending (Front-to-Back)

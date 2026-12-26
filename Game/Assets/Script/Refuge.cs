@@ -99,6 +99,11 @@ public class Refuge : MonoBehaviour
     private readonly List<(string name, NPC npc, SpriteRenderer sign)> signs = new List<(string, NPC, SpriteRenderer)>();
     private float nextLook;
 
+    // Les vitres de la grande maison s'éclairent à la tombée du jour.
+    private readonly List<(Renderer view, int slot)> panes = new List<(Renderer, int)>();
+    private Texture warm;
+    private bool? lit;
+
     // ---------------------------------------------------------------- Paroles
 
     private static string KeyOf(string who) => who + "/" + Story.HeartsAwake;
@@ -146,6 +151,34 @@ public class Refuge : MonoBehaviour
             PlantPinwheels();
         foreach (NPC npc in FindObjectsByType<NPC>(FindObjectsSortMode.None))
             signs.Add((Story.NameOf(npc), npc, null));
+        foreach (MeshRenderer view in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+        {
+            if (view.name != "Windows" && !view.name.EndsWith("_Lantern"))
+                continue;
+            Material[] made = view.sharedMaterials;
+            for (int i = 0; i < made.Length; i++)
+            {
+                if (made[i] != null && made[i].name.StartsWith("Window_Panes"))
+                {
+                    panes.Add((view, i));
+                    if (made[i].name.StartsWith("Window_Panes_On"))
+                        warm = made[i].mainTexture;
+                }
+            }
+        }
+    }
+
+    private void LightWindows(bool night)
+    {
+        if (lit == night)
+            return;
+        lit = night;
+        var glow = new MaterialPropertyBlock();
+        glow.SetColor("_BaseColor", new Color(5f, 4f, 2.8f));
+        if (warm != null)
+            glow.SetTexture("_BaseMap", warm);
+        foreach ((Renderer view, int slot) in panes)
+            view.SetPropertyBlock(night ? glow : null, slot);
     }
 
     private void Welcome(Return back)
@@ -282,6 +315,7 @@ public class Refuge : MonoBehaviour
     private void Update()
     {
         bool night = GameClock.TimeOfDay < 0.27f || GameClock.TimeOfDay > 0.73f;
+        LightWindows(night);
         for (int i = 0; i < lamps.Count; i++)
             lamps[i].intensity = (night ? NightLight : DayLight) * (0.92f + 0.08f * Mathf.Sin(Time.time * 3f + i * 1.7f));
         for (int i = 0; i < wings.Count; i++)

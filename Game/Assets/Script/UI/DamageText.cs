@@ -1,68 +1,52 @@
 using UnityEngine;
 using TMPro;
 
+/// <summary>Un chiffre bondit de l'ennemi touché, retombe un peu et s'efface, sans jamais percer le plafond des salles.</summary>
 public class DamageText : MonoBehaviour
 {
-    public float moveDuration = 1.0f;
-    public float height = 2.0f;
-    public float minHorizontalDistance = 0.5f;
-    public float maxHorizontalDistance = 1.5f;
-    public float fadeSpeed = 2f;
+    private const float Life = 0.75f, Rise = 0.55f, Size = 0.5f, Pop = 0.12f;
+
+    // Au-delà de cette distance, le chiffre grandit pour rester lisible.
+    private const float ReadingDistance = 7f;
 
     private TextMeshPro textMesh;
-    private Color textColor;
-    private float timer;
-    private Vector3 startPos;
-    private Vector3 endPos;
-    private Camera mainCamera;
+    private Camera view;
+    private Vector3 start;
+    private float side, timer;
 
     private void Awake()
     {
         textMesh = GetComponent<TextMeshPro>();
-        mainCamera = Camera.main;
-
-        textColor = textMesh.color;
-        startPos = transform.position;
-
-        float distance = Random.Range(minHorizontalDistance, maxHorizontalDistance);
-        float direction = Random.value < 0.5f ? -1f : 1f;
-        float randomX = distance * direction;
-
-        endPos = startPos + new Vector3(randomX, 0, 0);
+        view = Camera.main;
+        start = transform.position;
+        side = Random.Range(0.25f, 0.7f) * (Random.value < 0.5f ? -1f : 1f);
+        LateUpdate();
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        // Faire face à la caméra (billboard effect)
-        if (mainCamera != null)
-        {
-            transform.rotation = mainCamera.transform.rotation;
-        }
-
         timer += Time.deltaTime;
-        float t = timer / moveDuration;
-
-        float y = Mathf.Sin(Mathf.PI * t) * height;
-        Vector3 pos = Vector3.Lerp(startPos, endPos, t) + Vector3.up * y;
-        transform.position = pos;
-
-        float scale = Mathf.Lerp(0.7f, 1.2f, Mathf.Clamp01(t * 2));
-        transform.localScale = Vector3.one * scale;
-
-        if (t > 0.7f)
-        {
-            textColor.a = Mathf.Lerp(1f, 0f, (t - 0.7f) / 0.3f);
-            textMesh.color = textColor;
-        }
-
+        float t = timer / Life;
         if (t >= 1f)
         {
             Destroy(gameObject);
+            return;
         }
+
+        float far = 1f;
+        Vector3 right = Vector3.right;
+        if (view != null)
+        {
+            transform.rotation = view.transform.rotation;
+            right = view.transform.right;
+            far = Mathf.Max(1f, Vector3.Distance(view.transform.position, start) / ReadingDistance);
+        }
+        // Un peu en avant de l'ennemi, pour que ni son corps ni un mur ne le coupe.
+        Vector3 front = view != null ? (view.transform.position - start).normalized * 0.8f : Vector3.zero;
+        transform.position = start + front + right * (side * t) + Vector3.up * (Rise * (1f - (1f - t * 1.4f) * (1f - t * 1.4f)));
+        transform.localScale = Vector3.one * (Size * far * Mathf.Lerp(1.7f, 1f, timer / Pop));
+        textMesh.alpha = Mathf.InverseLerp(1f, 0.65f, t);
     }
 
-    public void SetDamageText(string damage)
-    {
-        textMesh.text = damage;
-    }
+    public void SetDamageText(string damage) => textMesh.text = damage;
 }

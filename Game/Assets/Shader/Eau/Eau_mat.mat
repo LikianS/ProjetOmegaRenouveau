@@ -25,17 +25,18 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _DepthFactor: 2
-    - _FoamSize: 0.43
-    - _NoiseScale: 5
+    - _Relief: 0.16
+    - _DepthFactor: 1.5
+    - _FoamSize: 0.3
+    - _NoiseScale: 0.55
     - _Speed: 0.8
-    - _SurfaceNoiseCutoff: 0.67
+    - _SurfaceNoiseCutoff: 0.62
     - _WaveFrequency: 1
-    - _WaveHeight: 0.41
+    - _WaveHeight: 0.16
     - _WaveSpeed: 1.29
     m_Colors:
-    - _DeepColor: {r: 0, g: 0.19999996, b: 0.5, a: 0.9}
+    - _DeepColor: {r: 0.05, g: 0.3, b: 0.52, a: 0.93}
     - _FoamColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ShallowColor: {r: 0.29999998, g: 0.7, b: 1, a: 0.5}
+    - _ShallowColor: {r: 0.32, g: 0.78, b: 0.8, a: 0.42}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

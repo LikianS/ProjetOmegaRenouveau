@@ -72,8 +72,8 @@ public class DungeonPostProcessingSimple: MonoBehaviour
                 break;
             case Emotion.Tristesse:
                 bloom.intensity.value = 0.3f + pulse * 0.3f; 
-                vignette.intensity.value = 0.6f + pulse * 0.2f; 
-                grain.intensity.value = 0.4f + pulse * 0.15f; 
+                vignette.intensity.value = 0.4f + pulse * 0.2f; 
+                grain.intensity.value = 0.25f + pulse * 0.1f; 
                 break;
 
             case Emotion.Joie:
@@ -87,11 +87,11 @@ public class DungeonPostProcessingSimple: MonoBehaviour
 
                 bloom.intensity.value = 0.8f + stressPulse * 0.3f;
 
-                vignette.intensity.value = 0.6f + stressPulse * 0.2f + Random.Range(-0.02f, 0.02f);
+                vignette.intensity.value = 0.38f + stressPulse * 0.14f + Random.Range(-0.02f, 0.02f);
                 vignette.smoothness.value = 0.4f + stressPulse * 0.2f + Random.Range(-0.05f, 0.05f);
 
                 chromatic.intensity.value = 0.2f + stressPulse * 0.1f;
-                grain.intensity.value = 0.3f + stressPulse * 0.2f;
+                grain.intensity.value = 0.2f + stressPulse * 0.15f;
                 break;
 
 

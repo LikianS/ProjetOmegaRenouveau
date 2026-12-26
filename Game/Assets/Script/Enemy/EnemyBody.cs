@@ -41,6 +41,13 @@ public abstract class EnemyBody : MonoBehaviour
     /// <summary>Vrai pendant une attaque spéciale, dirigée par un autre composant.</summary>
     protected bool acting;
 
+    // Un éclair blanc sur le corps, à chaque coup reçu.
+    private const float FlashTime = 0.09f;
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    private static MaterialPropertyBlock white;
+    private Renderer[] skins;
+    private float flashEnd;
+
     private Coroutine hitCoroutine, stunCoroutine;
     private float lostTime;
 
@@ -100,8 +107,43 @@ public abstract class EnemyBody : MonoBehaviour
         return hero != null;
     }
 
+    private void OnDisable()
+    {
+        if (flashEnd > 0f)
+            Paint(null);
+        flashEnd = 0f;
+    }
+
+    private void Flash()
+    {
+        if (!isActiveAndEnabled)
+            return;
+        if (white == null)
+        {
+            white = new MaterialPropertyBlock();
+            white.SetColor(BaseColor, new Color(3f, 2.8f, 2.5f));
+        }
+        skins ??= GetComponentsInChildren<SkinnedMeshRenderer>();
+        flashEnd = Time.time + FlashTime;
+        Paint(white);
+    }
+
+    private void Paint(MaterialPropertyBlock block)
+    {
+        foreach (Renderer skin in skins)
+        {
+            if (skin != null)
+                skin.SetPropertyBlock(block);
+        }
+    }
+
     private void Update()
     {
+        if (flashEnd > 0f && Time.time >= flashEnd)
+        {
+            flashEnd = 0f;
+            Paint(null);
+        }
         if (IsDead || !FindHero() || acting || !KeepOnGround() || isInKnockback)
             return;
         Think(Vector3.Distance(transform.position, playerTransform.position));
@@ -168,8 +210,10 @@ public abstract class EnemyBody : MonoBehaviour
         currentHealth -= damage;
         EnemyHealthBar.Show(this, currentHealth, maxHealth);
         ShowDamageText(damage);
+        Flash();
         if (currentHealth <= 0)
         {
+            CameraShake.Kick(0.3f, 0.15f);
             Die();
             return;
         }
@@ -248,7 +292,7 @@ public abstract class EnemyBody : MonoBehaviour
     {
         if (damageTextPrefab == null)
             return;
-        GameObject text = Instantiate(damageTextPrefab, transform.position + Vector3.up * 2f, Quaternion.identity);
+        GameObject text = Instantiate(damageTextPrefab, transform.position + Vector3.up * 1.9f, Quaternion.identity);
         if (text.TryGetComponent(out DamageText label))
             label.SetDamageText(damage.ToString());
     }
